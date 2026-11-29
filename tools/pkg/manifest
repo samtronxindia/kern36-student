@@ -1,0 +1,198 @@
+# tools/pkg/manifest - how `make packages` splits the built system into packages.
+# Format: tools/pkg/k36pkg-build.c (top comment) and docs/packages.md. Every file of the
+# staged tree goes to the FIRST package below with a matching Files: pattern;
+# "/dir/..." means the directory and everything below it. Fields other than Files,
+# Postinst, Prerm and Optional are copied into the package's control data; the header's
+# fields are defaults for every package.
+
+Manifest: 1
+Version: 5.0-1
+Maintainer: kern36 developers
+Architecture: x86_64
+# user data and build-only files are never packaged
+Exclude: /.k36fs-owners /home/student/...
+
+Package: base-files
+Essential: yes
+Section: base
+Description: the kern36 directory layout and default configuration
+ /etc (accounts, boot script, init table, login message), /var, /tmp, /home,
+ /root, /dev and the /boot mount point.
+Conffiles: /etc/group /etc/hostname /etc/inittab /etc/motd /etc/passwd /etc/profile
+ /etc/rc /etc/shadow
+Files: /etc/group /etc/hostname /etc/inittab /etc/motd /etc/passwd /etc/profile /etc/rc
+ /etc/shadow /var/... /tmp /home /root /dev /boot /usr/bin /README.txt
+
+Package: kernel
+Essential: yes
+Section: kernel
+Description: the kern36 kernel (/boot/kernel.elf on the EFI System Partition)
+ Installing it keeps the previous kernel as /boot/kernel.old; reboot to use the new one.
+Requires-Mount: /boot
+Backup-Files: /boot/kernel.elf=/boot/kernel.old
+Files: /boot/kernel.elf
+Postinst: kernel.postinst
+
+Package: bootloader
+Essential: yes
+Section: kernel
+Description: the kern36 UEFI boot loader (/boot/EFI/BOOT/BOOTX64.EFI)
+Requires-Mount: /boot
+Backup-Files: /boot/EFI/BOOT/BOOTX64.EFI=/boot/EFI/BOOT/BOOTX64.OLD
+Files: /boot/EFI/...
+Postinst: bootloader.postinst
+
+Package: sh
+Essential: yes
+Section: shells
+Depends: base-files
+Description: the kern36 shell (/bin/sh)
+Files: /bin/sh /usr/share/doc/shell.txt
+
+Package: init
+Essential: yes
+Section: admin
+Depends: base-files, sh
+Description: process 1 (/sbin/init) and reboot/halt/poweroff
+Files: /sbin/init /sbin/reboot /sbin/halt /sbin/poweroff
+
+Package: login
+Essential: yes
+Section: admin
+Depends: base-files, sh
+Description: login, su, passwd and the account tools (useradd, userdel, usermod, groupadd)
+Files: /bin/login /bin/su /bin/passwd /bin/groups /bin/id /bin/whoami /sbin/useradd
+ /sbin/userdel /sbin/usermod /sbin/groupadd
+
+Package: sudo
+Section: admin
+Depends: base-files, login
+Description: run a command as another user, as /etc/sudo.conf allows
+Conffiles: /etc/sudo.conf
+Files: /bin/sudo /etc/sudo.conf /usr/share/doc/sudo.txt
+
+Package: pkg
+Essential: yes
+Section: admin
+Depends: base-files, sh
+Description: the kern36 package manager
+ pkg update / upgrade / install / remove ... with signed repositories.
+Conffiles: /etc/pkg/sources.list
+Files: /bin/pkg /etc/pkg/... /usr/share/doc/pkg.txt
+
+Package: k36fs-tools
+Section: admin
+Depends: base-files
+Description: disk and filesystem tools: mount, umount, mountboot, lsblk, df, sync
+Files: /bin/mount /bin/umount /sbin/mountboot /bin/lsblk /bin/df /bin/sync /bin/du
+
+Package: editors
+Section: editors
+Description: text editors: edit (line editor), kilo (screen editor) and vi (modal editor)
+Files: /bin/edit /bin/kilo /bin/vi
+
+Package: lab-tools
+Section: devel
+Description: programs for the operating-systems labs and demonstrations
+Files: /bin/bits /bin/getprocname /bin/lab0demo /bin/lab5fault /bin/lab5test /bin/lab6pipe
+ /bin/lab6test /bin/pipe /bin/ptdump /bin/syscount /bin/tsh /bin/uptime_ms /bin/vtop
+ /bin/args /bin/crash /bin/forktest /bin/hello /bin/memhog /bin/memmap /bin/napper
+ /bin/pipetest /bin/schedviz /bin/spin /bin/workload /bin/lab*
+
+Package: net-tools
+Optional: yes
+Section: net
+Depends: base-files
+Description: network configuration and test programs
+Files: /bin/ping /bin/ifconfig /bin/ip /bin/netstat /bin/nc /bin/wget /bin/httpget
+ /bin/route /bin/arp /bin/host /bin/nslookup /bin/dhcp* /sbin/dhcp* /bin/telnet
+ /bin/traceroute /bin/httpd /bin/netcat /bin/curl /bin/dig /sbin/ifconfig /sbin/route
+ /bin/fetch /etc/hosts /etc/resolv.conf /etc/services /etc/protocols /etc/networks
+ /usr/share/doc/net*
+
+Package: cc
+Optional: yes
+Section: devel
+Depends: libc-dev
+Description: the kern36 C compiler
+Files: /bin/cc /usr/bin/cc /bin/kcc /usr/bin/kcc /bin/as /usr/bin/as /bin/ld /usr/bin/ld
+ /usr/libexec/... /usr/lib/cc/... /usr/share/doc/cc*
+ /bin/ar /bin/nm /bin/size /usr/share/examples/...
+
+Package: libc-dev
+Optional: yes
+Section: devel
+Description: C library headers and static libraries for compiling on kern36
+Files: /usr/include/... /usr/lib/...
+
+Package: sysutils
+Section: utils
+Depends: base-files
+Description: inspection tools: top, less, man, time, file, ldd and readelf
+ A process monitor, a pager that goes backward, the manual reader, a command timer and
+ three tools that look inside files and ELF programs.
+Files: /bin/top /bin/less /bin/man /bin/time /bin/file /bin/ldd /bin/readelf
+
+Package: man-pages
+Optional: yes
+Section: doc
+Description: the kern36 manual: one page per program, system call and file format
+ Read it with man (man man, man 7 man). Plain text, in /usr/share/man/man<S>/.
+Files: /usr/share/man/...
+
+Package: trace-tools
+Section: devel
+Depends: base-files
+Description: kernel tracing: strace, ktrace (ring 0 entries and exits) and dmesg
+ strace shows the system calls of a command, ktrace every entry into the kernel
+ (system calls, interrupts, page faults) and context switches, dmesg the kernel log.
+ See docs/tracing.md.
+Files: /bin/strace /bin/ktrace /bin/dmesg
+
+Package: vm-tools
+Section: devel
+Depends: base-files
+Description: virtual memory made visible: pagewatch, memwatch, mallocwatch
+ pagewatch shows every page fault of a command as the kernel resolves it (demand-zero,
+ copy-on-write, stack growth, SIGSEGV) with the address-space map and the translation;
+ memwatch shows physical memory over time; mallocwatch draws the malloc heap after every
+ call. See docs/observe-vm.md.
+Files: /bin/pagewatch /bin/memwatch /bin/mallocwatch
+
+Package: observe-iosync
+Section: devel
+Depends: trace-tools
+Description: watch locks, pipes, disk requests and the journal: lockwatch and iowatch
+ lockwatch shows who holds, waits for and releases kernel locks and condition variables
+ (and pipe blocking); iowatch shows every disk request and, with -j, K36FS journal
+ transactions from the first changed block to the checkpoint. See docs/observe-iosync.md.
+Files: /bin/lockwatch /bin/iowatch
+
+Package: observe-tools
+Section: devel
+Depends: base-files
+Description: watch the scheduler and processes live: narrate, schedwatch, procwatch, demos
+ narrate tells every kernel event in a plain sentence, schedwatch draws the scheduler's
+ decisions as a timeline, procwatch the process tree; slow motion and single steps.
+ The demo programs for the lectures are in /usr/demo (run `demo`). See docs/observing.md.
+Files: /bin/narrate /bin/schedwatch /bin/procwatch /bin/demo /usr/demo/...
+
+Package: coreutils
+Essential: yes
+Section: utils
+Depends: base-files
+Description: the basic commands (ls, cp, cat, grep, ps, ...)
+Files: /bin/*
+
+Package: docs
+Section: doc
+Description: the kern36 user guide and example files
+Files: /usr/share/doc/... /docs/...
+
+# Anything not claimed above (for example a program added later) lands here, so the
+# package database still describes every file of the image. Give it a proper home above.
+Package: misc-files
+Optional: yes
+Section: misc
+Description: files not yet assigned to a specific package (see tools/pkg/manifest)
+Files: /...

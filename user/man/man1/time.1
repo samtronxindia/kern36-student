@@ -1,0 +1,68 @@
+TIME(1)                         kern36 manual                          TIME(1)
+
+NAME
+       time - run a command and report the time it took
+
+SYNOPSIS
+       time [-p] [-v] COMMAND [ARGUMENT...]
+
+DESCRIPTION
+       time runs COMMAND with its arguments (found on $PATH), waits for
+       it, and then prints three times on standard error:
+
+       real   wall-clock time from just before fork to the end of the
+              wait: what a stopwatch would show
+
+       user   CPU time the command spent running its own code (user mode)
+
+       sys    CPU time the kernel spent working for it: system calls,
+              page faults
+
+       user and sys include the children the command waited for (a shell
+       script's commands, for example). real can be much bigger than
+       user + sys when the command waits: for the disk, the keyboard, a
+       pipe, or sleep(1).
+
+       The CPU times come from the struct rusage that wait4(2) fills in.
+       kern36 measures them by sampling: at every timer tick (1000 per
+       second) the kernel charges one tick to the process that is running,
+       to its user time if the tick interrupted user code and to its
+       system time otherwise (kernel/proc/acct.c). A command that runs for
+       less than a few milliseconds may show 0.000.
+
+       While the command runs, time ignores Ctrl+C (SIGINT) and SIGQUIT,
+       so that they reach the command and time can still report.
+
+       The kern36 shell has no "time" keyword, so "time" always runs this
+       program. It times one command: in "time a | b" it times only a,
+       and shell builtins (cd, export ...) cannot be timed; use
+       "time sh -c 'a | b'" for a pipeline.
+
+OPTIONS
+       -p     POSIX format: "real 1.23", seconds with two decimals
+       -v     also print "Command exited with status N"
+       --help print the usage
+
+       Without -p the format is "real    0m1.234s" (minutes and seconds).
+
+EXAMPLES
+       time ls -R / >/dev/null
+       time sleep 1            real 1 s, user and sys about 0
+       time spin 2             real and user about 2 s
+       time -p sh -c 'cat big | sort >/dev/null'
+
+EXIT STATUS
+       The exit status of COMMAND; 128+N if signal N killed it (time then
+       prints "Command terminated by signal N"); 127 if COMMAND was not
+       found, 126 if it could not be run; 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       GNU time (/usr/bin/time) also reports memory use, page faults,
+       context switches and I/O, and has -f FORMAT and -o FILE; kern36's
+       time has none of these, because the kernel only fills in the CPU
+       times of struct rusage. bash's time keyword can time a whole
+       pipeline; this program cannot. kern36 has no getrusage(2) and no
+       times(2): wait4 is the only way to get the times.
+
+SEE ALSO
+       top(1), sh(1), sleep(1), spin(1)

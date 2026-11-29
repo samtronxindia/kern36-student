@@ -1,0 +1,18 @@
+	not an ELF file
+1
+	libdemo.so.1 (needed)
+	libc.so.6 (needed)
+	/lib64/ld-linux-x86-64.so.2 (program interpreter)
+	kern36 cannot run this program: it has no dynamic loader and does not load shared libraries
+0
+	libdemo.so.1 (needed)
+	libc.so.6 (needed)
+	runpath: /opt/lib
+	/lib64/ld-linux-x86-64.so.2 (program interpreter)
+	kern36 cannot run this program: it has no dynamic loader and does not load shared libraries
+	not a dynamic executable (32-bit ELF file; kern36 runs only 64-bit little-endian x86-64 programs)
+ldd: missing: No such file or directory
+1
+usage: ldd [-v] FILE...
+2
+[exit 0]

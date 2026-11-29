@@ -1,0 +1,64 @@
+STAT(1)                         kern36 manual                          STAT(1)
+
+NAME
+       stat - show the status of files
+
+SYNOPSIS
+       stat [-L] [-c FORMAT] FILE...
+
+DESCRIPTION
+       stat prints what the stat(2) system call returns for each FILE: size,
+       allocated 512-byte blocks, preferred I/O block size, file type,
+       device, inode number, number of hard links, permissions, owner,
+       group, and the access, modification and status-change times (UTC,
+       with nanoseconds). A symbolic link is described itself, with its
+       target, unless -L is given. K36FS does not record a creation time,
+       so "Birth" is always "-".
+
+OPTIONS
+       -L     Follow symbolic links.
+       -c FORMAT
+              Print FORMAT instead of the full report, followed by a
+              newline. \n and \t in FORMAT are a newline and a tab. These
+              conversions are replaced:
+
+              %n  file name          %N  quoted name, with -> 'target'
+              %s  size in bytes      %b  allocated blocks
+              %B  block unit (512)   %o  I/O block size
+              %f  raw mode in hex    %a  permissions in octal
+              %A  permissions as in ls -l
+              %F  file type          %h  number of hard links
+              %i  inode number       %d  device number
+              %u  owner ID           %U  owner name
+              %g  group ID           %G  group name
+              %x  access time        %X  the same, in seconds since 1970
+              %y  modification time  %Y  the same, in seconds
+              %z  change time        %Z  the same, in seconds
+              %%  a percent sign
+
+EXAMPLES
+           $ stat /bin/sh
+             File: /bin/sh
+             Size: 164648          Blocks: 328        IO Block: 4096
+                regular file
+           Device: 1h/1d           Inode: 186         Links: 1
+           Access: (0755/-rwxr-xr-x)  Uid: (    0/    root)
+                Gid: (    0/    root)
+           Access: 2026-11-23 04:22:58.639280959 +0000
+           Modify: 2026-11-23 04:22:58.640837877 +0000
+           Change: 2026-11-23 04:22:58.640837877 +0000
+            Birth: -
+           $ stat -c '%n %a %A %U %F %s' /bin/sh /usr
+           /bin/sh 755 -rwxr-xr-x root regular file 164648
+           /usr 755 drwxr-xr-x root directory 8192
+
+       (The Size and the Access lines are split here.)
+
+EXIT STATUS
+       0; 1 if a FILE could not be examined.
+
+DIFFERENCES FROM LINUX
+       No -f (file system status; see df(1)), -t or --printf, and no %w/%W.
+
+SEE ALSO
+       ls(1), ln(1), chmod(1), k36fs(7)

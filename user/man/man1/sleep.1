@@ -1,0 +1,28 @@
+SLEEP(1)                        kern36 manual                         SLEEP(1)
+
+NAME
+       sleep - wait for a time
+
+SYNOPSIS
+       sleep NUMBER[SUFFIX]...
+
+DESCRIPTION
+       sleep waits for the sum of its arguments and exits. Each NUMBER is a
+       decimal number that may have a fraction ("0.5"); SUFFIX is s
+       (seconds, the default), m (minutes), h (hours) or d (days). Up to
+       nine digits after the point are used. The wait is done with
+       nanosleep(2) and resumed if a signal interrupts it.
+
+EXAMPLES
+           $ sleep 0.1 0.1
+           $ sleep 1x
+           sleep: invalid time interval '1x'
+
+EXIT STATUS
+       0; 1 for a missing or invalid operand.
+
+DIFFERENCES FROM LINUX
+       "inf" and exponents ("1e3") are not accepted.
+
+SEE ALSO
+       date(1), spin(1)

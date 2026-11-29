@@ -1,0 +1,58 @@
+LDD(1)                          kern36 manual                           LDD(1)
+
+NAME
+       ldd - say which shared libraries a program needs
+
+SYNOPSIS
+       ldd [-v] FILE...
+
+DESCRIPTION
+       On systems with shared libraries, a program can be linked
+       "dynamically": the file names the libraries it needs (DT_NEEDED
+       entries in its dynamic section) and a program interpreter
+       (PT_INTERP, the dynamic loader) that finds and maps them when the
+       program starts.
+
+       kern36 has no dynamic loader and no shared libraries. Every kern36
+       program is statically linked: the linker copies the parts of the
+       C library it uses into the program file, and the kernel's execve
+       refuses files that ask for an interpreter. So for a kern36 program
+       ldd prints
+
+           statically linked
+
+       For an ELF file that has a dynamic section or an interpreter (for
+       example a program copied from Linux) ldd lists the libraries and
+       the interpreter exactly as the file names them, followed by a line
+       saying that kern36 cannot run it. It does not look for the
+       libraries anywhere: there is nothing on kern36 that would load
+       them. For other files ldd says what they are: not an ELF file, a
+       relocatable object (.o) that still has to be linked, a 32-bit or
+       big-endian ELF file, or a position-independent file. With more
+       than one FILE, each report starts with the file name.
+
+       ldd only reads the file; it never runs it.
+
+OPTIONS
+       -v     also print the soname, rpath and runpath entries of the
+              dynamic section
+
+EXAMPLES
+       ldd /bin/ls           statically linked
+       ldd prog-from-linux   lists libc.so.6 and /lib64/ld-linux-x86-64.so.2
+       readelf -l /bin/ls    the program headers: no INTERP, no DYNAMIC
+
+EXIT STATUS
+       0 if every FILE was an ELF file, 1 if one could not be read or was
+       not an ELF file, 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       GNU ldd asks the dynamic loader to resolve each library and prints
+       where it was found (libc.so.6 => /lib/... (0x...)); kern36's ldd
+       cannot do that and only reports what the file asks for. GNU ldd
+       prints "not a dynamic executable" and exits with 1 for a static
+       program; kern36's prints "statically linked" and exits with 0.
+       There are no -d, -r or -u options.
+
+SEE ALSO
+       readelf(1), file(1), cc(1)

@@ -1,0 +1,8 @@
+{
+    "name": "kern36",
+    "build": { "dockerfile": "../Dockerfile", "context": ".." },
+    "workspaceFolder": "/kern36",
+    "workspaceMount": "source=${localWorkspaceFolder},target=/kern36,type=bind",
+    "remoteUser": "student",
+    "customizations": { "vscode": { "extensions": ["ms-vscode.cpptools", "ms-vscode.makefile-tools"] } }
+}

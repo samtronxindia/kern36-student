@@ -1,0 +1,2 @@
+rc=0
+warning: left shift count >= width of type

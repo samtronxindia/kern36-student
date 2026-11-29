@@ -1,0 +1,46 @@
+BITS(1)                         kern36 manual                          BITS(1)
+
+NAME
+       bits - show 32-bit numbers in decimal, hex and binary (lab 1)
+
+SYNOPSIS
+       bits NUMBER...
+
+DESCRIPTION
+       bits is the program you write in lab 1 (user/labs/bits.c; see
+       labs/lab1/handout.md). In the student tree it is a skeleton until
+       you complete it; this page describes the finished program as the
+       handout specifies it.
+
+       Each NUMBER is an unsigned integer in decimal (12), octal (012),
+       hexadecimal (0x12 or 0X12) or binary (0b1100 or 0B1100). For each
+       one, in order, bits prints the argument as typed, its value in
+       decimal, in hexadecimal with 8 digits and in binary with 32 digits;
+       then the same for its bit reversal (bit 0 becomes bit 31, and so
+       on); then an empty line.
+
+       Errors go to standard error: "bits: bad argument: ARG" if no digit
+       could be converted (the argument is skipped) or if characters follow
+       the number (the value converted so far is still printed);
+       "bits: does not fit in 32 bits: ARG" (skipped); a message from
+       perror("strtoul") if strtoul(3) sets errno (skipped).
+
+EXAMPLES
+           $ bits 0x12
+       0x12 = 18 = 0x00000012 = 0b00000000000000000000000000010010
+       bitrev = 1207959552 = 0x48000000 = 0b01001000000000000000000000000000
+
+           $ bits 123abc
+           bits: bad argument: 123abc
+       123abc = 123 = 0x0000007b = 0b00000000000000000000000001111011
+       bitrev = 3724541952 = 0xde000000 = 0b11011110000000000000000000000000
+
+       (The output lines are shown less indented than usual so that they
+       fit.)
+
+EXIT STATUS
+       0 if every argument was valid; 1 otherwise, also when no argument
+       is given ("usage: bits NUMBER...").
+
+SEE ALSO
+       intro(7)

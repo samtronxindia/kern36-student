@@ -1,0 +1,120 @@
+TOP(1)                          kern36 manual                           TOP(1)
+
+NAME
+       top - show the busiest processes, updated every few seconds
+
+SYNOPSIS
+       top [-b] [-n COUNT] [-d SECONDS] [-o cpu|mem|pid|time]
+
+DESCRIPTION
+       top fills the terminal with a summary of the system and a table of
+       processes, and redraws it every few seconds until you press q.
+
+       The summary has four lines:
+
+       top - TIME up UPTIME, load average: L1, L5, L15
+              the time of day (UTC), how long kern36 has been running and
+              the load averages: the average number of processes that
+              were runnable or in an uninterruptible sleep over the last
+              1, 5 and 15 minutes
+
+       Tasks:
+              the number of processes, and how many are in each state
+              (kernel threads included)
+
+       %Cpu(s):
+              how the CPU spent the last interval: us running user
+              programs, sy in the kernel (system calls, page faults,
+              kernel threads), id idle
+
+       KiB Mem:
+              physical memory: total, free and in use
+
+       The table has one line per process:
+
+       PID     process ID
+       USER    the owner (real user ID), from /etc/passwd
+       PR      the priority the scheduler reports for it
+       S       state: R runnable or running, S sleeping, D sleeping and
+               not interruptible by signals, I a kernel thread waiting
+               for work, Z zombie (exited, not yet waited for)
+       %CPU    the share of the CPU it used during the last interval
+       %MEM    its resident memory as a share of physical memory
+       VIRT    size of its address space in KiB (all mappings)
+       RES     resident memory in KiB (pages actually present)
+       TIME+   CPU time used since it started, minutes:seconds.hundredths
+       COMMAND the process name
+
+       The table is sorted by %CPU, highest first, unless another order is
+       chosen. %CPU is computed from two samples: the CPU time a process
+       used between them divided by the time between them, so the first
+       screen appears after half a second (or the delay, if shorter).
+
+       kern36 has no /proc. The numbers come from the system calls
+       k36_procinfo (one process at a time), k36_kinfo with
+       K36_KINFO_PROCSTAT and K36_KINFO_CPUSTAT (states, user and system
+       time) and sysinfo (uptime, load, memory). The kernel measures CPU
+       time by sampling: at every timer tick (1000 per second) it charges
+       one tick to the process that was running, as user or system time
+       depending on where the tick interrupted it. Run on Linux, top reads
+       the same information from /proc instead, so the two systems can be
+       compared.
+
+       Keys:
+
+       q, Ctrl+C
+              quit (the terminal is restored)
+
+       space  update now
+
+       k      kill: asks for a PID and a signal number (default 15,
+              SIGTERM), then sends it
+
+       s, d   change the delay between updates (seconds, decimals
+              allowed, at least 0.1)
+
+       P, M, N, T
+              sort by %CPU, by resident memory, by PID, by CPU time
+
+       h, ?   show the keys
+
+OPTIONS
+       -b     batch mode: print plain text (no screen control) and do not
+              read the keyboard; for scripts and logs. Used automatically
+              when standard output is not a terminal.
+
+       -n COUNT
+              stop after COUNT updates (default with -b: 1)
+
+       -d SECONDS
+              time between updates (default 3; decimals allowed)
+
+       -o cpu|mem|pid|time
+              the initial sort order
+
+       -h, --help
+              print the usage
+
+EXAMPLES
+       top                   watch the system; q to quit
+       top -d 1 -o mem       update every second, biggest memory first
+       top -b -n 1 | head    one snapshot, the busiest processes
+       spin 30 >/dev/null & top
+                             see a CPU-bound process at the top
+
+EXIT STATUS
+       0 normally, 1 if the process information is not available, 2 for
+       a bad option.
+
+DIFFERENCES FROM LINUX
+       There is one CPU, so there are no per-CPU lines, and the CPU line
+       has only us, sy and id (no ni, wa, hi, si, st). There is no swap
+       line, no SHR (shared memory) or NI (nice) column, no colours, no
+       field selection, no ~/.toprc, and no -p (PID list) or -u (user)
+       filters. The times are tick samples, so a process that runs for
+       less than a millisecond at a time can show 0.0 %CPU. PR is
+       whatever the current scheduling policy reports (see ps -l), not
+       Linux's 20 + nice.
+
+SEE ALSO
+       ps(1), kill(1), free(1), uptime(1), time(1)

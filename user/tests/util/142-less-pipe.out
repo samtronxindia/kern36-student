@@ -1,0 +1,14 @@
+1
+2
+3
+4
+5
+a	b
+less: missing_file_x: No such file or directory
+1
+x
+x
+less: unknown option -Q
+usage: less [-N] [-i] [-F] [-R] [-X] [FILE...]
+2
+[exit 0]

@@ -1,0 +1,49 @@
+RM(1)                           kern36 manual                            RM(1)
+
+NAME
+       rm - remove files and directories
+
+SYNOPSIS
+       rm [-rRfdiv] FILE...
+
+DESCRIPTION
+       rm removes each FILE's directory entry with unlink(2). The file's
+       data is freed when its last link is gone and no process has it open.
+       A symbolic link is removed itself, never the file it points to.
+       There is no undo and no trash can.
+
+       rm refuses to remove ".", ".." (as the last component of a FILE) and
+       "/".
+
+       Removing a file needs write and search permission on the directory
+       that holds it, not permission on the file. In a directory with the
+       sticky bit, such as /tmp, only the file's owner (or the directory's
+       owner, or root) may remove it.
+
+OPTIONS
+       -r, -R Remove directories and everything in them.
+       -d     Remove empty directories.
+       -f     Do not complain about files that do not exist, and do not fail
+              for them; with no FILE, succeed silently.
+       -v     Print a line for every file and directory removed.
+       -i     Accepted and ignored: rm never asks.
+
+EXAMPLES
+           $ rm d
+           rm: cannot remove 'd': Is a directory
+           $ rm -rv d
+           removed 'd/bb'
+           removed directory 'd'
+           $ rm .
+           rm: refusing to remove '.' or '..' directory: skipping '.'
+
+EXIT STATUS
+       0 if every FILE was removed (or did not exist, with -f); 1
+       otherwise.
+
+DIFFERENCES FROM LINUX
+       -i does not ask for confirmation. There is no -I or
+       --one-file-system.
+
+SEE ALSO
+       rmdir(1), mv(1), ln(1)

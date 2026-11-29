@@ -1,0 +1,41 @@
+ECHO(1)                         kern36 manual                          ECHO(1)
+
+NAME
+       echo - print arguments
+
+SYNOPSIS
+       echo [-neE] [STRING...]
+
+DESCRIPTION
+       echo writes its arguments, separated by single spaces and followed by
+       a newline, to standard output.
+
+       The shell has a builtin echo, which is what runs when you type echo
+       at the prompt; this page describes /bin/echo. See sh(1) for the
+       builtin.
+
+OPTIONS
+       Options are recognised only before the first STRING, and only if the
+       argument consists of the letters n, e and E after the "-". "--" is
+       printed like any other string.
+
+       -n     Do not print the final newline.
+       -e     Interpret these escapes: \n newline, \t tab, \r carriage
+              return, \a bell, \b backspace, \f form feed, \v vertical tab,
+              \e escape, \\ backslash, \0NNN the byte with octal value NNN
+              (up to three digits), \xHH the byte with hex value HH (one or
+              two digits), and \c (stop: print nothing more, not even the
+              newline). Other backslashes are printed as they are.
+       -E     Do not interpret escapes (the default).
+
+EXAMPLES
+           $ /bin/echo -e 'a\tb\x41\0101'
+           a       bAA
+           $ /bin/echo -- -n
+           -- -n
+
+EXIT STATUS
+       0; 1 if the output could not be written.
+
+SEE ALSO
+       sh(1)

@@ -1,0 +1,40 @@
+MKDIR(1)                        kern36 manual                         MKDIR(1)
+
+NAME
+       mkdir - make directories
+
+SYNOPSIS
+       mkdir [-pv] [-m MODE] DIR...
+
+DESCRIPTION
+       mkdir creates each directory DIR. The new directory's permissions
+       are 0777 minus the bits in the process's umask, unless -m is given.
+
+OPTIONS
+       -p     Also create missing parent directories, and do not complain
+              if DIR already exists as a directory.
+       -v     Print a line for every directory created.
+       -m MODE
+              Give DIR the permissions MODE, an octal number such as 750.
+              Symbolic modes (u+x) are not accepted. Without -p the mode is
+              set exactly with chmod(2) after the directory is created; with
+              -p the umask still removes bits from MODE.
+
+EXAMPLES
+           $ mkdir -p -v b/c/d
+           mkdir: created directory 'b'
+           mkdir: created directory 'b/c'
+           mkdir: created directory 'b/c/d'
+           $ mkdir -m u+x x
+           mkdir: invalid mode 'u+x' (only octal modes are supported)
+
+EXIT STATUS
+       0 if every directory was created; 1 otherwise.
+
+DIFFERENCES FROM LINUX
+       Only octal modes. "mkdir -m 777" does not override the umask (the
+       chmod is skipped for exactly 777), so with the usual umask 022 the
+       directory gets mode 755; GNU mkdir gives 777.
+
+SEE ALSO
+       rmdir(1), chmod(1), sh(1)

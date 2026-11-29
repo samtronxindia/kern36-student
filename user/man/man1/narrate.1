@@ -1,0 +1,109 @@
+NARRATE(1)                      kern36 manual                       NARRATE(1)
+
+NAME
+       narrate - tell what the kernel does, one plain sentence per event
+
+SYNOPSIS
+       narrate [-k KINDS] [-v] [-T] [-s MS | -S] [-o FILE] [-d SECONDS]
+               [-K] COMMAND [ARG...]
+       narrate [options] -p PID
+       narrate [options] -a
+
+DESCRIPTION
+       narrate runs COMMAND (or watches the running process PID, or with
+       -a the whole system, which only root may do) and prints one
+       sentence for every event the kernel records about it: a process
+       becomes ready, is picked to run, stops running and why, changes
+       its priority level; fork, exec, exit, wait, orphans and signals;
+       and, when they are selected with -k, system calls, interrupts,
+       page faults and context switches. Children that COMMAND or PID
+       create are watched too. For example:
+
+       [  0.004] pid 31 (proc-fork-wait) calls fork: new child pid 32,
+                 a copy of itself
+       [  0.005] pid 31 (proc-fork-wait) is blocked: waiting for one of
+                 its children to exit
+       [  0.005] pid 32 (proc-fork-wait) is now running on the CPU for
+                 the first time; 1 other is ready: 9 (netd)
+       [  0.032] pid 32 (proc-fork-wait) used up its time slice (ran
+                 10 ms) and goes to the back of the ready queue
+
+       (each event is one line on the screen). The time in brackets is
+       seconds since narrate started, without the time the system was
+       held by slow motion or steps. "Ready" means waiting in the ready
+       queue for the CPU; "blocked" means waiting for something else (a
+       child, a pipe, the keyboard, a timer), and the sentence says what.
+       When nothing is ready the CPU runs the idle task. Under the mlfq
+       policy every process is shown with its priority level. narrate -h
+       prints a legend of these words.
+
+       Pacing. With -s MS the system is held for MS milliseconds after
+       every event narrate shows (slow motion); with -S it is held after
+       every event until a key is pressed (step mode). While the system
+       is held no watched process runs; narrate, the keyboard and the
+       screen keep working. When standard input is a terminal these keys
+       work while narrate runs:
+
+       SPACE  pause at once (step mode), or run again
+       s, ENTER
+              show the next event (in step mode)
+       +, -   faster or slower slow motion (the delay halves or doubles)
+       q      quit; COMMAND is ended with SIGTERM
+
+       Ctrl+C ends the pacing at once; COMMAND gets the Ctrl+C too, and
+       narrate ends when it has exited (a second Ctrl+C ends narrate at
+       once). If narrate stops answering, the kernel releases the system
+       by itself after 10 seconds.
+
+       At the end narrate prints how many events were recorded and lost
+       (when the kernel's buffer overflows, a line "--- N events lost
+       ---" shows where).
+
+OPTIONS
+       -k KINDS
+              Comma-separated kinds to show: sched (ready, run, stop,
+              prio), proc (fork, exec, exit, wait, orphan, signal), each of
+              those single words, vm, alloc, sync, blkio and fs (the memory
+              and I/O events, when the kernel records them), syscall, irq,
+              timer, fault, switch, or all. Default:
+              sched,proc,vm,sync,blkio,fs.
+       -v     More detail: how long a process waited, ran or slept, its
+              CPU time, the policy, the system call it blocked in, and the
+              pacing holds.
+       -T     No times.
+       -s MS  Slow motion: hold the system MS milliseconds (1 to 10000)
+              after each event.
+       -S     Start in step mode.
+       -o FILE
+              Also write every line to FILE.
+       -d SECONDS
+              Stop after SECONDS seconds.
+       -K     Do not read keys from the terminal (and do not pace unless
+              -s or -S is given).
+       -p PID Watch the running process PID and its new children.
+       -a     Watch the whole system (root only).
+
+EXAMPLES
+       narrate /usr/demo/proc-fork-wait
+              fork, wait and exit in sentences.
+       narrate -S -k proc /usr/demo/proc-zombie
+              One process event per key press.
+       narrate -s 300 -k run,stop /usr/demo/sched-convoy
+              Every scheduling decision, slowed down.
+       sudo narrate -a -d 5 -k sched
+              Five seconds of scheduling in the whole system.
+
+EXIT STATUS
+       The exit status of COMMAND (128 + the signal number if a signal
+       ended it); 0 with -p or -a; 1 if tracing could not start; 2 for a
+       usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has no such program; perf sched and ftrace's sched_switch and
+       sched_wakeup events record similar information for experts. The
+       pacing (holding the whole system after an event) has no Linux
+       equivalent.
+
+SEE ALSO
+       schedwatch(1), procwatch(1), demo(1), ktrace(1), strace(1),
+       k36_trace_ctl(2); docs/observing.md in the kern36 source tree.

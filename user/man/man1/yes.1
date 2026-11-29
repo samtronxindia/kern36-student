@@ -1,0 +1,28 @@
+YES(1)                          kern36 manual                           YES(1)
+
+NAME
+       yes - print a line over and over
+
+SYNOPSIS
+       yes [STRING...]
+
+DESCRIPTION
+       yes writes its arguments, separated by spaces, followed by a newline,
+       again and again until it is killed or its output can no longer be
+       written (for example when the reader of a pipe exits). Without
+       arguments the line is "y". The line is cut at about 4 KiB.
+
+       Many copies of the line are written with each write(2), which makes
+       yes a convenient way to fill a pipe or a file quickly.
+
+EXAMPLES
+           $ yes hello world | head -n 2
+           hello world
+           hello world
+
+EXIT STATUS
+       1 when a write fails. yes never ends successfully; it is usually
+       stopped by SIGPIPE.
+
+SEE ALSO
+       head(1), seq(1)

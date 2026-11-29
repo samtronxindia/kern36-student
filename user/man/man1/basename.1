@@ -1,0 +1,36 @@
+BASENAME(1)                     kern36 manual                      BASENAME(1)
+
+NAME
+       basename - strip the directory part and a suffix from a path name
+
+SYNOPSIS
+       basename NAME [SUFFIX]
+       basename -a NAME...
+
+DESCRIPTION
+       basename prints NAME without its leading directory components.
+       Trailing slashes are ignored first, so "a/b/" gives "b"; "/" gives
+       "/". If SUFFIX is given and NAME ends with it (and is longer than
+       it), the suffix is removed too. The work is done on the string only;
+       the file need not exist.
+
+OPTIONS
+       -a     Treat every argument as a NAME and print one line for each.
+              No suffix can be given in this form. -a must be the first
+              argument.
+
+EXAMPLES
+           $ basename /usr/share/doc/README.txt .txt
+           README
+           $ basename -a /a/b /c/d/
+           b
+           d
+
+EXIT STATUS
+       0 on success; 1 if there is no operand or more than two without -a.
+
+DIFFERENCES FROM LINUX
+       There is no -s SUFFIX, -z or long option.
+
+SEE ALSO
+       dirname(1)

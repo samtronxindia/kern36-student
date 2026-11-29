@@ -1,0 +1,35 @@
+PIPE(1)                         kern36 manual                          PIPE(1)
+
+NAME
+       pipe - run two commands connected by a pipe (lab 2)
+
+SYNOPSIS
+       pipe CMD1 CMD2
+
+DESCRIPTION
+       pipe is the program you write in lab 2 (user/labs/pipe.c; see
+       labs/lab2/handout.md). In the student tree it is a skeleton until
+       you complete it; this page describes the finished program as the
+       handout specifies it.
+
+       pipe runs CMD1 | CMD2, as the shell would: the standard output of
+       CMD1 becomes the standard input of CMD2. CMD1 and CMD2 are single
+       words without arguments, found along $PATH. pipe waits for both and
+       exits with the status of CMD2, as $? after a pipeline in the shell.
+       If a command cannot be run, its child prints "pipe: CMD: REASON" on
+       standard error and exits with status 127.
+
+EXAMPLES
+           $ pipe ls wc            (in root's empty home directory)
+                 0       0       0
+           $ pipe nosuchcmd wc
+           pipe: nosuchcmd: No such file or directory
+                 0       0       0
+
+EXIT STATUS
+       The exit status of CMD2, or 128 plus the signal number if a signal
+       killed it; 1 with "usage: pipe cmd1 cmd2" for a wrong number of
+       arguments.
+
+SEE ALSO
+       tsh(1), pipetest(1), sh(1)

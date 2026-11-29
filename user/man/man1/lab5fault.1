@@ -1,0 +1,32 @@
+LAB5FAULT(1)                    kern36 manual                     LAB5FAULT(1)
+
+NAME
+       lab5fault - test demand-zero paging (lab 5 stretch)
+
+SYNOPSIS
+       lab5fault
+
+DESCRIPTION
+       lab5fault checks the stretch part of lab 5 (labs/lab5/handout.md),
+       the page-fault handler you write, with real memory accesses. It is
+       meant to run in a kernel booted with pagefault=lab (see cmdline(7)),
+       where every new page of every program arrives through your handler.
+       It checks that touching N new pages calls the handler N times and
+       that new pages read as zero, that data stays, that bad accesses kill
+       a child with SIGSEGV, that the stack still grows, that fork still
+       works and that allocating 32 MiB works. Each check prints a
+       "LAB5FAULT ok" or "LAB5FAULT FAIL" line.
+
+EXAMPLES
+       In a kernel booted without pagefault=lab:
+
+           $ lab5fault
+           LAB5FAULT FAIL booted with pagefault=lab (your lab5_page_fault
+           is in use)
+           LAB5FAULT summary: not in pagefault=lab mode
+
+EXIT STATUS
+       0 if every check passed; 1 otherwise.
+
+SEE ALSO
+       lab5test(1), memhog(1), cmdline(7)

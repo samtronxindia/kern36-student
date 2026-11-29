@@ -1,0 +1,113 @@
+LOCKWATCH(1)                    kern36 manual                     LOCKWATCH(1)
+
+NAME
+       lockwatch - watch kernel locks, condition variables and pipes
+
+SYNOPSIS
+       lockwatch [-v] [-q] [-s MS | -S] [-o FILE] [-d SECONDS] [-K]
+                 COMMAND [ARG...]
+       lockwatch [options] -p PID
+       lockwatch [options] -a [COMMAND [ARG...]]
+
+DESCRIPTION
+       lockwatch shows, as it happens, how the kernel's locks (mutexes),
+       condition variables and pipes are used. It runs COMMAND and watches
+       it and its children, or (-p) a running process of yours and its
+       new children, or (-a, root only) the whole system, including the
+       kernel threads; with -a and a COMMAND the whole system is watched
+       until COMMAND ends.
+
+       Every pipe in kern36 is a bounded buffer protected by one lock and
+       two condition variables ("pipe 3 lock", "pipe 3 not_empty": readers
+       sleep here, "pipe 3 not_full": writers sleep here), so ordinary
+       pipe traffic is where locks and condition variables show. Locks
+       that the kernel does not name appear as "lock 0xADDRESS".
+
+       One line per event, starting with the time since boot:
+
+       [  3.783] cat(23) BLOCKS reading pipe 5: it is empty and a writer
+                 is still connected
+       [  3.783] cat(23) sleeps on "pipe 5 not_empty" until somebody
+                 signals it (its lock is released while it sleeps)
+       [  3.785] sh(22) closes the last write end of pipe 5: readers now
+                 see end of file (1 waiting reader woken)
+       [  3.790] cat(23) continues reading pipe 5 after waiting 306.7 ms:
+                 0 bytes transferred
+
+       (each event is one line on the screen). By default the lines that
+       matter are shown: a process that must wait for a held lock (and who
+       holds it), the lock handed over after a wait, a process going to
+       sleep on a condition variable and being woken, calls that block on a
+       pipe, end of file and broken pipes. Uncontended takes and releases
+       and wake-ups of nobody are counted but only printed with -v.
+
+       At the end a summary lists, for each lock, the acquisitions, how many
+       had to wait and the longest wait; for each condition variable the
+       sleeps, signals, broadcasts, wake-ups and the longest sleep; for each
+       pipe how often a reader and a writer blocked, end-of-file and
+       broken-pipe events and the longest block.
+
+       Kernel code is not preempted on kern36's one CPU, so a pipe's lock is
+       never contended; contention appears for kernel threads that the
+       timer can interrupt, such as those of lab6test(1) (use -a). When the
+       kernel's trace buffer overflows (a lock taken a hundred thousand times
+       in a loop), a line says how many events were lost and the summary
+       counts only what was recorded.
+
+       Pacing. With -s MS the kernel holds the whole system for MS
+       milliseconds after every event lockwatch shows (slow motion); with -S
+       it holds the system after every event until a key is pressed (step
+       mode). While the system is held the watched program does not run;
+       lockwatch, the keyboard and the screen keep working. When standard
+       input is a terminal these keys work while lockwatch runs:
+
+       SPACE  pause at once (step mode), or run again
+       s, ENTER
+              show the next event (in step mode)
+       +, -   faster or slower slow motion (the delay halves or doubles)
+       q      quit; COMMAND is ended with SIGTERM
+
+       Ctrl+C ends the pacing at once and ends lockwatch (COMMAND gets the
+       Ctrl+C too). If lockwatch stops answering, the kernel releases the
+       system by itself after 10 seconds. The times shown leave out the time
+       the system was held.
+
+OPTIONS
+       -v     Also print every uncontended take and release, and signals
+              nobody was waiting for, with addresses and pipe sizes.
+       -q     Print only the summary.
+       -s MS  Slow motion: hold the whole system MS milliseconds (1 to
+              10000) after each event lockwatch paces, so the traced program
+              really waits.
+       -S     Start in step mode: the system is held after each event until
+              a key is pressed (see the keys above).
+       -o FILE
+              Also write every line to FILE.
+       -d SECONDS
+              Stop after SECONDS seconds.
+       -K     Ignore the keyboard (for use in scripts and the background).
+       -p PID Watch process PID until it exits.
+       -a     Watch the whole system (root). With COMMAND, until it ends.
+
+EXAMPLES
+       lockwatch sh -c 'yes | head -n 1 >/dev/null'
+              The pipe between two processes: writer blocked, EPIPE.
+       sudo lockwatch -a -q lab6test counter
+              Summary of the lab 6 counter threads' lock (instructor
+              build: lab6_counter_lock).
+
+EXIT STATUS
+       With COMMAND: the exit status of COMMAND, or 128 plus the signal
+       number that killed it. Otherwise 0. 1 if tracing could not start
+       (another program is tracing, not root), 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has no such program; the nearest are strace -f (the system calls
+       only), perf lock and the lockdep statistics, which count kernel
+       locks per call site on many CPUs. lockwatch sees only kern36's own
+       mutexes and condition variables, not user-level locks: kern36 has no
+       futexes and no threads.
+
+SEE ALSO
+       iowatch(1), strace(1), ktrace(1), k36_trace_ctl(2),
+       k36_trace_read(2); docs/observe-iosync.md in the kern36 source tree.

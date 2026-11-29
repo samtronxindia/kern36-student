@@ -1,0 +1,44 @@
+AS(1)                           kern36 manual                            AS(1)
+
+NAME
+       as - the kern36 assembler
+
+SYNOPSIS
+       as [-o FILE.o] [FILE.s]
+
+DESCRIPTION
+       as translates x86-64 assembly language in AT&T syntax (the syntax of
+       GNU as and of the output of cc -S) into an ELF64 relocatable object
+       file, a.out by default. Without FILE, or with "-", it reads standard
+       input. It is the same code that cc(1) uses internally.
+
+       It knows the general-purpose integer instructions (mov, lea, the
+       arithmetic and logic instructions, shifts, push and pop, setCC,
+       cmovCC, jCC, jmp, call, ret, string instructions, syscall, ...), the
+       scalar SSE instructions a C compiler needs, and the usual
+       directives: .text .data .bss .section .globl .local .weak .type
+       .size .align .p2align .byte .short .long .quad .ascii .asciz .zero
+       .comm .lcomm .set .equ, among others. Labels starting with ".L" are
+       local to the file. Every branch uses a 32-bit displacement, so the
+       output is a little larger than that of GNU as.
+
+OPTIONS
+       -o FILE
+              The output file.
+       --version
+              Print the version.
+
+       --64, -g, --gstabs, -W, -v and -Qy are accepted and ignored. Only
+       one input file is allowed.
+
+EXAMPLES
+           $ cc -S util.c
+           $ as -o u2.o util.s
+           $ nm u2.o
+           0000000000000000 T twice
+
+EXIT STATUS
+       0 on success; 1 for errors in the source or the options.
+
+SEE ALSO
+       cc(1), ld(1), nm(1)

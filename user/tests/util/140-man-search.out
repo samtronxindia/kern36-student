@@ -1,0 +1,36 @@
+ls (1)               - list directory contents
+init (8)             - the first process
+reboot (8)           - stop the system
+nothingmatches: nothing appropriate.
+1
+ls (1)               - list directory contents
+init (8)             - the first process
+reboot (8)           - stop the system
+lis: nothing appropriate.
+1
+Section 1: commands (programs in /bin)
+  ls             list directory contents
+
+Section 8: administration commands (programs in /sbin)
+  init           the first process
+  reboot         stop the system
+Section 8: administration commands (programs in /sbin)
+  init           the first process
+  reboot         stop the system
+Section 1: commands (programs in /bin)
+  ls             list directory contents
+LS(1)
+
+NAME
+       ls - list directory contents
+
+DESCRIPTION
+       text
+7
+REBOOT(8)
+reboot (8)           - stop the system
+m/man8/reboot.8
+No manual entry for halt in section 1
+halt is a program in /sbin: try 'halt --help', or 'man -k halt' to search the manual
+1
+[exit 0]

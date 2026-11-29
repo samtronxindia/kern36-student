@@ -1,0 +1,48 @@
+#include <stdio.h>
+int main(void) {
+    unsigned char uc = 200;
+    signed char sc = -100;
+    unsigned short us = 65535;
+    short ss = -32768;
+    char c = (char)200;
+    printf("%d %d %d %d %d\n", uc + uc, sc + sc, us + 1, ss - 1, c);
+    printf("%d\n", uc * uc);
+    unsigned u = 1;
+    int i = -1;
+    printf("%d %d\n", i < u, i < (int)u);
+    long l = -1;
+    printf("%d\n", l < u);
+    unsigned long ul = 1;
+    printf("%d\n", l < ul);
+    printf("%u\n", (unsigned char)-1 + 0u);
+    printf("%d\n", (short)70000);
+    printf("%d\n", (signed char)0x80);
+    printf("%u %d\n", (unsigned short)-2, (unsigned short)-2);
+    printf("%ld\n", (long)(int)0x80000000u);
+    printf("%lu\n", (unsigned long)(unsigned)-5);
+    printf("%ld\n", (long)-5u);
+    printf("%d\n", sizeof(uc + uc) == sizeof(int));
+    printf("%d\n", sizeof(1L + 1u));
+    printf("%d %d\n", 0x7fffffff + 1u > 0, -1 > 0u);
+    printf("%d\n", ~uc);
+    printf("%d\n", -uc);
+    printf("%d\n", (uc << 24) >> 24);
+    printf("%u\n", ((unsigned)uc << 24) >> 24);
+    unsigned char a = 250, b = 10;
+    unsigned char sum = a + b;
+    printf("%d %d\n", a + b, sum);
+    printf("%d\n", (unsigned char)(a + b) == sum);
+    _Bool bo = 256;
+    printf("%d %d\n", bo, (_Bool)0.5);
+    short sh = 1000;
+    sh *= 100;
+    printf("%d\n", sh);
+    unsigned char k = 0;
+    k -= 1;
+    printf("%d\n", k);
+    int div = -7;
+    unsigned udiv = 2;
+    printf("%u\n", div / udiv);
+    printf("%lld %llu\n", -9223372036854775807LL - 1, 18446744073709551615ULL);
+    return 0;
+}

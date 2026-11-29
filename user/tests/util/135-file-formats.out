@@ -1,0 +1,13 @@
+ELF 64-bit LSB executable, x86-64, version 1, statically linked, stripped (kern36 can run it)
+dyn.elf: ELF 64-bit LSB executable, x86-64, version 1, dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, stripped
+elf32.bin: ELF 32-bit LSB executable, Intel 80386
+k36fs-super.img: kern36 K36FS filesystem image, version 1, label "k36dem", 16384 blocks of 4096 bytes, clean
+p.k36pkg: kern36 package (.k36pkg) format 1, demo 1.0, 2 entries
+lib.a: ar archive (static library)
+z.gz: gzip compressed data, deflate
+doc.pdf: PDF document
+missing: cannot open (No such file or directory)
+1
+usage: file [-b] [-L] [-h] FILE...
+2
+[exit 0]

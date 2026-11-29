@@ -1,0 +1,41 @@
+SEQ(1)                          kern36 manual                           SEQ(1)
+
+NAME
+       seq - print a sequence of numbers
+
+SYNOPSIS
+       seq [-w] [-s SEP] [FIRST [INCREMENT]] LAST
+
+DESCRIPTION
+       seq prints the numbers from FIRST (default 1) to LAST, adding
+       INCREMENT (default 1, may be negative) each time, one per line. The
+       numbers may have up to nine decimals; they are computed exactly, and
+       printed with as many decimals as FIRST or INCREMENT has.
+
+OPTIONS
+       -w     Pad the numbers with leading zeros to the same width.
+       -s SEP Separate the numbers with the string SEP instead of a
+              newline (a newline still ends the output). -sSEP also works.
+
+EXAMPLES
+           $ seq 0 0.25 1
+           0.00
+           0.25
+           0.50
+           0.75
+           1.00
+           $ seq -w 8 10
+           08
+           09
+           10
+           $ seq -s, 5 -1 1
+           5,4,3,2,1
+
+EXIT STATUS
+       0; 1 for a bad argument or a zero increment.
+
+DIFFERENCES FROM LINUX
+       No -f FORMAT, and no exponents ("1e3") or hexadecimal numbers.
+
+SEE ALSO
+       yes(1), xargs(1), sh(1)

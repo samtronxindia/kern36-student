@@ -1,0 +1,19 @@
+No manual entry for nosuchpage_x
+Try 'man -k nosuchpage_x' to search the manual, or 'man -l' to list it.
+1
+No manual entry for nosuchpage_x in section 3
+Try 'man -k nosuchpage_x' to search the manual, or 'man -l' to list it.
+1
+usage: man [SECTION] NAME      show a manual page
+       man -s SECTION NAME     the same
+       man -k WORD             search page names and descriptions
+       man -f NAME             one-line description of NAME
+       man -w NAME             where the page is (-w alone: the search path)
+       man -l                  list every page by section
+       man -a [NAME]           every page called NAME (no NAME: like -l)
+Start with: man man, and man 7 man.
+2
+man: no manual pages in m
+1
+true is a program in /bin: try 'true --help', or 'man -k true' to search the manual
+[exit 0]

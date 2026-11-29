@@ -1,0 +1,156 @@
+K36_TRACE_CTL(2)                kern36 manual                 K36_TRACE_CTL(2)
+
+NAME
+       k36_trace_ctl - control kernel event tracing
+
+SYNOPSIS
+       #include <k36_trace.h>
+
+       long k36_trace_ctl(int op, void *arg, long val);
+
+       System call number 1300 (SYS_k36_trace_ctl).
+
+DESCRIPTION
+       kern36 can record, in a ring buffer of K36TR_BUFFER_EVENTS (4096)
+       records of 128 bytes, every entry of the CPU into the kernel
+       (system calls, interrupts, exceptions), the end of each handler,
+       context switches and process exits. k36_trace_ctl starts, changes
+       and stops the one tracing session the system can have at a time;
+       k36_trace_read(2) takes the records out. The process that starts a
+       session owns it; its own system calls, exceptions and exit are
+       never recorded (in K36TR_MODE_SYSTEM, hardware interrupts are
+       recorded whatever process they interrupt, the owner included).
+
+       op is one of:
+
+       K36TR_START (1)
+              arg points to a struct k36_trace_config:
+
+                  struct k36_trace_config {
+                      uint32_t mode;   /* K36TR_MODE_PROC or _SYSTEM */
+                      uint32_t mask;   /* K36TR_M_* bits */
+                      uint32_t flags;  /* K36TR_FOLLOW or 0 */
+                      int32_t pid;     /* PROC: trace it now, or 0 */
+                  };
+
+              K36TR_MODE_PROC (1) records events of processes marked as
+              traced (by pid here, K36TR_ATTACH or K36TR_TRACEME);
+              K36TR_MODE_SYSTEM (2) of every process but the owner. With
+              K36TR_FOLLOW a child forked by a traced process is traced
+              too. The mark survives execve. The mask selects kinds:
+              K36TR_M_SYSCALL (entry and exit), K36TR_M_IRQ,
+              K36TR_M_EXCEPTION, K36TR_M_IRET (end of a handler),
+              K36TR_M_CTXSW, K36TR_M_EXIT, and K36TR_M_TIMER, which
+              interrupts of the timer vector 0xf0 need in addition to
+              their own bit; K36TR_M_ALL is all of them. START empties
+              the buffer and the counters. A process that already owns
+              the session may START again to change everything.
+              K36TR_M_VM (0x400) and K36TR_M_ALLOC (0x800), not part of
+              K36TR_M_ALL, select the virtual-memory events of kinds 32
+              to 41 (page faults and what the kernel did, address-space
+              changes, physical frames) that pagewatch(1) shows; the
+              layouts are in <k36_trace.h>.
+       K36TR_STOP (2)
+              End the session: nothing more is recorded and no process is
+              traced any longer. Records not yet read stay readable by the
+              owner. Also done when the owner exits.
+       K36TR_ATTACH (3)
+              Trace process val too (PROC mode, owner only).
+       K36TR_TRACEME (4)
+              Trace the calling process from now on (PROC mode). strace(1)
+              forks; the child calls this and then execve(2). The TRACEME
+              call itself is not recorded.
+       K36TR_STATUS (5)
+              Fill the struct k36_trace_status arg points to: active,
+              mode, mask, flags, owner_pid, owner_uid, ntraced (live traced
+              processes, PROC mode), capacity, pending (records waiting),
+              recorded and dropped (since START; kept after STOP). Anybody
+              may ask.
+       K36TR_MASK (6)
+              Set the mask to val (owner only). Besides the bits above,
+              K36TR_M_SCHED (0x100) records scheduling events (a process
+              becomes ready, is picked to run, stops running and why, its
+              priority level changes) and K36TR_M_PROC (0x200) process
+              events (fork, exec, exit, wait, orphans, signals): kinds 16
+              to 31 in <k36_trace.h>.
+
+       Ops 7 to 12 pace the system ("slow motion" and single steps),
+       owner only unless stated:
+
+       K36TR_PACE (7)
+              arg points to a struct k36_trace_pace { uint32_t mode,
+              delay_ms; uint64_t kinds; uint32_t watchdog_ms, flags; }.
+              mode K36TR_PACE_OFF (0) ends pacing; K36TR_PACE_RUN (1)
+              only makes PAUSE possible; K36TR_PACE_SLOW (2) holds the
+              system delay_ms (1 to 10000) after each paced event;
+              K36TR_PACE_STEP (3) holds it after each paced event until
+              K36TR_CONTINUE. kinds has bit k set for each event kind k to
+              pace (0: every kind). watchdog_ms (0: 10000; else 100 to
+              600000) releases a hold when the owner has made no
+              k36_trace_ctl or k36_trace_read call for that long. flags
+              must be 0. Changing the mode releases a hold. While pacing
+              is on, the owner is scheduled outside the scheduling policy.
+       K36TR_CONTINUE (8)
+              Release the hold. In step mode val - 1 more paced events
+              pass before the next hold (val 0 or 1: the next one holds).
+       K36TR_PAUSE (9)
+              Hold the system now, until K36TR_CONTINUE.
+       K36TR_PACE_STATUS (10)
+              Fill the struct k36_trace_pace_status arg points to: mode,
+              delay, kinds, watchdog, whether the system is held, the
+              number of holds, the process stopped at its safe point,
+              the processes that woke up during the hold, the total time
+              held, the watchdog releases and the name of the scheduling
+              policy. Anybody may ask.
+       K36TR_PING (11)
+              Do nothing but tell the watchdog the owner is alive.
+       K36TR_SETSCHED (12)
+              Switch the scheduling policy to the one named by the string
+              arg ("default", "rr", "fifo", "mlfq"); the processes waiting
+              in the old policy's queues move to the new one in the order
+              they joined. Root only; no session is needed.
+
+       While the system is held, no traced process runs: the process on
+       the CPU stops at its next return to user mode, processes that
+       wake up wait until the release, and the policy is not asked to
+       pick anybody. Interrupts, the keyboard, the console and the owner
+       keep running. A hold also ends when the session stops or the owner
+       exits or is killed, and after at most 120 seconds for a session
+       that is not root's. Wall-clock time goes on during a hold.
+
+       The record format, struct k36_trace_event, is described in
+       <k36_trace.h> and in docs/tracing.md.
+
+       Permissions
+       Root (effective user ID 0) may trace any process and the whole
+       system. Another user may trace a process only if its real,
+       effective and saved user IDs all equal the caller's effective user
+       ID, may not use K36TR_MODE_SYSTEM, and may not trace kernel
+       threads. When a traced process executes a set-user-ID or
+       set-group-ID program that changes its credentials, it stops being
+       traced, unless the session belongs to root.
+
+RETURN VALUE
+       0 on success; -1 with errno set on failure.
+
+ERRORS
+       EBUSY  START while another live process owns a session;
+              SETSCHED while the system is held.
+       EPERM  Not permitted (see PERMISSIONS); STOP, ATTACH, MASK or a
+              pacing op by a process that does not own the session (STOP:
+              unless root); TRACEME by the owner itself; SETSCHED by a
+              user other than root.
+       ESRCH  The pid does not exist or has exited.
+       ENOENT ATTACH, TRACEME or a pacing op with no session running.
+       EINVAL Unknown op, mode or flag; ATTACH or TRACEME in SYSTEM mode;
+              called from a kernel thread; a pacing delay or watchdog out
+              of range; PAUSE with pacing off; SETSCHED with an unknown
+              policy, or one that cannot run anything (lab 4 starter
+              code).
+       EFAULT arg is not valid memory.
+       EAGAIN The kernel could not register its timer hook.
+       ENOSYS Not kern36 (for example the Linux build host).
+
+SEE ALSO
+       k36_trace_read(2), strace(1), ktrace(1), narrate(1), schedwatch(1);
+       docs/tracing.md in the kern36 source tree.

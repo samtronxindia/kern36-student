@@ -1,0 +1,28 @@
+SPIN(1)                         kern36 manual                          SPIN(1)
+
+NAME
+       spin - a CPU-bound process for scheduling experiments
+
+SYNOPSIS
+       spin [SECONDS [NAME]]
+
+DESCRIPTION
+       spin computes in a loop for SECONDS seconds of wall-clock time
+       (default 5) and prints, once per second, how many rounds of 100000
+       additions it has done. At the end it prints its rounds, its CPU time
+       and the elapsed time. NAME (default "spin") labels its lines. Start
+       several in the background and compare their counts and CPU times to
+       see how the scheduler shares the processor:
+
+           $ spin 10 a & spin 10 b &
+
+EXAMPLES
+           $ spin 1
+           spin (pid 58): 3439 rounds after 1 s
+           spin (pid 58): done, 3439 rounds, 1004 ms of CPU in 1002 ms
+
+EXIT STATUS
+       0.
+
+SEE ALSO
+       napper(1), workload(1), schedviz(1), scheduling(7)

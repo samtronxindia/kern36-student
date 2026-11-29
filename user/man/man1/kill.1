@@ -1,0 +1,43 @@
+KILL(1)                         kern36 manual                          KILL(1)
+
+NAME
+       kill - send a signal to processes
+
+SYNOPSIS
+       kill [-s SIGNAL | -n SIGNAL | -SIGNAL] [--] PID...
+       kill -l [NUMBER | NAME]
+
+DESCRIPTION
+       kill sends a signal (SIGTERM unless told otherwise) to each PID with
+       kill(2). A SIGNAL is a name with or without the SIG prefix (TERM,
+       SIGKILL, kill) or a number. A negative PID names a process group: use
+       "--" or an explicit signal before it ("kill -- -5", "kill -TERM -5").
+       The first argument that starts with "-" is always the signal, so
+       "kill -9" alone is a usage error, not a request for process group 9.
+       Only root may signal processes of other users.
+
+       The shell has a builtin kill, which also accepts job numbers (%1);
+       that is what you get at the prompt. This page describes /bin/kill.
+
+OPTIONS
+       -s SIGNAL, -n SIGNAL, -SIGNAL
+              The signal to send.
+       -l     List the signal names with their numbers. With a NUMBER,
+              print that signal's name; a number above 128 (an exit status
+              such as 137) is reduced by 128 first. With a NAME, print its
+              number.
+
+EXAMPLES
+           $ /bin/kill -l 137
+           KILL
+           $ /bin/kill -l TERM
+           15
+           $ /bin/kill 999999
+           kill: (999999): No such process
+
+EXIT STATUS
+       0 if every signal was sent; 1 otherwise, also when no PID is given
+       (a usage message is printed).
+
+SEE ALSO
+       ps(1), sh(1), signals(7)

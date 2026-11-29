@@ -1,0 +1,36 @@
+TTY(1)                          kern36 manual                           TTY(1)
+
+NAME
+       tty - print the name of the terminal on standard input
+
+SYNOPSIS
+       tty [-s]
+
+DESCRIPTION
+       tty prints the device file name of the terminal its standard input
+       is connected to: /dev/tty1 to /dev/tty4 on the virtual consoles,
+       /dev/console for a program that uses init's own console
+       descriptors, /dev/tty for a terminal opened by that name. Standard
+       input that is not a terminal (a pipe, a file) prints "not a tty".
+
+       The name comes from ttyname(3), which looks in /dev (and /dev/pts,
+       on a Linux host) for the character device with the same device
+       number as standard input.
+
+OPTIONS
+       -s     Print nothing; only the exit status tells.
+
+EXAMPLES
+       tty                 on the second virtual console prints /dev/tty2
+       echo x | tty        prints "not a tty" (exit status 1)
+       tty -s && echo yes  prints yes on a terminal
+
+EXIT STATUS
+       0 if standard input is a terminal, 1 if it is not, 2 for bad usage.
+
+DIFFERENCES FROM LINUX
+       GNU tty also has --help and --version, and exits with 3 on a write
+       error.
+
+SEE ALSO
+       tty(7), chvt(1), ps(1)

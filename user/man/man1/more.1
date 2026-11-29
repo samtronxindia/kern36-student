@@ -1,0 +1,47 @@
+MORE(1)                         kern36 manual                          MORE(1)
+
+NAME
+       more - page through text one screen at a time
+
+SYNOPSIS
+       more [FILE...]
+
+DESCRIPTION
+       more shows the FILEs (standard input if none or "-") one screen at a
+       time and waits for a key at a reverse-video "--More--" prompt, which
+       also shows how far through a regular file you are. Long lines wrap
+       and use several screen rows; tabs move to the next multiple of 8
+       columns. With several FILEs, each starts with its name between lines
+       of colons.
+
+       Keys are read from the terminal (standard error, or /dev/tty), not
+       from standard input, so "ls -l /bin | more" works. If standard
+       output is not a terminal, more copies its input like cat(1).
+
+       Keys at the prompt:
+
+              space, f    next screen
+              Enter, j    next line
+              d           next half screen
+              /TEXT Enter skip forward to the next line containing TEXT
+              h, ?        a one-line summary of the keys
+              q, Ctrl+C   quit
+
+OPTIONS
+       --help Print a usage line (only as the first argument).
+
+EXAMPLES
+           $ more /usr/share/doc/README
+           $ ls -l /bin | more
+
+EXIT STATUS
+       0; 1 if a FILE could not be read.
+
+DIFFERENCES FROM LINUX
+       more pages forward only: there is no b (back), no :n/:p between
+       files, no v (editor) and no search backwards. The search is a plain
+       string, not a regular expression, and starts at the line after the
+       screen shown.
+
+SEE ALSO
+       cat(1), head(1), tail(1), less(1)

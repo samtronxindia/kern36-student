@@ -1,0 +1,25 @@
+#ifndef _SYS_RESOURCE_H
+#define _SYS_RESOURCE_H
+#include <sys/time.h>
+typedef unsigned long rlim_t;
+struct rlimit { rlim_t rlim_cur, rlim_max; };
+#define RLIM_INFINITY (~0UL)
+#define RLIMIT_CPU 0
+#define RLIMIT_FSIZE 1
+#define RLIMIT_DATA 2
+#define RLIMIT_STACK 3
+#define RLIMIT_CORE 4
+#define RLIMIT_NOFILE 7
+#define RLIMIT_AS 9
+int getrlimit(int res, struct rlimit *r);
+/* Resource usage, Linux x86_64 layout (144 bytes). Filled by wait4(2): on kern36 only
+ * ru_utime and ru_stime (CPU time of the child and the children it waited for, measured
+ * by timer-tick sampling); every other field is 0. There is no getrusage(2). */
+struct rusage {
+    struct timeval ru_utime, ru_stime;
+    long ru_maxrss, ru_ixrss, ru_idrss, ru_isrss, ru_minflt, ru_majflt, ru_nswap, ru_inblock,
+         ru_oublock, ru_msgsnd, ru_msgrcv, ru_nsignals, ru_nvcsw, ru_nivcsw;
+};
+#define RUSAGE_SELF 0
+#define RUSAGE_CHILDREN (-1)
+#endif

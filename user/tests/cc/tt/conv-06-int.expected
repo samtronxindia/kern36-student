@@ -1,0 +1,225 @@
+0->_Bool 0
+0->char 0
+0->signed char 0
+0->unsigned char 0
+0->short 0
+0->unsigned short 0
+0->int 0
+0->unsigned 0
+0->long 0
+0->unsigned long 0
+0->long long 0
+0->unsigned long long 0
+0->float 0
+0->double 0
+1->_Bool 1
+1->char 1
+1->signed char 1
+1->unsigned char 1
+1->short 1
+1->unsigned short 1
+1->int 1
+1->unsigned 1
+1->long 1
+1->unsigned long 1
+1->long long 1
+1->unsigned long long 1
+1->float 1
+1->double 1
+-1->_Bool 1
+-1->char -1
+-1->signed char -1
+-1->unsigned char 255
+-1->short -1
+-1->unsigned short 65535
+-1->int -1
+-1->unsigned 4294967295
+-1->long -1
+-1->unsigned long 18446744073709551615
+-1->long long -1
+-1->unsigned long long 18446744073709551615
+-1->float -1
+-1->double -1
+127->_Bool 1
+127->char 127
+127->signed char 127
+127->unsigned char 127
+127->short 127
+127->unsigned short 127
+127->int 127
+127->unsigned 127
+127->long 127
+127->unsigned long 127
+127->long long 127
+127->unsigned long long 127
+127->float 127
+127->double 127
+128->_Bool 1
+128->char -128
+128->signed char -128
+128->unsigned char 128
+128->short 128
+128->unsigned short 128
+128->int 128
+128->unsigned 128
+128->long 128
+128->unsigned long 128
+128->long long 128
+128->unsigned long long 128
+128->float 128
+128->double 128
+255->_Bool 1
+255->char -1
+255->signed char -1
+255->unsigned char 255
+255->short 255
+255->unsigned short 255
+255->int 255
+255->unsigned 255
+255->long 255
+255->unsigned long 255
+255->long long 255
+255->unsigned long long 255
+255->float 255
+255->double 255
+256->_Bool 1
+256->char 0
+256->signed char 0
+256->unsigned char 0
+256->short 256
+256->unsigned short 256
+256->int 256
+256->unsigned 256
+256->long 256
+256->unsigned long 256
+256->long long 256
+256->unsigned long long 256
+256->float 256
+256->double 256
+-128->_Bool 1
+-128->char -128
+-128->signed char -128
+-128->unsigned char 128
+-128->short -128
+-128->unsigned short 65408
+-128->int -128
+-128->unsigned 4294967168
+-128->long -128
+-128->unsigned long 18446744073709551488
+-128->long long -128
+-128->unsigned long long 18446744073709551488
+-128->float -128
+-128->double -128
+-129->_Bool 1
+-129->char 127
+-129->signed char 127
+-129->unsigned char 127
+-129->short -129
+-129->unsigned short 65407
+-129->int -129
+-129->unsigned 4294967167
+-129->long -129
+-129->unsigned long 18446744073709551487
+-129->long long -129
+-129->unsigned long long 18446744073709551487
+-129->float -129
+-129->double -129
+32767->_Bool 1
+32767->char -1
+32767->signed char -1
+32767->unsigned char 255
+32767->short 32767
+32767->unsigned short 32767
+32767->int 32767
+32767->unsigned 32767
+32767->long 32767
+32767->unsigned long 32767
+32767->long long 32767
+32767->unsigned long long 32767
+32767->float 32767
+32767->double 32767
+32768->_Bool 1
+32768->char 0
+32768->signed char 0
+32768->unsigned char 0
+32768->short -32768
+32768->unsigned short 32768
+32768->int 32768
+32768->unsigned 32768
+32768->long 32768
+32768->unsigned long 32768
+32768->long long 32768
+32768->unsigned long long 32768
+32768->float 32768
+32768->double 32768
+65535->_Bool 1
+65535->char -1
+65535->signed char -1
+65535->unsigned char 255
+65535->short -1
+65535->unsigned short 65535
+65535->int 65535
+65535->unsigned 65535
+65535->long 65535
+65535->unsigned long 65535
+65535->long long 65535
+65535->unsigned long long 65535
+65535->float 65535
+65535->double 65535
+65536->_Bool 1
+65536->char 0
+65536->signed char 0
+65536->unsigned char 0
+65536->short 0
+65536->unsigned short 0
+65536->int 65536
+65536->unsigned 65536
+65536->long 65536
+65536->unsigned long 65536
+65536->long long 65536
+65536->unsigned long long 65536
+65536->float 65536
+65536->double 65536
+-32769->_Bool 1
+-32769->char -1
+-32769->signed char -1
+-32769->unsigned char 255
+-32769->short 32767
+-32769->unsigned short 32767
+-32769->int -32769
+-32769->unsigned 4294934527
+-32769->long -32769
+-32769->unsigned long 18446744073709518847
+-32769->long long -32769
+-32769->unsigned long long 18446744073709518847
+-32769->float -32769
+-32769->double -32769
+2147483647->_Bool 1
+2147483647->char -1
+2147483647->signed char -1
+2147483647->unsigned char 255
+2147483647->short -1
+2147483647->unsigned short 65535
+2147483647->int 2147483647
+2147483647->unsigned 2147483647
+2147483647->long 2147483647
+2147483647->unsigned long 2147483647
+2147483647->long long 2147483647
+2147483647->unsigned long long 2147483647
+2147483647->float 2147483648
+2147483647->double 2147483647
+-2147483648->_Bool 1
+-2147483648->char 0
+-2147483648->signed char 0
+-2147483648->unsigned char 0
+-2147483648->short 0
+-2147483648->unsigned short 0
+-2147483648->int -2147483648
+-2147483648->unsigned 2147483648
+-2147483648->long -2147483648
+-2147483648->unsigned long 18446744071562067968
+-2147483648->long long -2147483648
+-2147483648->unsigned long long 18446744071562067968
+-2147483648->float -2147483648
+-2147483648->double -2147483648
+[exit 0]

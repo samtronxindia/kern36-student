@@ -1,0 +1,36 @@
+TSH(1)                          kern36 manual                           TSH(1)
+
+NAME
+       tsh - a tiny teaching shell (lab 2 stretch)
+
+SYNOPSIS
+       tsh
+
+DESCRIPTION
+       tsh (user/labs/tsh.c) is a shell of about 200 lines. It reads one
+       line at a time, with the prompt "tsh> " when standard input is a
+       terminal, splits it into words at spaces and tabs (no quoting, no
+       variables, no redirection, no wildcards) and runs it:
+
+       exit [N]     leave tsh, with status N or the status of the last
+                    command
+       cd [DIR]     change the directory (default $HOME)
+       CMD ARGS...  run CMD, found along $PATH, and wait for it
+
+       The stretch part of lab 2 (labs/lab2/handout.md) is to make
+       pipelines work: CMD1 ARGS | CMD2 ARGS, and then any number of
+       stages, with the status of the last command as the pipeline's
+       status. Until that is done, a "|" word is not supported.
+
+EXAMPLES
+       In the finished program:
+
+           tsh> echo hello world | tr a-z A-Z
+           HELLO WORLD
+           tsh> exit 3
+
+EXIT STATUS
+       The N given to exit, or the status of the last command.
+
+SEE ALSO
+       sh(1), pipe(1)

@@ -1,0 +1,86 @@
+READELF(1)                      kern36 manual                       READELF(1)
+
+NAME
+       readelf - show the headers, segments, sections and symbols of ELF
+
+SYNOPSIS
+       readelf [-h] [-l] [-S] [-s] [-d] [-a] [-W] FILE...
+
+DESCRIPTION
+       kern36 programs and object files are ELF files (the System V
+       Executable and Linkable Format). An ELF file has three kinds of
+       table, and readelf prints them:
+
+       the file header (-h)
+              at offset 0: the magic number 7f 45 4c 46 ("\177ELF"), the
+              class (64 bit), byte order, type (EXEC for a program, REL
+              for an object file), machine, the ENTRY POINT (the address
+              of the first instruction: _start in crt0) and where the
+              other two tables are
+
+       the program headers (-l)
+              the SEGMENTS: what the kernel must put where in memory to
+              run the program. A LOAD segment says: map the memory
+              VirtAddr ... VirtAddr+MemSiz with permissions Flg (R read,
+              W write, E execute) and fill its first FileSiz bytes from
+              file offset Offset; the rest (MemSiz - FileSiz, the .bss)
+              is zero. GNU_STACK says whether the stack is executable.
+
+       the section headers (-S)
+              the SECTIONS the compiler and linker work with: .text
+              (code), .rodata (constants), .data (initialised variables),
+              .bss (zeroed variables), .symtab and .strtab (the symbol
+              table), .debug_* (debug information) ...
+
+       The kernel never looks at sections. To start a program, execve in
+       kernel/proc/exec.c (load_elf) reads only the file header and the
+       program headers. After the program headers -l therefore prints a
+       section "What kern36's execve does with this file": the checks it
+       makes (ELF64, little endian, x86-64, type EXEC, no INTERP segment,
+       the entry point inside an executable segment), each LOAD segment
+       as the pages it maps and the bytes it copies and zeroes, where the
+       heap (brk) starts, and whether the stack is executable. If execve
+       would refuse the file, it says why (the ENOEXEC case).
+
+       -l also prints which sections fall inside each segment.
+
+       Only 64-bit little-endian files are decoded. The programs in /bin
+       are stripped (no .symtab): readelf -s says so. The unstripped
+       versions are in the build directory, under user/prog/.
+
+OPTIONS
+       -h     the file header
+       -l     the program headers and how execve loads them
+       -S     the section headers, with a key to the flags
+       -s     the symbol tables (.symtab and .dynsym): value (address),
+              size, type, binding, visibility, section index, name
+       -d     the dynamic section, if there is one (never in a kern36
+              program)
+       -a     all of the above
+       -W     accepted and ignored (the output is always wide)
+       --help print the usage
+
+       At least one of -h -l -S -s -d -a is required. With several FILEs
+       each one starts with "File: NAME".
+
+EXAMPLES
+       readelf -h /bin/true      the entry point of true
+       readelf -l /bin/true      its segments, and how exec loads them
+       cc -c hello.c && readelf -s hello.o
+                                 symbols of an object file: main, and
+                                 printf undefined (UND) until linked
+
+EXIT STATUS
+       0, or 1 if a FILE is not a 64-bit little-endian ELF file or could
+       not be read, 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       This is a subset of GNU readelf: there are no -r (relocations),
+       -n (notes), -V (versions), -x/-p (dumping sections), -e, -g, -u,
+       -A or --debug-dump options, no long option names, and 32-bit and
+       big-endian files are not decoded. The descriptions of types and
+       machines are kern36's own words. The execve section of -l exists
+       only here.
+
+SEE ALSO
+       file(1), ldd(1), nm(1), size(1), cc(1), hexdump(1)

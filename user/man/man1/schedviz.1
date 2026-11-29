@@ -1,0 +1,51 @@
+SCHEDVIZ(1)                     kern36 manual                      SCHEDVIZ(1)
+
+NAME
+       schedviz - draw a scheduling trace as a text chart
+
+SYNOPSIS
+       schedviz [-s MS] JOB...
+       workload [-p] JOB... | schedviz [-s MS]
+
+DESCRIPTION
+       schedviz draws the output of workload(1) as a Gantt chart like those
+       in OSTEP chapters 7 and 8. With JOB arguments it runs workload with
+       them itself; otherwise it reads workload's output from standard
+       input.
+
+       There is one row per job. Each column covers MS milliseconds (by
+       default chosen so that the chart fits in 64 columns); it shows "#"
+       if the job ran for at least half of that time, "+" if it ran for
+       less, and a space if it did not run. The "cpu" row shows which job
+       used most of each column ("." idle, "-" other processes). Below the
+       chart, a table gives each job's arrival, first run, completion,
+       response and turnaround time, and the averages.
+
+OPTIONS
+       -s MS  Make each column MS milliseconds wide (must come first).
+
+EXAMPLES
+       Under the default scheduler:
+
+           $ schedviz A:50 B:50 C:50
+           ms      0         50        100       150
+              (1 column = 5 ms)
+           A       ##+   ##+   ##+   ##+   ##+
+           B         ##+   ##+   ##+   ##+   ##+
+           C           ##+   ##+   ##+   ##+   ##+
+           cpu     AABBCCAABBCCAABBCCAABBCCAABBCCC
+
+           job       arrive   first    done  response  turnaround
+           A              0       1     131         1         131
+           B              0      11     141        11         141
+           C              0      21     151        21         151
+           average response 11.0 turnaround 141.0
+
+       (The first line is split here.) Compare the same jobs with
+       sched=fifo or sched=rr on the kernel command line (lab 4).
+
+EXIT STATUS
+       0; non-zero if workload fails.
+
+SEE ALSO
+       workload(1), scheduling(7), cmdline(7)

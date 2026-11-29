@@ -1,0 +1,8 @@
+same-as-uname
+usage: hostname [NAME]
+status 1
+usage: hostname [NAME]
+status 1
+set-ok
+name-restored
+[exit 0]

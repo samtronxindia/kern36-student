@@ -1,0 +1,2 @@
+rc=1
+error: invalid preprocessing directive #foo

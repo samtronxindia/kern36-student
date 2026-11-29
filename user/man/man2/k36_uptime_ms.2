@@ -1,0 +1,25 @@
+K36_UPTIME_MS(2)                kern36 manual                 K36_UPTIME_MS(2)
+
+NAME
+       k36_uptime_ms - milliseconds since the kernel started
+
+SYNOPSIS
+       #include <k36_labs.h>
+
+       long k36_uptime_ms(void);
+
+DESCRIPTION
+       k36_uptime_ms (kern36 system call 1200) returns the time since boot
+       in milliseconds, counted from the kernel's 1 ms timer ticks. It is
+       the worked example of lab 3 (labs/lab3/handout.md), which shows the
+       five places where a system call lives: its number in
+       kernel/include/kernel/syscall_list.h, its handler in
+       kernel/syscall/sys_uptime.c, the wrapper in user/libc/k36_labs.c,
+       the declaration in user/include/k36_labs.h, and the program
+       user/labs/uptime_ms.c.
+
+RETURN VALUE
+       The number of milliseconds; -1 with errno ENOSYS on Linux.
+
+SEE ALSO
+       uptime_ms(1), k36_getprocname(2), syscalls(2)

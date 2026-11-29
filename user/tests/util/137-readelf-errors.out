@@ -1,0 +1,31 @@
+readelf: t: not an ELF file (it does not start with 0x7f 'E' 'L' 'F')
+1
+usage: readelf [-h] [-l] [-S] [-s] [-d] [-a] [-W] FILE...
+  -h file header  -l program headers  -S sections  -s symbols  -d dynamic  -a all
+2
+readelf: e32: only 64-bit little-endian ELF files are supported
+1
+
+Elf file type is EXEC (executable file)
+Entry point 0x4000e8
+There are 3 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  LOAD           0x000000 0x0000000000400000 0x0000000000400000 0x000188 0x000188 R E 0x1000
+  INTERP         0x0000e8 0x00000000004000e8 0x00000000004000e8 0x00001c 0x00001c R   0x1
+      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]
+  DYNAMIC        0x000128 0x0000000000400128 0x0000000000400128 0x000060 0x000060 RW  0x8
+
+What kern36's execve does with this file (load_elf in kernel/proc/exec.c):
+  refused with ENOEXEC: it asks for a program interpreter (PT_INTERP): dynamically linked
+
+Dynamic section contains 6 entries:
+  Tag                Value
+  (NEEDED)           [libdemo.so.1]
+  (NEEDED)           [libc.so.6]
+  (RUNPATH)          [/opt/lib]
+  (STRTAB)           0x400104
+  (STRSZ)            0x21
+  (NULL)             0x0
+[exit 0]

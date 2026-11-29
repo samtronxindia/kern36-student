@@ -1,0 +1,40 @@
+AR(1)                           kern36 manual                            AR(1)
+
+NAME
+       ar - create and manage static libraries
+
+SYNOPSIS
+       ar {r|q|t|x|d}[cvsu] ARCHIVE [FILE...]
+       ar s ARCHIVE
+
+DESCRIPTION
+       ar manages archives (.a files), the format of static libraries: a
+       collection of object files, with a symbol index that tells the linker
+       which member defines which symbol. One operation letter is required,
+       optionally with modifiers; a leading "-" is allowed.
+
+       r      Insert the FILEs, replacing members with the same name.
+       q      Append the FILEs.
+       t      List the members (only the named ones if FILEs are given).
+       x      Extract members into the current directory (all if none are
+              named).
+       d      Delete the named members.
+       s      Rebuild the symbol index (alone, or as a modifier).
+
+       Modifiers: c (do not warn when the archive is created), v (verbose:
+       with t, also the mode, owner and size), s (also write the symbol
+       index). u, D and U are accepted and ignored.
+
+EXAMPLES
+           $ ar rcs libutil.a util.o
+           $ ar t libutil.a
+           util.o
+           $ ar tv libutil.a
+           rw-r--r-- 0/0      864 util.o
+           $ cc main.c -L. -lutil -o prog2
+
+EXIT STATUS
+       0 on success; 1 on errors.
+
+SEE ALSO
+       ld(1), nm(1), cc(1)

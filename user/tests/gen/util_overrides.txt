@@ -1,0 +1,38 @@
+# Reviewed cases whose expected output is ours (see make_sh_tests.py).
+# grep-r: we visit directory entries in sorted order (GNU: directory order).
+grep-r
+# ls-columns: columns are padded with spaces (GNU uses tabs).
+ls-columns
+# hexdump-*: util-linux hexdump is not installed on the build host; the output was
+#   checked by hand against util-linux's canonical (-C) and default formats.
+hexdump-C
+hexdump-repeat
+hexdump-default
+binary-roundtrip
+# cmp-util: newer GNU cmp says "byte N", older ones "char N"; we print "byte".
+cmp-util
+# Cases for kern36's own programs (ldd, file, readelf, time, man, less, top, lspci): their
+# output differs from the GNU tools by design (see their manual pages); reviewed by hand.
+ldd-static
+ldd-other
+file-types
+file-formats
+readelf-basic
+readelf-errors
+time-util
+man-lookup
+man-search
+man-missing
+less-pipe
+top-batch
+lspci-usage
+# New in the bugfix round: kern36-specific programs and messages (GNU tools differ).
+crash-modes
+mkdir-mode
+kill-no-pid
+host-hosts-line
+hostname-set-get
+uptime-arp-usage
+edit-eof-no-save
+sort-check-name
+netstat-owner-pid

@@ -1,0 +1,29 @@
+UMOUNT(1)                       kern36 manual                        UMOUNT(1)
+
+NAME
+       umount - unmount file systems
+
+SYNOPSIS
+       umount [-fl] DIR...
+
+DESCRIPTION
+       umount detaches the file system mounted on each DIR with umount2(2),
+       after writing its cached blocks to disk. Only root may unmount. The
+       root file system cannot be unmounted while the system runs; init
+       does that at shutdown.
+
+OPTIONS
+       -f     Pass MNT_FORCE to the kernel.
+       -l     Pass MNT_DETACH to the kernel.
+
+EXAMPLES
+           # umount /boot
+           vfs: unmounted ahci0
+
+       (The second line is the kernel's console message.)
+
+EXIT STATUS
+       0 if every unmount succeeded; 1 otherwise.
+
+SEE ALSO
+       mount(1), mountboot(8), lsblk(1)

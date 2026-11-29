@@ -1,0 +1,51 @@
+LSPCI(1)                        kern36 manual                         LSPCI(1)
+
+NAME
+       lspci - list the PCI devices the kernel found
+
+SYNOPSIS
+       lspci [-n]
+
+DESCRIPTION
+       At boot the kernel scans the PCI buses (kernel/drivers/pci.c) and
+       remembers every device it found. lspci asks for that list with the
+       kern36 system call k36_kinfo(K36_KINFO_PCI) and prints one line
+       per device:
+
+           00:1f.2 SATA controller (AHCI) [Intel] [8086:2922] (irq 10)
+
+       00:1f.2
+              the slot: bus 00, device 1f, function 2 (hexadecimal)
+
+       SATA controller (AHCI) [Intel]
+              the kernel's description of the class, and the vendor if
+              the kernel knows its name
+
+       [8086:2922]
+              the vendor ID and device ID from configuration space
+
+       (irq 10)
+              the legacy interrupt line from configuration space, or
+              (no irq) if the device has none (the value 255)
+
+       The kernel describes devices from a small built-in table, so many
+       devices get only a class description.
+
+OPTIONS
+       -n     print numbers only: the slot, the class, subclass and
+              programming interface (as CC.SS.PP), and vendor:device
+
+       --help print the usage
+
+EXIT STATUS
+       0, 1 if the kernel does not provide the list (on Linux, for
+       example), 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       pciutils' lspci reads /sys and /proc/bus/pci and names devices from
+       the pci.ids database; kern36 has neither. There are no -v, -k, -t,
+       -s, -d or -x options, and -n prints the class as three numbers in
+       its own order.
+
+SEE ALSO
+       lsusb(1), lsblk(1), lsacpi(1), dmesg(1)

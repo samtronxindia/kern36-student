@@ -1,0 +1,42 @@
+LAB6TEST(1)                     kern36 manual                      LAB6TEST(1)
+
+NAME
+       lab6test - run the lab 6 (locks and condition variables) tests
+
+SYNOPSIS
+       lab6test [TEST...]
+       lab6test --pipebuf CMD [ARG...]
+
+DESCRIPTION
+       lab6test runs the tests of lab 6 (labs/lab6/handout.md) against your
+       code in kernel/labs/lab6_sync.c. The tests run inside the kernel, as
+       preemptible kernel threads; the kernel prints the details on the
+       console in lines starting with "lab6:", and lab6test prints one PASS
+       or FAIL line per test and a summary.
+
+       Without arguments it runs the core tests: counter (part 1), basic,
+       many, steal and close (part 2). The stretch tests are nonblock,
+       eintr and atomic. counter-time prints the timing numbers that part 1
+       asks you to copy into lab6_sync.c.
+
+       lab6test --pipebuf CMD runs CMD with your buffer behind every pipe
+       that CMD and its children create, as booting with pipebuf=lab does
+       for the whole system. It does so only after close, nonblock, eintr
+       and atomic pass (it runs them first if needed), because a pipe
+       without them can hang real programs.
+
+EXAMPLES
+           $ lab6test counter
+           lab6: counter (injected preemption): 4 threads x 20000
+           increments: counter = 80000, expected 80000, 69 ms
+           LAB6TEST counter PASS
+           LAB6TEST done: 0 failed
+
+       (The second line is split here.)
+
+EXIT STATUS
+       0 if every test passed; non-zero otherwise; 2 for an unknown test
+       name or a usage error.
+
+SEE ALSO
+       lab6pipe(1), cmdline(7)

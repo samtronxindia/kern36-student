@@ -1,0 +1,32 @@
+PWD(1)                          kern36 manual                           PWD(1)
+
+NAME
+       pwd - print the current directory
+
+SYNOPSIS
+       pwd [-L | -P]
+
+DESCRIPTION
+       pwd prints the absolute path of the current working directory, as
+       returned by getcwd(3). The shell has a builtin pwd, which is what
+       you get when you type pwd at the prompt; this page describes
+       /bin/pwd.
+
+OPTIONS
+       -P     Print the physical path, with every symbolic link resolved.
+              This is the default.
+       -L     Print $PWD instead, if it is an absolute path that names the
+              current directory (it may contain symbolic links).
+
+EXAMPLES
+           $ cd /tmp/mklink        (a symbolic link to /tmp/mk)
+           $ /bin/pwd
+           /tmp/mk
+           $ /bin/pwd -L
+           /tmp/mklink
+
+EXIT STATUS
+       0; 1 for a bad option or if getcwd fails.
+
+SEE ALSO
+       sh(1), ln(1)

@@ -1,0 +1,26 @@
+KERN36.CFG(5)                   kern36 manual                    KERN36.CFG(5)
+
+NAME
+       kern36.cfg - the kernel command line file
+
+SYNOPSIS
+       \kern36.cfg on the EFI System Partition (/boot/kern36.cfg)
+
+DESCRIPTION
+       The first line of this optional file on the boot partition becomes
+       the kernel command line. Its words are described in cmdline(7).
+
+EXAMPLES
+           # echo 'sched=rr' > /boot/kern36.cfg
+           # ls -l /boot
+           total 5089
+           drwxr-xr-x 2 root root     512 Nov 23 04:22 EFI
+           -rwxr-xr-x 1 root root       9 Nov 23 04:57 kern36.cfg
+           -rwxr-xr-x 1 root root 5209888 Nov 23 04:22 kernel.elf
+           # reboot
+
+FILES
+       /boot/kern36.cfg
+
+SEE ALSO
+       cmdline(7), boot(7), mountboot(8)

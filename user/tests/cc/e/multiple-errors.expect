@@ -1,0 +1,5 @@
+rc=1
+multiple-errors.c:3:
+multiple-errors.c:4:
+multiple-errors.c:5:
+multiple-errors.c:6:

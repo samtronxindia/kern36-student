@@ -1,0 +1,5 @@
+Trusted repository keys for pkg: one NAME.pub file per key (k36-ed25519-public ...),
+owned by root and writable only by root. An index is accepted only if its INDEX.sig was
+made with one of these keys. Add a key with:  sudo pkg add-repo URL KEYFILE
+Check the key id that pkg prints against one the repository owner gave you in person or
+over a channel you trust: whoever controls this directory controls what gets installed.

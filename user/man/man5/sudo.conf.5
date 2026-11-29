@@ -1,0 +1,76 @@
+SUDO.CONF(5)                    kern36 manual                     SUDO.CONF(5)
+
+NAME
+       sudo.conf - the policy of sudo: who may run what as whom
+
+SYNOPSIS
+       /etc/sudo.conf
+
+DESCRIPTION
+       sudo(1) reads this file every time it runs. Each line is a rule; "#"
+       starts a comment that runs to the end of the line; words are
+       separated by blanks, and there is no quoting. A rule is:
+
+           permit [nopass] [persist] [keepenv] WHO [as TARGET]
+                  [cmd PATH [args [ARG...]]]
+           deny [nopass] [persist] [keepenv] WHO [as TARGET]
+                  [cmd PATH [args [ARG...]]]
+
+       (each on one line in the file).
+
+       WHO    A user name, or :GROUP for every user whose process belongs to
+              GROUP (its primary group or a supplementary group).
+       as TARGET
+              The rule is only about running commands as TARGET. Without
+              it, any target user.
+       cmd PATH
+              The rule is only about this program: an absolute path,
+              compared after symbolic links are resolved. Without it, any
+              command.
+       args   With nothing after it, the command must have no arguments;
+              "args A B" means exactly the arguments A B. Without args, any
+              arguments.
+       nopass Do not ask for a password.
+       persist
+              After a correct password, do not ask again for 5 minutes in
+              the same login session.
+       keepenv
+              Keep the caller's environment, minus ENV, BASH_ENV, IFS,
+              CDPATH, PS4, SHELLOPTS, MALLOC_CHECK, HOSTALIASES, TMPDIR,
+              LD_* and SUDO_*, instead of a fresh one.
+
+       The rules are read from top to bottom, and the LAST rule that
+       matches the caller, the target and the command decides. If no rule
+       matches, the command is refused. root may always run anything.
+
+       sudo refuses to run anything at all if this file is not a regular
+       file owned by root, is writable by its group or others, lies in an
+       /etc that is not root-owned or is group- or world-writable, or
+       contains a syntax error: a broken security policy must not silently
+       allow or deny the wrong things.
+
+EXAMPLES
+       The file installed with kern36:
+
+           permit persist :wheel
+
+       More rules (the comments are allowed):
+
+           permit persist :wheel
+           deny :wheel cmd /bin/sh                # except a plain shell
+           permit nopass student cmd /sbin/reboot
+           permit alice as student cmd /bin/ls args -l /home/student
+           deny bob as root
+
+       Check what applies to you with "sudo -l".
+
+FILES
+       /etc/sudo.conf (root:root, mode 0644)
+
+DIFFERENCES FROM LINUX
+       This is not the sudoers format of sudo.ws: there are no aliases,
+       host names, Defaults lines or #include. The language resembles
+       OpenBSD's doas.conf.
+
+SEE ALSO
+       sudo(1), group(5), su(1)

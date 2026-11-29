@@ -1,0 +1,37 @@
+PTDUMP(1)                       kern36 manual                        PTDUMP(1)
+
+NAME
+       ptdump - list what a process's page tables map
+
+SYNOPSIS
+       ptdump [-k] [PID]
+
+DESCRIPTION
+       ptdump prints the mapped ranges of the user half of the address
+       space of process PID (0 or none: ptdump itself), read from its page
+       tables by the kernel. Each line is a run of pages with consecutive
+       virtual and physical addresses and the same flags: virtual start and
+       end, physical start, page size (4K, 2M or 1G), number of pages and
+       flags (W writable, U user, NX no-execute, G global, shared). Pages
+       appear only after they are first touched (lab 5,
+       labs/lab5/handout.md).
+
+OPTIONS
+       -k     Also list the kernel half.
+
+EXAMPLES
+           $ ptdump | head -n 5
+           user half of ptdump itself, pid 52: 6 range(s)
+           VIRTUAL START      VIRTUAL END        PHYSICAL     PAGES     COUNT
+           0000000000400000-0000000000401000 000000c2c000 4K            1
+           0000000000401000-000000000040b000 000000c2d000 4K           10
+           000000000040b000-000000000040e000 000000c37000 4K            3
+
+       (The FLAGS column at the right is cut off here; the first range is
+       "-U NX", the program code "-U".)
+
+EXIT STATUS
+       0; 1 if the system call fails; 2 for a usage error.
+
+SEE ALSO
+       vtop(1), lab5test(1), memmap(1)

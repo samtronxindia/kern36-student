@@ -1,0 +1,3 @@
+rc=0
+warning: unused variable 'unused'
+warning: suggest parentheses around assignment used as truth value

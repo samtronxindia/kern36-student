@@ -1,0 +1,38 @@
+ARGS(1)                         kern36 manual                          ARGS(1)
+
+NAME
+       args - show the argument list and environment a program receives
+
+SYNOPSIS
+       args [ARG...]
+
+DESCRIPTION
+       args prints argc, every element of argv (including the terminating
+       NULL pointer) and every string of the environment, exactly as the
+       kernel's execve(2) placed them on the new program's stack. Use it to
+       see what the shell does to a command line: quoting, variable
+       expansion, field splitting and wildcards all happen before the
+       program starts.
+
+EXAMPLES
+           $ args one "two words" 'three'
+           argc = 4
+           argv[0] = "args"
+           argv[1] = "one"
+           argv[2] = "two words"
+           argv[3] = "three"
+           argv[4] = NULL
+           envp[0] = "USER=root"
+           envp[1] = "HOME=/root"
+           ...
+           envp[7] = "PATH=/bin:/sbin:/usr/bin"
+           (8 environment variables)
+
+       The environment depends on the session (this was root's login
+       shell).
+
+EXIT STATUS
+       0.
+
+SEE ALSO
+       env(1), printenv(1), sh(1)

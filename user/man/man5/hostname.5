@@ -1,0 +1,25 @@
+HOSTNAME(5)                     kern36 manual                      HOSTNAME(5)
+
+NAME
+       hostname - the name of the machine
+
+SYNOPSIS
+       /etc/hostname
+
+DESCRIPTION
+       The first line of /etc/hostname is the machine's name ("kern36" as
+       installed). At boot init(8) hands it to the kernel with
+       sethostname(2), so uname -n, the C library's gethostname(3), the
+       shell's prompt (\h in PS1) and login(1)'s prompt ("kern36 login:")
+       all show it. login reads the file itself each time it prompts.
+       Without the file, or with an empty first line, the kernel's own
+       name, "kern36", stays.
+
+       The file is read only at boot. hostname(1), run by root, changes
+       the name of the running system but not the file.
+
+FILES
+       /etc/hostname
+
+SEE ALSO
+       hostname(1), login(1), uname(1), hosts(5)

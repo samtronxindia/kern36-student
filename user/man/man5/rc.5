@@ -1,0 +1,30 @@
+RC(5)                           kern36 manual                            RC(5)
+
+NAME
+       rc - the boot script
+
+SYNOPSIS
+       /etc/rc
+
+DESCRIPTION
+       init(8) runs /etc/rc with /bin/sh once at boot, as the sysinit entry
+       of /etc/inittab, and waits for it before the login prompt appears.
+       The installed script:
+
+       - empties /tmp and gives it mode 1777;
+       - mounts the EFI System Partition on /boot (mountboot(8));
+       - removes a stale package lock and, if a package transaction was
+         interrupted, finishes or undoes it ("pkg recover");
+       - removes sudo's remembered authentications (/var/run/sudo);
+       - if there is an eth0, configures it with "dhcp -t 10 eth0", which
+         gives up after 10 seconds without an answer;
+       - prints "rc: kern36 VERSION up; root filesystem SIZE, FREE free".
+
+       Root may add commands; it is an ordinary sh(1) script. Messages go
+       to the console.
+
+FILES
+       /etc/rc, /etc/inittab
+
+SEE ALSO
+       init(8), inittab(5), boot(7), sh(1)

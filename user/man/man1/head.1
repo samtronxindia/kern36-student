@@ -1,0 +1,39 @@
+HEAD(1)                         kern36 manual                          HEAD(1)
+
+NAME
+       head - print the first part of files
+
+SYNOPSIS
+       head [-n [-]N | -N] [-c [-]N] [-qv] [FILE...]
+
+DESCRIPTION
+       head prints the first 10 lines of each FILE (standard input if none
+       or "-"). With more than one FILE, each is preceded by a line
+       "==> FILE <==" and separated from the previous one by an empty line.
+
+OPTIONS
+       -n N, -N
+              Print the first N lines.
+       -n -N  Print everything except the last N lines.
+       -c N   Print the first N bytes.
+       -c -N  Print everything except the last N bytes.
+       -q     Never print the "==> FILE <==" lines.
+       -v     Always print them.
+
+       N is a decimal number; suffixes such as K or M are not accepted.
+
+EXAMPLES
+           $ seq 1 20 | head -n 3
+           1
+           2
+           3
+           $ seq 1 20 | head -n -17
+           1
+           2
+           3
+
+EXIT STATUS
+       0; 1 if a FILE could not be read or for a bad option.
+
+SEE ALSO
+       tail(1), cat(1), more(1)

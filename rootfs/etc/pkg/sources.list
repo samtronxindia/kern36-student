@@ -1,0 +1,19 @@
+# /etc/pkg/sources.list - where pkg finds packages. One source per line:
+#     repo URL [trusted=yes] [key=NAME] [auth=NAME]
+# URL: http://HOST[:PORT]/PATH, file:///DIR or /DIR (a directory, e.g. a mounted disk).
+# Every index must be signed by a key in /etc/pkg/keys/ (key=NAME: only NAME.pub).
+# auth=NAME: HTTP Basic authentication with the line user:password in /etc/pkg/auth/NAME
+# (root only, mode 0600; plain HTTP: visible to anyone watching the network).
+# [trusted=yes] skips the signature check - for local experiments only. More sources can go
+# in /etc/pkg/sources.list.d/*.list (pkg add-repo writes there). See sources.list(5).
+#
+# The published kern36 repository (the line below is filled in by `make`; on a disk built
+# by `make run`/`make fsimage` the kernel, boot loader and lab programs are held: /etc/pkg/hold).
+#@K36_REPOSITORY@
+#
+# A developer's own build machine, as QEMU's user-mode network shows it. On the build machine:
+#     make packages O=build && cd build/repo && python3 -m http.server 8080
+#repo http://10.0.2.2:8080
+#
+# A repository on a disk: mount it on /mnt/repo, then use
+#repo file:///mnt/repo

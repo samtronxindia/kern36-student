@@ -1,0 +1,11 @@
+0
+top - 
+Tasks:
+%Cpu(s):
+KiB Mem:
+  PID USER       PR S  %CPU  %MEM    VIRT     RES     TIME+ COMMAND
+top: -n: need a positive count
+2
+top: -d: bad delay 'x'
+2
+[exit 0]

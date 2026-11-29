@@ -1,0 +1,111 @@
+FIND(1)                         kern36 manual                          FIND(1)
+
+NAME
+       find - search for files in a directory tree
+
+SYNOPSIS
+       find [PATH...] [EXPRESSION]
+
+DESCRIPTION
+       find walks each PATH (the current directory if none) and everything
+       below it, and evaluates EXPRESSION for every file and directory it
+       meets, from left to right. Without an action in the expression, the
+       path of every entry for which the expression is true is printed.
+       Symbolic links are never followed. Entries are visited in the order
+       in which the directory lists them, which is not sorted: pipe the
+       output through sort(1) for a stable listing.
+
+       The arguments before the first one that starts with "-", "(" or "!"
+       are the PATHs.
+
+       Tests
+       -name PATTERN
+              The last component of the path matches the shell wildcard
+              PATTERN (*, ?, [...]). Quote the pattern so that the shell
+              does not expand it first.
+       -iname PATTERN
+              The same, ignoring case.
+       -path PATTERN, -wholename PATTERN
+              The whole path matches PATTERN ("*" matches "/" too).
+       -type C
+              The type is C: f regular file, d directory, l symbolic link,
+              p FIFO, c character device, b block device, s socket.
+       -empty An empty regular file or a directory with no entries.
+       -newer FILE
+              Modified more recently than FILE.
+       -size [+-]N[ckMGb]
+              The size, rounded up to units of 512 bytes (b, the default),
+              bytes (c), KiB (k), MiB (M) or GiB (G), is N; +N means more
+              than N, -N less than N.
+       -true, -false
+              Always true, always false.
+
+       Options (always true, they apply to the whole walk)
+       -maxdepth N
+              Do not descend more than N levels below the PATHs (0 = only
+              the PATHs themselves).
+       -mindepth N
+              Do not evaluate entries fewer than N levels below the PATHs.
+       -depth Evaluate the contents of a directory before the directory.
+
+       Actions
+       -print Print the path and a newline.
+       -print0
+              Print the path and a NUL byte (for xargs -0).
+       -exec COMMAND ;
+              Run COMMAND for each entry, with every "{}" in its words
+              replaced by the path. True if COMMAND exits with status 0.
+              The ";" must be quoted or escaped (\;) for the shell.
+       -exec COMMAND {} +
+              Collect the paths and run COMMAND with many of them at the
+              end of its arguments (up to 1000 paths or 64 KiB at a time).
+       -delete
+              Remove the entry (implies -depth).
+       -prune Do not descend into this directory.
+
+       Operators, from strongest to weakest
+       ( EXPR )      grouping (quote the parentheses for the shell)
+       ! EXPR, -not EXPR
+       EXPR EXPR, EXPR -a EXPR, EXPR -and EXPR
+       EXPR -o EXPR, EXPR -or EXPR
+
+       -a and -o evaluate their right side only when needed, as && and ||
+       do in C.
+
+EXAMPLES
+           $ find /usr -maxdepth 1 | sort
+           /usr
+           /usr/bin
+           /usr/include
+           /usr/lib
+           /usr/share
+           $ find /etc -type f | sort
+           /etc/group
+           /etc/hostname
+           /etc/hosts
+           /etc/inittab
+           /etc/motd
+           /etc/passwd
+           /etc/pkg/keys/README
+           /etc/pkg/keys/kern36.pub
+           /etc/pkg/sources.list
+           /etc/profile
+           /etc/rc
+           /etc/shadow
+           /etc/sudo.conf
+           $ find /etc -name 's*' -type f -exec wc -l {} +
+              9 /etc/sudo.conf
+              3 /etc/shadow
+             13 /etc/pkg/sources.list
+             25 total
+
+EXIT STATUS
+       0; 1 if an entry could not be examined, an -exec ... + command
+       failed, or for an error in the expression.
+
+DIFFERENCES FROM LINUX
+       No -perm, -user, -group, -mtime, -atime, -regex, -printf, -ls,
+       -execdir, -ok, -L, -H or -xdev.
+
+SEE ALSO
+       xargs(1), ls(1), grep(1), sh(1)

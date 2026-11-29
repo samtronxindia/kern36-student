@@ -1,0 +1,56 @@
+XARGS(1)                        kern36 manual                         XARGS(1)
+
+NAME
+       xargs - build and run command lines from standard input
+
+SYNOPSIS
+       xargs [-0tr] [-n MAX] [-I REPLACE] [-d DELIM] [COMMAND [ARG...]]
+
+DESCRIPTION
+       xargs reads words from standard input and runs COMMAND (default
+       echo) with the ARGs followed by as many words as fit, again and
+       again until the input ends. Words are separated by blanks and
+       newlines; single and double quotes and backslashes group characters
+       into one word, as in the shell. Each command line holds at most
+       about 100 KiB of arguments. COMMAND is found along $PATH; it cannot
+       be a shell builtin or function.
+
+       Without -r, COMMAND runs once even when there is no input.
+
+OPTIONS
+       -n MAX Put at most MAX words on each command line. -L is the same.
+       -I REPLACE
+              Run COMMAND once per input line, with every occurrence of the
+              string REPLACE in the ARGs replaced by the line.
+       -0     Words are separated by NUL bytes only, with no quoting (for
+              find -print0).
+       -d DELIM
+              Words are separated by the single character DELIM only
+              ("\n" means newline).
+       -t     Print each command line on standard error before running it.
+       -r     Do not run COMMAND if the input has no words.
+
+EXAMPLES
+           $ printf 'a b\nc "d e"\n' | xargs -t echo
+           echo a b c d e
+           a b c d e
+           $ printf 'a b c d e\n' | xargs -n 2
+           a b
+           c d
+           e
+           $ printf 'x\ny\n' | xargs -I@ echo file-@.txt
+           file-x.txt
+           file-y.txt
+           $ find /etc -type f -print0 | xargs -0 grep -l root
+
+EXIT STATUS
+       0 if every command succeeded; 123 if a command exited with status
+       1-125; 124 if a command exited with 255 (xargs stops); 125 if a
+       command was killed by a signal; 126 if COMMAND could not be run; 127
+       if it was not found.
+
+DIFFERENCES FROM LINUX
+       No -P (parallel), -p, -s, -E, -a or -x.
+
+SEE ALSO
+       find(1), sh(1)

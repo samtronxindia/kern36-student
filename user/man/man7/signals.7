@@ -1,0 +1,74 @@
+SIGNALS(7)                      kern36 manual                       SIGNALS(7)
+
+NAME
+       signals - signals in kern36
+
+DESCRIPTION
+       A signal is a small notification sent to a process: by another
+       process with kill(2) (kill(1) from the shell), by the terminal when
+       you press Ctrl+C, or by the kernel when the process does something
+       wrong, such as touching memory it does not own. kern36 uses the
+       Linux signal numbers and the Linux layouts of struct sigaction and
+       of the frame a handler receives, so the C library's signal(3) and
+       sigaction(2) work as on Linux.
+
+       When a signal arrives, the kernel only marks it pending (this is
+       safe even in an interrupt handler) and wakes the process if it
+       sleeps. The process notices it on its way back to user mode, and
+       then, unless the signal is blocked, either runs its handler (the
+       kernel builds a frame on the user stack; the handler returns through
+       rt_sigreturn) or takes the default action: most signals terminate
+       the process; SIGCHLD, SIGCONT, SIGURG and SIGWINCH are ignored.
+       SIGKILL cannot be caught, blocked or ignored. The lowest-numbered
+       pending signal is delivered first, and each signal is pending at
+       most once.
+
+       The signals the kernel sends for faults in user mode:
+
+       SIGSEGV   a page fault on memory the process may not use (after
+                 stack growth and copy-on-write were tried), or a
+                 general protection fault
+       SIGILL    an invalid instruction (ud2)
+       SIGFPE    a division by zero, or a floating-point exception
+       SIGBUS    an alignment check or a segment fault
+       SIGTRAP   a breakpoint
+
+       For these the kernel logs a line such as "proc: pid 31 (crash)
+       killed by SIGSEGV at rip 4010d8, addr 0". The shell reports a
+       process killed by a signal with the signal's description and sets
+       $? to 128 plus the signal number.
+
+       Other signals sent by the system: SIGINT (Ctrl+C) and SIGQUIT
+       (Ctrl+\) by the terminal to its foreground process group, SIGPIPE
+       when a process writes to a pipe or socket nobody reads, SIGCHLD to
+       a parent when a child exits, SIGWINCH when the terminal size
+       changes, and SIGTERM, SIGUSR1 and SIGUSR2 by reboot, halt and
+       poweroff to init.
+
+       Permission: a process may signal another one if it runs as root, or
+       if its real or effective user ID equals the target's real or saved
+       user ID; SIGCONT is also allowed within the same session. Otherwise
+       kill fails with EPERM. So a user cannot kill init or another user's
+       processes.
+
+       Interrupted system calls: a blocking call (read from the terminal,
+       wait, sleep) interrupted by a signal that has a handler fails with
+       EINTR. kern36 does not restart it, even with SA_RESTART.
+
+EXAMPLES
+           $ kill -l 137
+           KILL
+           $ crash illegal; echo $?
+           crash: about to illegal
+           proc: pid 33 (crash) killed by SIGILL at rip 401116, addr 401116
+           Illegal instruction
+           132
+
+DIFFERENCES FROM LINUX
+       Stopping and continuing are not implemented: SIGSTOP, SIGTSTP,
+       SIGTTIN and SIGTTOU are ignored, SIGCONT does nothing, and Ctrl+Z
+       has no effect. There is no SA_RESTART, no sigaltstack, no queueing
+       of real-time signals and no core dumps.
+
+SEE ALSO
+       kill(1), crash(1), sh(1), tty(7), syscalls(2)

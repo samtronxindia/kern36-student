@@ -1,0 +1,28 @@
+MEMHOG(1)                       kern36 manual                        MEMHOG(1)
+
+NAME
+       memhog - allocate and touch memory
+
+SYNOPSIS
+       memhog [MIB [STEP_MIB]]
+
+DESCRIPTION
+       memhog allocates MIB mebibytes (default 64) with malloc(3) in chunks
+       of STEP_MIB mebibytes (default 4). It writes one byte into every page
+       of each chunk, so that the kernel must really give it memory, and
+       reports the total after each chunk. At the end it checks every page
+       it wrote and frees everything. If malloc fails, it says so and checks
+       what it got. Run free(1) in another session to watch the memory go.
+
+EXAMPLES
+           $ memhog 8 4
+           memhog: 4 MiB allocated and touched
+           memhog: 8 MiB allocated and touched
+           memhog: verified 8 MiB, 0 bad pages
+
+EXIT STATUS
+       0 if every page held what was written; 1 otherwise or for bad
+       arguments.
+
+SEE ALSO
+       free(1), memmap(1), ps(1)

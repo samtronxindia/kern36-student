@@ -1,0 +1,36 @@
+PIPETEST(1)                     kern36 manual                      PIPETEST(1)
+
+NAME
+       pipetest - demonstrate a pipe between two processes
+
+SYNOPSIS
+       pipetest
+       pipetest CMD1 CMD2
+
+DESCRIPTION
+       Without arguments, pipetest creates a pipe and a child process. The
+       child writes five numbered lines into the pipe and exits; the parent
+       reads until end of file and reports each read(2) and the total
+       number of bytes. Because the child usually writes everything before
+       the parent runs, one read often returns all five lines.
+
+       With two arguments, pipetest runs CMD1 | CMD2, like the shell. CMD1
+       and CMD2 are single words without arguments, found along $PATH.
+       Writing this form yourself is lab 2 (the program pipe).
+
+EXAMPLES
+           $ pipetest
+           parent read 120 bytes: message 1 from child 53
+           message 2 from child 53
+           message 3 from child 53
+           message 4 from child 53
+           message 5 from child 53
+           parent: end of file after 120 bytes
+           $ pipetest date cat
+           Mon Nov 23 04:37:10 UTC 2026
+
+EXIT STATUS
+       Without arguments 0. With two arguments, the exit status of CMD2.
+
+SEE ALSO
+       pipe(1), forktest(1), sh(1)

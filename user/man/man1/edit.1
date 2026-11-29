@@ -1,0 +1,58 @@
+EDIT(1)                         kern36 manual                          EDIT(1)
+
+NAME
+       edit - a small line editor
+
+SYNOPSIS
+       edit FILE
+
+DESCRIPTION
+       edit reads FILE into memory as a list of numbered lines (a file that
+       does not exist is new and empty) and reads commands, one per line,
+       at the prompt "edit> ". It works on any terminal and also with
+       commands from a pipe, which makes it handy in scripts. Changes reach
+       the disk only with w or wq.
+
+       N and M are line numbers from 1; "$" is the last line. Commands:
+
+       p [N [M]]    print all lines, line N, or lines N to M, with their
+                    numbers (l is the same)
+       a            append lines at the end
+       i N          insert lines before line N
+       r N          replace line N by one new line
+       d N [M]      delete line N, or lines N to M
+       s N OLD NEW  replace the first OLD in line N by NEW (OLD is one word;
+                    NEW is the rest of the line)
+       / TEXT       list the lines that contain TEXT
+       w            write the file
+       wq           write and quit
+       q            quit (refused if there are unsaved changes)
+       q!           quit without saving
+       h, ?, help   a summary of the commands
+
+       After a, i and r, type the text; for a and i, a line holding only
+       "." ends it. If the input ends (Ctrl+D, or the end of a pipe) at the
+       prompt, edit quits like q, but never saves: with unsaved changes it
+       prints "end of input with unsaved changes; FILE not saved" and
+       exits with status 1. A script has to say wq.
+
+EXAMPLES
+           $ printf 'a\nfirst line\nsecond line\n.\ns 2 second 2nd\nwq\n' |
+           > edit notes.txt
+           editing notes.txt: new file, 0 lines. Type 'h' for help, 'p' to
+           print, 'q' to quit.
+               2  2nd line
+           wrote 2 lines, 20 bytes to notes.txt
+
+       (Long lines are split here.)
+
+EXIT STATUS
+       0; 1 if FILE cannot be read, for a usage error, or when the input
+       ended with unsaved changes (the file is left as it was).
+
+DIFFERENCES FROM LINUX
+       This is not ed(1): there are no addresses with patterns, no
+       regular expressions and no undo.
+
+SEE ALSO
+       vi(1), kilo(1)

@@ -1,0 +1,107 @@
+GREP(1)                         kern36 manual                          GREP(1)
+
+NAME
+       grep - print lines that match a pattern
+
+SYNOPSIS
+       grep [-EFGivwxcnlLhHoqsrR] [--color[=WHEN]] PATTERN [FILE...]
+       grep [OPTIONS] -e PATTERN... [-f FILE] [FILE...]
+
+DESCRIPTION
+       grep reads each FILE (standard input if none or "-") and prints the
+       lines that contain a match for PATTERN. With more than one FILE
+       (or -r on a directory), each line is preceded by the file name and a
+       colon. A pattern that contains newlines is several patterns; a line
+       is selected if any of them matches.
+
+       PATTERN is a basic regular expression (BRE) unless -E or -F is
+       given. The engine (user/lib/regex.c) compiles the pattern to a
+       nondeterministic automaton and simulates it without backtracking,
+       so the time is proportional to the length of the text whatever the
+       pattern; it finds the leftmost-longest match.
+
+       Regular expressions
+       .         any character
+       [abc] [a-z] [^0-9]
+                 one character of the set (or not of it, with ^)
+       [[:alpha:]] [[:digit:]] ...
+                 classes inside brackets: alpha digit alnum upper lower
+                 space blank punct print graph cntrl xdigit
+       ^  $      start and end of the line
+       *         the previous item zero or more times
+       \w \W     a word character (letter, digit, _), and any other
+       \s \S     a white-space character, and any other
+       \< \> \b \B
+                 start of a word, end of a word, a word boundary, not one
+       \c        the character c itself, for any other c
+
+       In a BRE (the default), these need a backslash: \( \) group, \|
+       alternation, \+ one or more, \? zero or one, \{N,M\} between N and M
+       times. In an ERE (-E) they are written without it: ( ) | + ? {N,M}.
+
+OPTIONS
+       -E     PATTERN is an extended regular expression.
+       -F     PATTERN is a fixed string, not a regular expression.
+       -G     PATTERN is a basic regular expression (the default).
+       -e PATTERN
+              Use PATTERN; may be given several times. Useful for patterns
+              starting with "-".
+       -f FILE
+              Read patterns from FILE, one per line.
+       -i, -y Ignore case.
+       -v     Select the lines that do not match.
+       -w     Match only whole words (not preceded or followed by a letter,
+              digit or underscore).
+       -x     Match only whole lines.
+       -c     Print only the number of selected lines (per file).
+       -n     Prefix each line with its line number.
+       -l     Print only the names of files with a selected line.
+       -L     Print only the names of files without one.
+       -h     Never print file names.
+       -H     Always print file names.
+       -o     Print only the matching parts, one per line.
+       -q     Print nothing; stop at the first match (exit status only).
+       -s     No messages about files that do not exist or cannot be read.
+       -r     Search directories recursively, in sorted order; symbolic
+              links inside them are skipped. Without FILE, search ".".
+       -R     The same, but symbolic links are followed.
+       --color[=WHEN], --colour[=WHEN]
+              Highlight matches (file names, line numbers and matches in
+              colour). WHEN is always (the default), auto (only on a
+              terminal) or never. Off unless asked for.
+       --help Print a usage line.
+
+       A file containing a NUL byte is binary: instead of its lines grep
+       prints "Binary file NAME matches".
+
+EXAMPLES
+           $ cat fr
+           apple
+           banana
+           cherry
+           Apple pie
+           $ grep -n an fr
+           2:banana
+           $ grep -i '^apple' fr
+           apple
+           Apple pie
+           $ grep -E 'ch|pie' fr
+           cherry
+           Apple pie
+           $ grep 'p\{2\}' fr
+           apple
+           Apple pie
+           $ grep 'a\(n\)\1' fr
+           grep: a\(n\)\1: back-references are not supported
+
+EXIT STATUS
+       0 if a line was selected, 1 if none was, 2 if an error occurred
+       (unless -q found a match).
+
+DIFFERENCES FROM LINUX
+       No back-references (\1), no -P (Perl syntax), no context lines (-A,
+       -B, -C), no -m, -b, -z, --include or --exclude. -r visits files in
+       sorted order.
+
+SEE ALSO
+       find(1), sort(1), wc(1), vi(1)

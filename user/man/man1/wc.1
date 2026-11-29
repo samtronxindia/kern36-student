@@ -1,0 +1,40 @@
+WC(1)                           kern36 manual                            WC(1)
+
+NAME
+       wc - count lines, words and bytes
+
+SYNOPSIS
+       wc [-lwcm] [FILE...]
+
+DESCRIPTION
+       wc counts the newline characters, words and bytes of each FILE
+       (standard input if none or "-") and prints them in that order,
+       followed by the file name. A word is a run of characters that are
+       not white space. With more than one FILE a "total" line follows.
+       The numbers are padded to a common width, as GNU wc does.
+
+OPTIONS
+       -l     Print the number of lines.
+       -w     Print the number of words.
+       -c     Print the number of bytes.
+       -m     The same as -c (there are no multibyte characters).
+
+       Without options, all three are printed.
+
+EXAMPLES
+           $ printf 'one\n\ntwo\nthree' > t
+           $ wc t
+            3  3 14 t
+           $ ls /bin | wc -l
+
+       A last line without a newline is not counted as a line: t above
+       has four lines of text but three newlines.
+
+EXIT STATUS
+       0; 1 if a FILE could not be read.
+
+DIFFERENCES FROM LINUX
+       No -L, --files0-from, and -m counts bytes.
+
+SEE ALSO
+       grep(1), sort(1), uniq(1)

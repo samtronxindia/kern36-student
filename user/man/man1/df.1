@@ -1,0 +1,39 @@
+DF(1)                           kern36 manual                            DF(1)
+
+NAME
+       df - show free space on file systems
+
+SYNOPSIS
+       df [-hkiT] [PATH...]
+
+DESCRIPTION
+       df prints the size, used space, available space and use percentage
+       of the file system that holds each PATH, from statfs(2). Without
+       PATH it reports the root file system.
+
+       The first column is the file system type (k36fs or vfat on kern36),
+       not a device name, and the last column repeats the PATH you gave
+       (or "/"), not the mount point. Use mount(1) or lsblk(1) for devices.
+
+OPTIONS
+       -h     Human-readable sizes (K, M, G).
+       -k     Sizes in KiB (the default).
+       -i     Report inodes (files) instead of blocks. K36FS has a fixed
+              number of inodes, set when the file system is made.
+       -T     Add a Type column.
+       -a, -P Accepted and ignored.
+
+EXAMPLES
+           $ df -h
+           Filesystem           Size       Used      Avail  Use% Mounted on
+           k36fs                 64M        13M        52M   20% /
+           $ df -i / /boot
+           Filesystem         Inodes      IUsed      IFree IUse% Mounted on
+           k36fs                3968        259       3709    7% /
+           vfat                    0          0          0    0% /boot
+
+EXIT STATUS
+       0; 1 if a PATH could not be examined.
+
+SEE ALSO
+       du(1), mount(1), lsblk(1), k36fs(7)

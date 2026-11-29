@@ -1,0 +1,24 @@
+# /etc/inittab - what init (process 1) runs.   ID:ACTION:COMMAND
+#   sysinit  - once at boot, waited for      wait     - once, waited for
+#   once     - once, not waited for          respawn  - restarted whenever it exits
+#   shutdown - when the system goes down
+# A leading '-' before the program makes it a login shell (it reads /etc/profile).
+rc:sysinit:/bin/sh /etc/rc
+# unmount the EFI System Partition (/boot) before the root filesystem goes away
+boot:shutdown:/sbin/mountboot -u
+# Each virtual console asks for a user name and password (/bin/login), then starts that
+# user's shell. The ID names the terminal (/dev/tty1 ... /dev/tty4); switch between them
+# with Alt+F1 ... Alt+F4 or Alt+Left / Alt+Right, or `chvt N`. tty1 is also the console:
+# kernel messages appear there, and the serial port is connected to it.
+tty1:respawn:/bin/login
+tty2:respawn:/bin/login
+tty3:respawn:/bin/login
+tty4:respawn:/bin/login
+# An ID that is not a terminal (for example "console") runs the command on init's own
+# terminal, the console (= tty1).
+# AUTOLOGIN (for tests and demos only - anyone at that console gets a shell without a
+# password): replace a line above with one of these
+#   tty1:respawn:/bin/login -f root        (log in as root)
+#   tty2:respawn:/bin/login -f student     (log in as student)
+# The old milestone-3 behaviour (a root shell, no login at all) is
+#   tty1:respawn:-/bin/sh

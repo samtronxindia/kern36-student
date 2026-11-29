@@ -1,0 +1,76 @@
+cc - the kern36 C compiler
+==========================
+
+    cc [options] file...
+
+cc compiles C programs on kern36 itself. Everything - preprocessor, compiler,
+assembler and linker - runs inside the one cc process and produces a static
+executable that uses the kern36 C library (libk36c).
+
+    edit hello.c                 write the program
+    cc hello.c -o hello          compile and link
+    ./hello                      run it
+
+Examples to try are in /usr/share/examples (see the README there).
+
+Options
+-------
+  -o FILE       name of the output (default a.out; with -c: NAME.o; with -S: NAME.s)
+  -c            compile (and assemble) only, make NAME.o
+  -S            compile only, make the assembly NAME.s (with source line comments)
+  -E            preprocess only (to standard output)
+  -I DIR        also look for #include files in DIR
+  -D NAME[=V]   define a macro;  -U NAME  undefine one
+  -L DIR        also look for libraries in DIR;  -lNAME  link libNAME.a
+  -Wall         more warnings (unused variables, "=" used as a condition, ...)
+  -Wextra       still more (signed/unsigned comparisons)
+  -w            no warnings;  -Werror  warnings count as errors
+  -v            show each step and how long it took
+  -s            leave the symbol table out of the executable
+  -nostdlib     do not link crt0.o and libk36c.a (you supply _start)
+  --dump-tokens show the tokens after preprocessing (to learn how a compiler works)
+  --dump-ast    show the syntax tree with the type of every node
+  -O, -g, -std=..., -static, -m64, -f...   accepted and ignored
+
+Inputs: .c files are compiled, .s files assembled, .S files preprocessed and then
+assembled, .o and .a files passed to the linker. Several inputs can be mixed:
+
+    cc -c util.c                 -> util.o
+    cc main.c util.o -o prog     -> prog
+
+The exit status is 0 on success and 1 if anything failed. Error messages look like
+gcc's: file:line:column, the source line, and a caret under the problem. After a
+syntax error the compiler skips to the next statement and goes on, so one run
+reports several errors (at most 20).
+
+The other tools
+---------------
+  as [-o FILE.o] FILE.s        the assembler (AT&T syntax, like GNU as)
+  ld [-o PROG] [-e SYM] [--gc-sections] [-s] [-LDIR] [-lNAME] FILES...
+                               the static linker; inputs are .o files and .a archives
+  ar rcs LIB.a FILES.o         make a library;  ar t LIB.a  list;  ar x LIB.a  extract
+  nm FILE                      list symbols (U undefined, T text, D data, B bss, ...)
+  size FILE                    sizes of the text, data and bss parts
+
+What C is supported
+-------------------
+C11 without its optional parts: all integer types, _Bool, float and double, pointers,
+arrays (also multidimensional), structs, unions, bit-fields, enums, typedef,
+function pointers, variadic functions (stdarg.h), structs passed and returned by
+value, static and extern, all statements and operators, initializers (designated,
+nested, strings, compound literals), _Static_assert, _Alignof/_Alignas. Also some
+GNU extensions: __attribute__((packed, aligned)), statement expressions ({ ... }),
+typeof, case ranges (case 1 ... 5:), __builtin_bswap/clz/ctz/popcount.
+
+Not supported (you get an error message): long double, variable-length arrays,
+_Generic, _Complex, _Atomic, _Thread_local, inline assembly (asm), K&R-style
+function definitions. The compiler does not optimise; -O is ignored.
+
+Files
+-----
+  /usr/include/          headers of the C library
+  /usr/lib/crt0.o        program start-up code (_start)
+  /usr/lib/libk36c.a     the C library
+  /usr/share/examples/   example programs
+
+More: docs/compiler.md in the kern36 source tree explains how the compiler works.

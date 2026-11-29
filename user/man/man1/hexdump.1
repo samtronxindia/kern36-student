@@ -1,0 +1,49 @@
+HEXDUMP(1)                      kern36 manual                       HEXDUMP(1)
+
+NAME
+       hexdump - show file contents in hexadecimal
+
+SYNOPSIS
+       hexdump [-Cv] [-s OFFSET] [-n LENGTH] [FILE...]
+
+DESCRIPTION
+       hexdump prints the bytes of the FILEs (standard input if none or "-"),
+       concatenated, 16 per line. By default each line is an offset (7 hex
+       digits) and eight 16-bit words in hexadecimal, read little-endian as
+       the x86 CPU does, so the two bytes of each word appear swapped. A
+       line equal to the one before is replaced by a single "*", and the
+       last line holds the total offset.
+
+OPTIONS
+       -C     Canonical format: an 8-digit offset, 16 bytes in hex in two
+              groups of eight, and the same bytes as text between | |
+              (non-printing bytes as ".").
+       -v     Print every line, even repeated ones.
+       -s OFFSET
+              Skip OFFSET bytes of input first.
+       -n LENGTH
+              Show only LENGTH bytes.
+
+       OFFSET and LENGTH may be decimal, octal (leading 0) or hex (0x), with
+       an optional K or M suffix.
+
+EXAMPLES
+           $ printf 'hello, kern36\n' | hexdump -C
+           00000000  68 65 6c 6c 6f 2c 20 6b  65 72 6e 33 36 0a        |hel
+           lo, kern36.|
+           0000000e
+           $ printf 'hello, kern36\n' | hexdump
+           0000000 6568 6c6c 2c6f 6b20 7265 336e 0a36
+           000000e
+
+       (The first line of output is split here; it is one line on the
+       screen.)
+
+EXIT STATUS
+       0; 1 if a FILE could not be read.
+
+DIFFERENCES FROM LINUX
+       No -e/-f format strings and no -b, -c, -d, -o, -x.
+
+SEE ALSO
+       cmp(1), cat(1)

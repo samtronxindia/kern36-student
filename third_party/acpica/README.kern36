@@ -1,0 +1,85 @@
+ACPICA in kern36
+================
+
+What:      ACPICA, the ACPI Component Architecture: Intel's reference implementation of the
+           ACPI table manager, AML interpreter, namespace, event (SCI/GPE) and hardware layer.
+Upstream:  https://github.com/acpica/acpica
+Version:   release tag 20260930 (ACPI_CA_VERSION 0x20260930),
+           commit e85aa3bebaae81ed1e6d163511ac7e1eafe732cf
+Imported:  2026-11-22, by the kern36 ACPI engineer (see docs/acpi.md).
+
+Imported directories (copied unmodified from the upstream tree, same relative paths):
+    source/components/dispatcher/
+    source/components/events/
+    source/components/executer/
+    source/components/hardware/
+    source/components/namespace/
+    source/components/parser/
+    source/components/resources/
+    source/components/tables/
+    source/components/utilities/
+    source/include/                  (including include/platform/)
+NOT imported: source/compiler (iasl), source/tools (acpiexec, acpidump, ...),
+source/components/debugger, source/components/disassembler, source/os_specific,
+tests/, generate/, documents/.
+
+Not compiled (acpica.mk): source/components/resources/rsdump.c, which needs the tables of
+rsdumpinfo.c that only exist with ACPI_DEBUG_OUTPUT (it is compiled with ACPI_DEBUG=1).
+
+Licence
+-------
+ACPICA is dual-licensed, "SPDX-License-Identifier: BSD-3-Clause OR GPL-2.0-only" (every
+source file says so in its header). kern36 uses it under the BSD-3-Clause licence, whose
+text is LICENSE.BSD-3-Clause in this directory; upstream's GPL-2.0 text is kept beside it,
+unmodified, as LICENSE.GPL-2.0-only, because it is part of the upstream distribution. All
+upstream copyright headers ("Copyright (c) 1999 - 2026, Intel Corp.") are intact.
+BSD-3-Clause obliges anyone redistributing kern36 in source or binary form to reproduce the
+copyright notice, the conditions and the disclaimer (e.g. ship LICENSE.BSD-3-Clause with
+binary images) and not to use Intel's name to promote derived products.
+
+Local changes (the ONLY difference from upstream)
+-------------------------------------------------
+1. source/include/platform/acenv.h: one platform selection added, so that ACPICA uses
+   kern36's own platform header instead of aclinux.h (gcc defines __linux__ even with
+   -ffreestanding, which would otherwise select the Linux header):
+
+   --- upstream/source/include/platform/acenv.h
+   +++ kern36/source/include/platform/acenv.h
+   @@ -167,7 +167,10 @@
+    #endif
+
+   -#if defined(_LINUX) || defined(__linux__)
+   +#if defined(_KERN36)
+   +#include "ackern36.h"
+   +
+   +#elif defined(_LINUX) || defined(__linux__)
+    #include "aclinux.h"
+
+   (acpica.mk passes -D_KERN36.) To check:
+       diff -r <upstream>/source/include third_party/acpica/source/include
+       diff -r <upstream>/source/components/<dir> third_party/acpica/source/components/<dir>
+
+Files added by kern36 (ours, not upstream)
+-------------------------------------------
+    README.kern36       this file
+    acpica.mk           build rules, included by the top-level Makefile with one line:
+                        -include third_party/acpica/acpica.mk
+                        ACPICA is compiled with the kernel's flags minus -Wall -Wextra,
+                        plus -w -fno-strict-aliasing (upstream warnings are not patched).
+    kern36/ackern36.h   the platform header: 64-bit, no C library, spinlock = irq_save
+                        flags, the FACS global lock macros, ctype helpers, and renames of
+                        the few libc names ACPICA defines or calls (vsnprintf, snprintf,
+                        sprintf, strcpy, strcat, strncat, strstr, strtoul -> kern36_acpi_*)
+The OS services layer that ACPICA calls (AcpiOs*) is kernel code: kernel/acpi/osl.c.
+
+Updating to a newer ACPICA release
+----------------------------------
+    git clone https://github.com/acpica/acpica && cd acpica && git checkout <tag>
+    for d in dispatcher events executer hardware namespace parser resources tables utilities; do
+        rm -rf $K36/third_party/acpica/source/components/$d
+        cp -a source/components/$d $K36/third_party/acpica/source/components/; done
+    rm -rf $K36/third_party/acpica/source/include && cp -a source/include $K36/third_party/acpica/source/
+    cp LICENSE.* $K36/third_party/acpica/
+    re-apply the acenv.h change above, update Version in this file, rebuild (link errors
+    name any new AcpiOs* function kernel/acpi/osl.c must provide), run
+    kernel/tests/acpi/run_acpi_tests.py.

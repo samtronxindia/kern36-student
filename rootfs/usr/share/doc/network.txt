@@ -1,0 +1,51 @@
+kern36 networking - a short tour
+===============================
+
+kern36 has its own network stack: a driver for Intel e1000/e1000e cards, ARP, IPv4, ICMP,
+UDP and TCP in the kernel, the BSD socket API in the C library, and the programs below.
+How it works inside: docs/network.md in the source tree.
+
+Is there a network?
+-------------------
+  dmesg | grep net:          what the kernel found at boot (card, MAC, interrupt mode)
+  ifconfig                   interfaces: addresses, counters (lo is always there)
+  route                      the routing table (the "UG" line is the default gateway)
+  cat /etc/resolv.conf       the DNS servers DHCP gave us
+
+/etc/rc runs "dhcp eth0" at boot when there is a card. In QEMU (make run) that gives
+10.0.2.15; the host is 10.0.2.2 and QEMU's DNS proxy 10.0.2.3. QEMU's user networking
+passes TCP and UDP, but not ping, to the outside world.
+
+Try it
+------
+  sudo ping -c 3 10.0.2.2              ICMP echo (raw sockets need root)
+  host example.com                     DNS lookup (QEMU forwards it to the host's DNS)
+  fetch http://10.0.2.2:8000/file      HTTP GET; on the host run: python3 -m http.server
+  fetch -o page.html http://example.com/   (plain http only: there is no HTTPS)
+  nc 10.0.2.2 9000                     talk to "nc -l 9000" on the host; Ctrl+D ends
+  nc -l 7000                           listen; with NET_FWD=tcp::7000-:7000 the host can
+                                       "nc localhost 7000" (Ctrl+D half-closes)
+  nc -u 10.0.2.2 9999                  UDP
+  netstat -a                           sockets; netstat -i, netstat -s, netstat -r, arp
+
+A web server on kern36
+----------------------
+Boot with a port forward (on the host):   make run NET_FWD=tcp::8080-:80
+then in kern36:                            sudo httpd
+                                           (serves /var/www; -r DIR for another root,
+                                           -p PORT, -f to stay in the foreground)
+and open http://localhost:8080/ in a browser on the host.
+
+By hand (as root)
+-----------------
+  ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up
+  route add default gw 10.0.2.2
+  echo "nameserver 10.0.2.3" > /etc/resolv.conf
+  dhcp -r                     stop the DHCP daemon (it renews the lease in the background)
+  ifconfig eth0 down / up     take the interface down / up
+
+Users: everybody may look (ifconfig, route, netstat) and use TCP/UDP; ports below 1024,
+ping (raw sockets) and any configuration change need root (sudo).
+
+Not there: IPv6, Wi-Fi, HTTPS, a driver for the laptop's Realtek card (kern36 says
+"no driver yet" at boot - in UTM/QEMU choose the Intel e1000 card).

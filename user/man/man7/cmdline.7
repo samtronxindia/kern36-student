@@ -1,0 +1,109 @@
+CMDLINE(7)                      kern36 manual                       CMDLINE(7)
+
+NAME
+       cmdline - the kernel command line and kern36.cfg
+
+SYNOPSIS
+       \kern36.cfg on the EFI System Partition (/boot/kern36.cfg)
+
+DESCRIPTION
+       The kernel command line is a line of words that the boot loader
+       hands to the kernel. The loader reads it from the first line of the
+       file \kern36.cfg on the EFI System Partition, the FAT volume it was
+       started from (mounted on /boot while kern36 runs); a UTF-8 byte
+       order mark is skipped, tabs become spaces, and at most 1023
+       characters are used. Without the file the command line is empty.
+       Both the loader and the kernel print it at boot ("cmdline: ...").
+
+       In the source tree, "make run CMDLINE='...'" (and the other run
+       targets) writes the file onto the boot disk image, and
+       tools/mkusb.sh -c FILE puts it on a USB stick image. On a running
+       system root can edit /boot/kern36.cfg and reboot.
+
+       Words are separated by spaces. Most are KEY=VALUE; some values are
+       lists separated by commas. Words the kernel does not know are
+       ignored silently.
+
+       Boot and processes
+       init=PATH
+              The program to start as process 1, instead of /sbin/init.
+              If it cannot be started, the kernel tries /sbin/init,
+              /bin/init and /bin/sh, and as a last resort runs its own
+              built-in kernel shell. init=/bin/sh gives a root shell
+              without a login (and without /etc/rc).
+       sched=POLICY
+              The scheduling policy: default (a round robin, used when the
+              word is missing or unknown), or the policies of lab 4: fifo,
+              rr, mlfq. A lab policy that cannot run anything (still the
+              starter code) is replaced by the default, with a message.
+              See scheduling(7).
+       boot.wait
+              Read by the loader: wait for a key before it starts the
+              kernel, to read its messages on a screen.
+
+       Hardware
+       acpi=off
+              Do not start the ACPI interpreter (ACPICA); only the static
+              tables are used. acpi, lsacpi and power-off by ACPI are not
+              available.
+       acpi=noaml
+              Load the ACPI tables but execute no AML code.
+       acpi=debug
+              Verbose ACPI messages. Values combine: acpi=debug,noaml.
+       net=off
+              No network drivers (lo still works).
+       net=poll | net=intx | net=msi
+              How the network card signals the kernel: polling, legacy
+              interrupt lines, or message-signalled interrupts.
+       font=N
+              Draw the console text N times larger (1 to 9), for a
+              projector. Fewer columns and rows fit; a size that leaves
+              too few is refused and the automatic size is kept.
+       usb=off
+              Do not touch the USB (xHCI) controllers.
+       usb=poll | usb=intx | usb=msi | usb=msix
+              Force an interrupt mode for USB.
+       usb=debug
+              Verbose USB messages (also usb=msi,debug).
+       usbkbd=report
+              Drive USB keyboards with the report protocol instead of the
+              boot protocol.
+
+       Labs
+       pagefault=lab
+              Page faults on missing pages are handled by your
+              lab5_page_fault() (lab 5 stretch; test with lab5fault).
+       pipebuf=lab
+              Every pipe uses your lab6_bb_read() and lab6_bb_write()
+              (lab 6 stretch; test with lab6pipe).
+
+       Tests
+       proctest=kthread and acpitest=TEST start built-in tests of the
+       kernel's test suites; they are not meant for normal use.
+
+EXAMPLES
+       A boot with the lab 4 FIFO policy and a root shell, without network,
+       ACPI and USB (the word "quiet" is unknown and ignored):
+
+           (kern36.cfg) sched=fifo init=/bin/sh net=off acpi=off usb=off
+
+       The boot log then contains:
+
+           cmdline: "sched=fifo init=/bin/sh net=off acpi=off usb=off"
+           acpi: acpi=off: no AML interpreter, static tables only
+           net: network drivers disabled (net=off)
+           sched: policy fifo, tick 1000 Hz
+           proc: starting init '/bin/sh' as pid 1 (scheduler fifo)
+
+       and schedviz A:30 B:30 shows A running to completion before B.
+
+FILES
+       /boot/kern36.cfg
+
+DIFFERENCES FROM LINUX
+       There is no GRUB and no root= or console= option: the root file
+       system is the first disk with a K36FS superblock, and the console is
+       the screen and the serial port.
+
+SEE ALSO
+       kern36.cfg(5), boot(7), init(8), scheduling(7), mountboot(8)

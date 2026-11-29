@@ -1,0 +1,97 @@
+SUDO(1)                         kern36 manual                          SUDO(1)
+
+NAME
+       sudo - run a command as another user, as a policy allows
+
+SYNOPSIS
+       sudo [-n] [-u USER] COMMAND [ARG...]
+       sudo [-n] [-u USER] -i [COMMAND...]
+       sudo [-n] [-u USER] -s [COMMAND...]
+       sudo -l
+       sudo -k
+
+DESCRIPTION
+       sudo runs COMMAND as USER (default root) if the rules in
+       /etc/sudo.conf allow it, after you prove who you are by typing YOUR
+       OWN password (not the target's, as with su(1)). It is kern36's own
+       small program in the style of OpenBSD's doas, installed set-user-ID
+       root. Root may run anything without a password. The policy language
+       is described in sudo.conf(5); the default lets the members of the
+       group wheel (student is one) run anything.
+
+       In order, sudo:
+
+       1.  checks that it runs with effective user ID 0, and opens
+           /dev/null on any of the descriptors 0, 1 and 2 that is closed;
+       2.  takes the caller from the real user ID and the process's groups
+           (never from $USER);
+       3.  reads /etc/sudo.conf, refusing everything if the file is not a
+           root-owned regular file that only root can write, or has a
+           syntax error;
+       4.  finds COMMAND: a name containing "/" is made absolute (symbolic
+           links resolved); a plain name is searched in the fixed list
+           /bin:/sbin:/usr/bin:/usr/sbin, never in your $PATH;
+       5.  applies the last rule that matches; no match or a deny rule
+           refuses the command and writes "command NOT allowed" to the
+           kernel log;
+       6.  asks for your password, unless the rule says nopass, or says
+           persist and you typed it in the same login session less than
+           5 minutes ago; three tries, 2 seconds after each wrong one;
+       7.  builds a fresh environment: TERM, PATH=/bin:/sbin:/usr/bin, HOME,
+           USER, LOGNAME and SHELL of the target, and SUDO_USER, SUDO_UID,
+           SUDO_GID and SUDO_COMMAND describing you and the command (with
+           keepenv: your environment minus dangerous variables such as
+           ENV, IFS and LD_*), and logs the command;
+       8.  closes every descriptor above 2, becomes USER (groups, group,
+           user, verified) and runs the command.
+
+OPTIONS
+       -u USER
+              Run as USER instead of root. -uUSER also works.
+       -i     Run USER's shell as a login shell (argv[0] "-sh") in USER's
+              home directory. With COMMAND words, the shell runs them with
+              -c.
+       -s     Run USER's shell; with COMMAND words, the shell runs them
+              with -c.
+       -n     Never ask for a password: fail instead if one is needed.
+       -l     List the rules of /etc/sudo.conf that name you, with their
+              line numbers.
+       -k     Forget your recent authentication (remove your persist
+              tickets).
+       --     End of options.
+
+EXAMPLES
+       As student; the "sudo:" lines are the log messages, which the kernel
+       prints on the console:
+
+           $ sudo id
+           [sudo] password for student:
+           sudo: student : PWD=/home/student ; USER=root ; COMMAND=/bin/id
+           uid=0(root) gid=0(root) groups=0(root)
+           $ sudo -l
+           User student may run the following (the last matching rule wins):
+               permit persist :wheel as ANY cmd ANY    (/etc/sudo.conf line 9)
+           $ sudo -k
+           $ sudo -n id
+           sudo: a password is required (and -n was given)
+
+EXIT STATUS
+       The exit status of COMMAND. 1 if sudo refuses, authentication fails
+       or the arguments are wrong.
+
+FILES
+       /etc/sudo.conf
+              The policy.
+       /var/run/sudo/UID-SID
+              Tickets for persist (directory 0700 root; removed at every boot
+              by /etc/rc).
+       /usr/share/doc/sudo.txt
+              The original reference text.
+
+DIFFERENCES FROM LINUX
+       This is not the sudo of sudo.ws: there is no /etc/sudoers, visudo,
+       -e (sudoedit), -b, -E, -H, -g or -A, and the log goes to the kernel
+       log only (there is no syslog).
+
+SEE ALSO
+       sudo.conf(5), su(1), id(1), groups(1), passwd(1)

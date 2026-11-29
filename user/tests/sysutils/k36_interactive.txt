@@ -1,0 +1,64 @@
+send echo START-$((40+2))
+expect START-42
+send top -b -n 1 | head -n 7
+expect PID USER +PR S +%CPU
+expect \n +\d+ root +\d+ [RSDIZ] 
+send echo AFTER-BATCH
+expect AFTER-BATCH
+send top -d 1
+expect load average
+expect Tasks:
+type h
+expect top - keys
+type x
+sleep 1.5
+type P
+sleep 1.5
+type q
+sleep 1
+send echo TOP-QUIT-$((1+1))
+expect TOP-QUIT-2
+send sh -c 'read x; echo got:$x:'
+type abc\r
+expect got:abc:
+send spin 20 >/dev/null & sleep 2; top -b -n 1 -d 1 | head -n 7 | tail -n 1
+expect \d+ root .* R +\d+\.\d .* spin
+send kill %1; wait
+send seq 1 300 | less
+expect lines 1-
+type G
+expect lines \d+-300/300 \(END\)
+type g
+type /^25$\r
+expect lines 25-
+type q
+sleep 1
+send echo LESS-QUIT-$((2+3))
+expect LESS-QUIT-5
+send man -w man; man -f top; man -k backward
+expect /usr/share/man/man1/man.1
+expect top \(1\) +- show the busiest
+expect less \(1\) +- page through text
+send man less
+expect LESS\(1\) +kern36 manual +LESS\(1\)
+type /^EXIT STATUS\r
+expect EXIT STATUS
+type q
+sleep 1
+send echo MAN-QUIT-$((3+4))
+expect MAN-QUIT-7
+send man ls | head -n 1
+expect (LS\(1\) +kern36 manual|No manual entry for ls)
+send man nosuchthing; echo status=$?
+expect No manual entry for nosuchthing
+expect status=1
+send time -p spin 1 >/dev/null
+expect real 1\.\d\d
+expect user (0\.[5-9]|1\.)\d*
+send ldd /bin/sh; file /bin/sh; lspci | head -n 3
+expect statically linked
+expect ELF 64-bit LSB executable, x86-64.*kern36 can run it
+send readelf -l /bin/true | tail -n 4
+expect heap \(brk\) starts at
+send echo DONE
+expect DONE

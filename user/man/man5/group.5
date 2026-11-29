@@ -1,0 +1,42 @@
+GROUP(5)                        kern36 manual                         GROUP(5)
+
+NAME
+       group - the group file
+
+SYNOPSIS
+       /etc/group
+
+DESCRIPTION
+       /etc/group has one line per group, with four fields separated by
+       colons:
+
+           NAME:PASSWORD:GID:MEMBERS
+
+       NAME is the group's name, PASSWORD is unused ("x"), GID is the group
+       ID and MEMBERS a comma-separated list of the users who have the group
+       as a supplementary group. A user is also in the group named by the
+       GID field of their /etc/passwd line, without being listed here.
+
+       login(1), su(1) and sudo(1) give a process its supplementary groups
+       from this file (initgroups(3)) when the session starts, so a change
+       here takes effect at the next login. A process can have up to 16
+       supplementary groups.
+
+       Members of wheel may use sudo with the default policy; members of
+       tty may write to /dev/console.
+
+EXAMPLES
+       The file installed with kern36:
+
+           root:x:0:root
+           tty:x:5:
+           wheel:x:10:student
+           users:x:100:
+           student:x:1000:
+           nogroup:x:65534:
+
+FILES
+       /etc/group (mode 0644)
+
+SEE ALSO
+       passwd(5), groups(1), id(1), groupadd(8), usermod(8), sudo.conf(5)

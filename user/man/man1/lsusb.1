@@ -1,0 +1,50 @@
+LSUSB(1)                        kern36 manual                         LSUSB(1)
+
+NAME
+       lsusb - list USB controllers and devices
+
+SYNOPSIS
+       lsusb [-t] [-v] [-s]
+
+DESCRIPTION
+       lsusb prints one line for each xHCI (USB 3) controller's root hub
+       and one for each device attached to it, from k36_kinfo(2) (USB). A
+       root hub line gives the bus number, the PCI vendor:device ID, the
+       numbers of USB2 and USB3 ports and of device slots, the interrupt
+       mode and the PCI address. A device line gives the bus and device
+       number, the USB vendor:product ID, the product name, the port path,
+       the speed, the class, subclass and protocol, the kern36 driver that
+       took it (hid-kbd, hid-mouse, usb-storage, hub, or none) and the
+       serial number. Without an xHCI controller it says "no USB controller
+       (xHCI) found".
+
+OPTIONS
+       -t     Show the devices as a tree below their root hub, by port.
+       -v     Also decode every device's descriptors (device,
+              configuration, interface, endpoint).
+       -s     Print only the driver's resource counters (DMA pages, device
+              structures), used by the tests.
+
+EXAMPLES
+       QEMU with an xHCI controller, a USB keyboard and a USB disk:
+
+           $ lsusb -t
+           Bus 001 Device 000: ID 1b36:000d xHCI 1.00 root hub, 4 USB2 + 4
+           USB3 ports, 64 slots, interrupts msi-x [PCI 00:03.0]
+               |__ Port 2: Dev 1, usb-storage, 08.06.50, super-speed: QEMU
+           QEMU USB HARDDRIVE
+               |__ Port 5: Dev 2, hid-kbd, 03.01.01, high-speed: QEMU QEMU
+           USB Keyboard
+
+       (Long lines are split here.) The disk appears as usb0 in lsblk(1).
+
+EXIT STATUS
+       0; 1 if the system call fails (for example on Linux); 2 for a usage
+       error.
+
+DIFFERENCES FROM LINUX
+       Only xHCI controllers are supported (no UHCI, OHCI or EHCI); there
+       is no -d or -D, and IDs are not looked up in a usb.ids database.
+
+SEE ALSO
+       lsblk(1), lspci(1), lsacpi(1), k36_kinfo(2)

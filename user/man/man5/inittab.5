@@ -1,0 +1,72 @@
+INITTAB(5)                      kern36 manual                       INITTAB(5)
+
+NAME
+       inittab - what init starts at boot and runs at shutdown
+
+SYNOPSIS
+       /etc/inittab
+
+DESCRIPTION
+       init(8) reads this file once, at boot. Empty lines and lines that
+       start with "#" are ignored. Every other line is
+
+           ID:ACTION:COMMAND
+
+       ID names the entry ("ID::ACTION:..." with an empty second field is
+       accepted too) and chooses its terminal, as busybox's init does: if
+       ID is the name of a terminal in /dev (tty1 to tty4, the virtual
+       consoles), the command runs on that terminal: it is opened on
+       descriptors 0, 1 and 2 and becomes the command's controlling
+       terminal. Any other ID (console, rc ...) runs the command on init's
+       own terminal, the console (= tty1). An ID starting with "tty" that
+       is no character device in /dev is reported and the entry skipped.
+       ACTION is one of:
+
+       sysinit   run once at boot, and wait for it to finish
+       wait      run once after all sysinit entries, and wait for it
+       once      run once, without waiting
+       respawn   run, and run again whenever it exits (askfirst is
+                 accepted as a synonym)
+       shutdown  run when the system goes down, and wait for it
+
+       COMMAND is a program and its arguments, separated by blanks. There
+       is no quoting and no shell: write "/bin/sh -c ..." for shell syntax.
+       If the program's path starts with "-", it is started as a login
+       shell: "-/bin/sh" runs /bin/sh with argv[0] "-sh". At most 16
+       entries and 16 words per command are used. A bad line is reported
+       on the console and skipped.
+
+EXAMPLES
+       The file installed with kern36 (comments removed):
+
+           rc:sysinit:/bin/sh /etc/rc
+           boot:shutdown:/sbin/mountboot -u
+           tty1:respawn:/bin/login
+           tty2:respawn:/bin/login
+           tty3:respawn:/bin/login
+           tty4:respawn:/bin/login
+
+       A login prompt on each of the four virtual consoles (switch with
+       Alt+F1 ... Alt+F4, see tty(7)). Remove a line to leave that console
+       without a login: it stays empty and keys typed there are dropped.
+
+       Automatic login as root on the first console, for tests and
+       demonstrations (anyone at that console gets a root shell without a
+       password):
+
+           tty1:respawn:/bin/login -f root
+
+       A root shell with no login at all:
+
+           tty1:respawn:-/bin/sh
+
+       The single-terminal setup of earlier kern36 versions (one login, on
+       the console):
+
+           console:respawn:/bin/login
+
+FILES
+       /etc/inittab, /etc/rc (the boot script run by the rc entry)
+
+SEE ALSO
+       init(8), login(1), sh(1), tty(7), boot(7)

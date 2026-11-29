@@ -1,0 +1,4 @@
+rc=1
+undeclared.c:2:12: error: 'nope' undeclared
+    2 |     return nope + 1;
+      |            ^

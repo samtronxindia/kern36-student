@@ -1,0 +1,56 @@
+K36_TRACE_READ(2)               kern36 manual                K36_TRACE_READ(2)
+
+NAME
+       k36_trace_read - take recorded kernel events out of the trace buffer
+
+SYNOPSIS
+       #include <k36_trace.h>
+
+       long k36_trace_read(struct k36_trace_event *buf, long max,
+                           long timeout_ms);
+
+       System call number 1301 (SYS_k36_trace_read).
+
+DESCRIPTION
+       Copies up to max records, oldest first, from the kernel's trace
+       buffer into buf and removes them from the buffer. Only the owner of
+       the tracing session (see k36_trace_ctl(2)) may read, also after the
+       session was stopped.
+
+       When no record is waiting: with timeout_ms 0 the call returns 0 at
+       once; with timeout_ms > 0 it sleeps until records arrive, the
+       session stops, a signal arrives or timeout_ms milliseconds have
+       passed; with timeout_ms < 0 it sleeps without a time limit. The
+       kernel wakes the reader at most every 20 ms when anything is
+       waiting, at once when the buffer is a quarter full or a traced
+       process exits. A reader that wants to follow events live calls it
+       in a loop with a timeout of about 100 ms.
+
+       Each record is a struct k36_trace_event of 128 bytes: the time in
+       nanoseconds since boot, a sequence number (numbered from 0 at
+       START; a gap means records were dropped because the buffer was
+       full), the kind (K36TR_EV_SYSCALL_ENTER, _SYSCALL_EXIT, _IRQ,
+       _EXCEPTION, _IRET, _CTXSW, _EXIT), cpl (the privilege level the CPU
+       was at before the event: 3 user, 0 kernel), flags, the pid, real
+       user ID and name of the process that was running, and a union with
+       the details: system call number, the six argument registers and up
+       to 32 bytes of a path name or write buffer (at entry) or the result,
+       the time spent and up to 32 bytes of a read buffer (at exit); the
+       vector, error code, RIP and CR2 of an interrupt or exception; the
+       next process of a context switch; the wait status of an exit. The
+       exact layout is in <k36_trace.h>.
+
+RETURN VALUE
+       The number of records copied (0 if none), or -1 with errno set.
+
+ERRORS
+       ENOENT No session was ever started.
+       EPERM  The caller is not the owner of the session.
+       EINTR  A signal arrived while waiting.
+       EINVAL max is negative.
+       EFAULT buf is not writable memory (records already taken out of the
+              buffer are lost).
+       ENOSYS Not kern36.
+
+SEE ALSO
+       k36_trace_ctl(2), strace(1), ktrace(1).

@@ -1,0 +1,7 @@
+for 25
+while/do 35
+zero one-two three one-two three three default default 
+goto 5
+fib 6765
+x 101
+[exit 0]

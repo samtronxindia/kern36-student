@@ -1,0 +1,19 @@
+SYNC(1)                         kern36 manual                          SYNC(1)
+
+NAME
+       sync - write cached file system data to disk
+
+SYNOPSIS
+       sync
+
+DESCRIPTION
+       sync makes the sync(2) system call, which asks the kernel to write
+       every modified block of every file system mounted read-write to its
+       disk. Arguments are ignored. halt and reboot
+       do this for you; use sync before you stop QEMU by other means.
+
+EXIT STATUS
+       0.
+
+SEE ALSO
+       k36fs(7), reboot(8), mount(1)

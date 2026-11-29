@@ -1,0 +1,59 @@
+TR(1)                           kern36 manual                            TR(1)
+
+NAME
+       tr - translate, delete or squeeze characters
+
+SYNOPSIS
+       tr [-c] SET1 SET2
+       tr [-c] -d SET1
+       tr [-c] -s SET1 [SET2]
+       tr [-c] -d -s SET1 SET2
+
+DESCRIPTION
+       tr copies standard input to standard output, changing characters.
+       It reads only standard input; use redirection for files. With SET1
+       and SET2 it replaces each character of SET1 by the character at the
+       same position in SET2; if SET2 is shorter, its last character is
+       repeated.
+
+       A SET is a string of characters, where these have a special meaning:
+
+              a-z        the characters from a to z, in byte order
+              \n \t \r \a \b \f \v \\
+                         escapes; \NNN is the byte with octal value NNN
+              [:CLASS:]  every character of a class: upper, lower,
+                         digit, alpha, alnum, space, blank, punct,
+                         print, cntrl, xdigit, graph
+
+       Shell quoting is needed for most of these: tr '[:lower:]' '[:upper:]'.
+
+OPTIONS
+       -d     Delete the characters of SET1.
+       -s     Squeeze: replace each run of a repeated character by one. The
+              characters squeezed are those of SET2 if it is given, else
+              those of SET1.
+       -c, -C Use the complement of SET1: every byte not in it, in
+              ascending order.
+
+EXAMPLES
+           $ echo 'Hello World' | tr a-z A-Z
+           HELLO WORLD
+           $ echo 'aabbcc  dd' | tr -s 'a-z '
+           abc d
+           $ echo 'hello 123' | tr -cd 0-9
+           123$
+           $ echo 'a b' | tr ' ' '\n'
+           a
+           b
+
+       (In the third example the newline was deleted too, so the shell's
+       prompt follows "123" directly.)
+
+EXIT STATUS
+       0; 1 for wrong arguments.
+
+DIFFERENCES FROM LINUX
+       No [=c=] or [c*n] constructs, no -t.
+
+SEE ALSO
+       cut(1), grep(1), sort(1)

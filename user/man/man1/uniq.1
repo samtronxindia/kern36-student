@@ -1,0 +1,40 @@
+UNIQ(1)                         kern36 manual                          UNIQ(1)
+
+NAME
+       uniq - report or remove repeated adjacent lines
+
+SYNOPSIS
+       uniq [-cdui] [INPUT [OUTPUT]]
+
+DESCRIPTION
+       uniq reads INPUT (standard input if it is missing or "-") and writes
+       each line once, dropping the lines that repeat the line just before
+       them. Only adjacent lines are compared, so the input is usually
+       sorted first. With OUTPUT, the result is written to that file.
+
+OPTIONS
+       -c     Prefix each line with the number of times it occurred.
+       -d     Print only lines that were repeated.
+       -u     Print only lines that were not repeated.
+       -i     Ignore upper/lower case when comparing.
+
+EXAMPLES
+           $ printf 'a\na\nB\nb\nc\n' | uniq -c
+                 2 a
+                 1 B
+                 1 b
+                 1 c
+           $ printf 'a\na\nB\nb\nc\n' | uniq -ci
+                 2 a
+                 2 B
+                 1 c
+           $ sort words.txt | uniq -c | sort -rn | head -n 3
+
+EXIT STATUS
+       0; 1 if a file cannot be opened or written.
+
+DIFFERENCES FROM LINUX
+       There is no -f, -s, -w, -z or -D.
+
+SEE ALSO
+       sort(1), wc(1)

@@ -1,0 +1,66 @@
+IFCONFIG(8)                     kern36 manual                      IFCONFIG(8)
+
+NAME
+       ifconfig - show or configure network interfaces
+
+SYNOPSIS
+       ifconfig [-a]
+       ifconfig IFACE
+       ifconfig IFACE [ADDR[/PREFIX]] [netmask MASK] [broadcast ADDR]
+                [mtu N] [up | down] [promisc | -promisc]
+                [allmulti | -allmulti]
+
+DESCRIPTION
+       Without arguments, ifconfig describes every interface that is up;
+       with -a, every interface; with IFACE, that one. For each it prints
+       the flags, the MTU, the IPv4 address, netmask and broadcast address,
+       the hardware address, the packet and error counters, the driver and
+       how the card interrupts (intx, msi, or poll). The counters and the
+       driver come from k36_netinfo(2).
+
+       Interfaces are lo (loopback, always present) and eth0, eth1, ... for
+       the Ethernet cards kern36 has a driver for (Intel e1000 and e1000e
+       models). At boot, /etc/rc runs dhcp(8) on eth0 if it exists.
+
+       With more arguments, ifconfig changes IFACE (root only). An address
+       must come first; "/PREFIX" also sets the netmask (10.0.2.15/24). The
+       other words are applied in order:
+
+       netmask MASK      the netmask
+       broadcast ADDR    the broadcast address
+       mtu N             the largest packet size
+       up, down          switch the interface on or off
+       promisc, -promisc receive all frames, or only those for us
+       allmulti, -allmulti
+                         receive all multicast frames, or not
+
+EXAMPLES
+           $ ifconfig eth0
+           eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+                   inet 10.0.2.15  netmask 255.255.255.0  broadcast 10.0.2.255
+                   ether 52:54:00:12:34:56  (Ethernet)
+                   RX packets 2  bytes 1180 (1.1 KiB)
+                   RX errors 0  dropped 0
+                   TX packets 4  bytes 768 (768.0 B)
+                   TX errors 0  dropped 0
+                   driver e1000 (Intel 82540EM)  interrupts intx
+           # ifconfig eth0 mtu 1400
+           # ifconfig eth0 | head -2
+           eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1400
+                   inet 10.0.2.15  netmask 255.255.255.0  broadcast 10.0.2.255
+
+       Configuring eth0 by hand, without DHCP, for QEMU's user network:
+
+           # ifconfig eth0 10.0.2.15/24 up
+           # route add default gw 10.0.2.2
+
+EXIT STATUS
+       0 on success; 1 for an unknown interface, a bad value, or a change
+       that the kernel refused (for example when not root).
+
+DIFFERENCES FROM LINUX
+       IPv4 only; no aliases (eth0:1), no hw ether, no txqueuelen, and no
+       ip(8) command.
+
+SEE ALSO
+       route(8), dhcp(8), netstat(1), ping(1), arp(1), k36_netinfo(2)

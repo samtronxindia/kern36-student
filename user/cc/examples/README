@@ -1,0 +1,13 @@
+Example programs for the kern36 C compiler (see /usr/share/doc/cc.txt).
+
+    cp /usr/share/examples/hello.c .
+    cc hello.c -o hello
+    ./hello
+
+  hello.c    the classic first program
+  list.c     a linked list: malloc/free, pointers to pointers
+  sieve.c    the sieve of Eratosthenes (try: ./sieve 1000000)
+  structs.c  structs, unions, bit-fields, enums, struct by value
+  float.c    floating-point arithmetic, conversions, special values
+  pipe.c     fork, pipe, exec and wait
+  tinysh.c   a tiny shell with cd, exit and one pipe

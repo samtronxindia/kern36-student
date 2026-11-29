@@ -1,0 +1,28 @@
+DIRNAME(1)                      kern36 manual                       DIRNAME(1)
+
+NAME
+       dirname - strip the last component from a path name
+
+SYNOPSIS
+       dirname NAME...
+
+DESCRIPTION
+       For each NAME, dirname prints everything before its last component,
+       without trailing slashes. A NAME without a slash gives ".", and "/"
+       gives "/". Only the string is examined; the file need not exist.
+
+EXAMPLES
+           $ dirname /usr/share/doc/ a/b/c foo /
+           /usr/share
+           a/b
+           .
+           /
+
+EXIT STATUS
+       0; 1 if no NAME is given.
+
+DIFFERENCES FROM LINUX
+       There is no -z option.
+
+SEE ALSO
+       basename(1)

@@ -1,0 +1,9 @@
+kern36 sample files
+===================
+
+The user guide is now /usr/share/doc/README (and shell.txt, commands.txt there).
+This directory keeps sample content: numbers.txt is a long text file to try more,
+head, tail, grep, sort and wc on, for example
+
+    grep -c bravo /docs/numbers.txt
+    sort -k3 /docs/numbers.txt | head -n 5

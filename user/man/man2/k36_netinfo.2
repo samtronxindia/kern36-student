@@ -1,0 +1,41 @@
+K36_NETINFO(2)                  kern36 manual                   K36_NETINFO(2)
+
+NAME
+       k36_netinfo - get the network state as text
+
+SYNOPSIS
+       #include <k36_net.h>
+
+       long k36_netinfo(int what, char *buf, size_t cap);
+
+DESCRIPTION
+       k36_netinfo (kern36 system call 1010) writes a text report about the
+       network stack into buf, with the same conventions as k36_kinfo(2):
+       at most cap bytes, NUL-terminated if the text fits, and the length
+       of the whole text is returned; lines that start with "#" name the
+       columns; columns are separated by one space; "-" is an empty field.
+       It is how ifconfig, route, netstat and arp get their data. Any user
+       may call it. The reports are:
+
+       K36_NET_IFACES (1)
+              NAME INDEX FLAGS MTU MAC ADDR NETMASK BROADCAST RX_PKTS
+              RX_BYTES RX_ERR RX_DROP TX_PKTS TX_BYTES TX_ERR TX_DROP IRQMODE
+              DRIVER (FLAGS in hexadecimal; DRIVER may contain spaces).
+       K36_NET_ROUTES (2)
+              DEST NETMASK GATEWAY FLAGS IFACE METRIC (FLAGS: U up,
+              G gateway, H host).
+       K36_NET_SOCKETS (3)
+              PROTO LOCAL REMOTE STATE RECVQ SENDQ OWNER_PID, with addresses
+              written a.b.c.d:port.
+       K36_NET_STATS (4)
+              "key value" lines: packet counters and the numbers of live
+              kernel objects.
+       K36_NET_ARP (5)
+              IP MAC STATE IFACE EXPIRES_MS.
+
+RETURN VALUE
+       The length of the text on success; -1 with errno EINVAL, EFAULT or
+       ENOMEM, or ENOSYS on Linux.
+
+SEE ALSO
+       ifconfig(8), route(8), netstat(1), arp(1), k36_kinfo(2)

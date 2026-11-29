@@ -1,0 +1,51 @@
+KILO(1)                         kern36 manual                          KILO(1)
+
+NAME
+       kilo - a small full-screen text editor
+
+SYNOPSIS
+       kilo [FILE]
+
+DESCRIPTION
+       kilo shows FILE (or an empty buffer) on the whole screen and lets you
+       edit it directly: there are no modes, every printable key is
+       inserted at the cursor. The bottom two lines are a status bar (file
+       name, number of lines, "(modified)", cursor line) and a message
+       line. Tabs are shown as spaces up to the next multiple of 8. kilo
+       needs a terminal on standard input and output.
+
+       Keys:
+
+       arrows, PgUp, PgDn   move the cursor
+       Home, Ctrl+A         start of the line
+       End, Ctrl+E          end of the line
+       Enter                split the line
+       Backspace, Ctrl+H    delete the character before the cursor
+       Delete               delete the character under the cursor
+       Ctrl+S               save (asks for a name if there is none)
+       Ctrl+Q               quit; with unsaved changes, press it twice
+       Ctrl+F               find text: the arrows go to the next or previous
+                            match, Enter stays there, Esc goes back
+       Ctrl+G               go to a line number
+       Ctrl+K               cut the current line
+       Ctrl+U               paste the cut line above the current one
+       Ctrl+L               redraw the screen
+
+       The screen is redrawn after every key with ANSI escape sequences,
+       built in one buffer and written with a single write(2); the source,
+       user/bin/kilo.c, is a short example of raw terminal mode.
+
+EXAMPLES
+           $ kilo /tmp/k.txt
+           (type "hello kilo", Enter, "second line", Ctrl+S, Ctrl+Q)
+           $ cat /tmp/k.txt
+           hello kilo
+           second line
+           $ echo x | kilo
+           kilo: needs a terminal
+
+EXIT STATUS
+       0; 1 without a terminal or for a usage error.
+
+SEE ALSO
+       vi(1), edit(1), tty(7)

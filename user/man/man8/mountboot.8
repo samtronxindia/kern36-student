@@ -1,0 +1,45 @@
+MOUNTBOOT(8)                    kern36 manual                     MOUNTBOOT(8)
+
+NAME
+       mountboot - mount the EFI System Partition on /boot
+
+SYNOPSIS
+       mountboot [-r] [-n]
+       mountboot -u
+
+DESCRIPTION
+       The EFI System Partition (ESP) is the FAT32 volume from which the PC's
+       firmware loads the boot loader (EFI/BOOT/BOOTX64.EFI) and the boot
+       loader loads the kernel (kernel.elf). mountboot finds it and mounts
+       it on /boot with the vfat file system, so that the kernel and
+       bootloader packages of pkg(1) can update those files. /etc/rc runs
+       it at every boot, and the shutdown entry of /etc/inittab runs
+       "mountboot -u".
+
+       The device chosen is the first GPT partition whose type is EFI
+       System ("efi-system" in the CONTENT column of lsblk(1)), or else the
+       first whole disk that holds a FAT file system without a partition
+       table, which is how QEMU's boot disk looks. If something is already
+       mounted on /boot, mountboot says so and does nothing. Mounting needs
+       root.
+
+OPTIONS
+       -r     Mount read-only.
+       -n     Only print the name of the device that would be used.
+       -u     Unmount /boot.
+
+EXAMPLES
+           # mountboot
+           mountboot: ahci0 is already mounted on /boot
+           # mountboot -n
+           ahci0
+
+EXIT STATUS
+       0 on success; 1 if no suitable device is found or the mount fails;
+       2 for a usage error.
+
+FILES
+       /boot, /boot/kernel.elf, /boot/EFI/BOOT/BOOTX64.EFI
+
+SEE ALSO
+       mount(1), umount(1), lsblk(1), pkg(1), boot(7)

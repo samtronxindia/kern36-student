@@ -1,0 +1,58 @@
+K36_PROCINFO(2)                 kern36 manual                  K36_PROCINFO(2)
+
+NAME
+       k36_procinfo - get information about one process of the system
+
+SYNOPSIS
+       #include <k36.h>
+
+       int k36_procinfo(int index, struct k36_procinfo *out);
+
+       struct k36_procinfo {
+           int32_t  pid, ppid, pgid, sid;
+           uint32_t uid, state;
+           uint64_t vm_bytes, rss_bytes, cpu_ms, start_ms;
+           int32_t  priority, tty;
+           char     name[32];
+       };
+
+DESCRIPTION
+       k36_procinfo (kern36 system call 1000) fills *out with information
+       about the index-th process in the kernel's process table, counting
+       from 0. To list every process, call it with index 0, 1, 2, ... until
+       it fails with ESRCH; that is what ps(1) does. The order is that of
+       the process table, not of the process IDs. The idle thread is not
+       listed; kernel threads (such as netd) are.
+
+       pid, ppid       the process ID and the parent's (0 for none)
+       pgid, sid       the process group and the session
+       uid             the real user ID
+       state           'R' running or ready to run, 'S' sleeping,
+                       'Z' zombie (exited, not yet waited for)
+       vm_bytes        the size of the address space
+       rss_bytes       the memory really in use (resident pages)
+       cpu_ms          CPU time used, in milliseconds
+       start_ms        when it was created, in milliseconds since boot
+       priority        the priority as the current scheduling policy
+                       defines it (the level of an MLFQ, for example)
+       tty             1 for a user process (all share the console), 0 for
+                       a kernel thread
+       name            the program name, NUL-terminated
+
+       Any user may call it, for any process. The table can change between
+       two calls, so a listing is not an atomic snapshot.
+
+EXAMPLES
+           struct k36_procinfo p;
+           for (int i = 0; k36_procinfo(i, &p) == 0; i++)
+               printf("%d %c %s\n", p.pid, (char)p.state, p.name);
+
+RETURN VALUE
+       0 on success; -1 with errno ESRCH if index is past the last process
+       (or negative), EFAULT if out is not writable memory, ENOSYS on Linux.
+
+DIFFERENCES FROM LINUX
+       Linux programs read /proc/PID/stat instead; kern36 has no /proc.
+
+SEE ALSO
+       ps(1), syscalls(2), k36_kinfo(2), scheduling(7)

@@ -1,0 +1,42 @@
+CHOWN(1)                        kern36 manual                         CHOWN(1)
+
+NAME
+       chown - change the owner and group of files
+
+SYNOPSIS
+       chown [-Rhv] OWNER[:GROUP] FILE...
+       chown [-Rhv] :GROUP FILE...
+
+DESCRIPTION
+       chown sets the owner and, if GROUP is given, the group of each FILE.
+       OWNER and GROUP are names or numbers; "." may be used instead of ":".
+       With ":GROUP" only the group changes.
+
+       Only root may change the owner of a file. The owner of a file may
+       change its group to a group the owner belongs to; anything else
+       fails with "Operation not permitted". When the owner or group of a
+       file that is not a directory changes, the kernel clears its
+       set-user-ID bit, and its set-group-ID bit if it is
+       group-executable.
+
+OPTIONS
+       -R     Change directories and everything below them. Symbolic links
+              found inside the tree are never followed.
+       -h     Change a symbolic link itself instead of the file it points
+              to.
+       -v     Print a line for every file changed.
+
+EXAMPLES
+           # chown -v student:student notes.txt
+           ownership of 'notes.txt' changed
+           # chmod 4755 h; chown student h; ls -l h
+           -rwxr-xr-x 1 student root 25352 Nov 23 04:37 h
+
+EXIT STATUS
+       0 if every file was changed; 1 otherwise.
+
+DIFFERENCES FROM LINUX
+       There are no --reference, --from, -H, -L or -P options.
+
+SEE ALSO
+       chgrp(1), chmod(1), ls(1), passwd(5), group(5)

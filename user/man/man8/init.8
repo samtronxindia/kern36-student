@@ -1,0 +1,71 @@
+INIT(8)                         kern36 manual                          INIT(8)
+
+NAME
+       init - process 1: start the system and keep it running
+
+SYNOPSIS
+       /sbin/init
+
+DESCRIPTION
+       The kernel starts init as the first user process, with process ID 1,
+       running as root (another program can be chosen with init= on the
+       kernel command line; see cmdline(7)). init refuses to run with any
+       other process ID; use halt, reboot or poweroff to talk to it.
+
+       At start init:
+
+       1.  makes sure descriptors 0, 1 and 2 are open on the console and
+           makes the console its controlling terminal;
+       2.  ignores SIGHUP, SIGTSTP, SIGTTIN and SIGTTOU, sets the umask to
+           022 and changes to /;
+       3.  reads /etc/inittab (see inittab(5)); if the file is missing or
+           has no usable line, it uses "rc::sysinit:/bin/sh /etc/rc" and
+           "console::respawn:/bin/login";
+       4.  runs every sysinit entry and waits for it, then every wait entry
+           and waits for it, then starts every once and respawn entry.
+
+       Each command runs in a new session, with its terminal as its
+       controlling terminal and its process group in the foreground: the
+       virtual console the entry's ID names (tty1 ... tty4, opened on
+       descriptors 0, 1 and 2), else init's own console; see inittab(5).
+       It runs in the directory /root, with the environment
+       PATH=/bin:/sbin:/usr/bin, HOME=/root, TERM=linux, SHELL=/bin/sh,
+       USER=root and LOGNAME=root.
+
+       Then init waits for children forever. Every process whose parent
+       exits is adopted by init, so this also collects all orphaned
+       zombies. When a respawn entry exits it is started again; if it
+       exits five times in a row less than 2 seconds after starting, init
+       says so and waits 10 seconds before the next try.
+
+       Shutdown
+       init stops the system when it receives a signal: SIGUSR1 means halt,
+       SIGUSR2 power off, SIGTERM and SIGINT reboot. halt(8), poweroff(8)
+       and reboot(8) send these. init then runs every shutdown entry and
+       waits for it, sends SIGTERM to all processes, waits up to 2 seconds
+       for them to exit, sends SIGKILL to the rest, writes all cached data
+       to disk (sync), unmounts the root file system and calls reboot(2).
+
+EXAMPLES
+       The console during halt:
+
+           # halt
+           init: the system is going down for halt
+           vfs: unmounted ahci0
+           init: syncing disks
+           vfs: unmounted ahci1
+           proc: reboot(halt) by pid 1 (init)
+           proc: system halted
+
+EXIT STATUS
+       init never exits; run as another process it exits with 1.
+
+FILES
+       /etc/inittab, /etc/rc
+
+DIFFERENCES FROM LINUX
+       There are no run levels, no telinit and no service manager: one
+       table, five actions. At most 16 entries with 16 words each are used.
+
+SEE ALSO
+       inittab(5), reboot(8), login(1), boot(7), cmdline(7)

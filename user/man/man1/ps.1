@@ -1,0 +1,73 @@
+PS(1)                           kern36 manual                            PS(1)
+
+NAME
+       ps - list processes
+
+SYNOPSIS
+       ps [-eAa] [-f | -l | -u]
+
+DESCRIPTION
+       ps lists every process in the system, one line each, in process
+       table order, from the kern36 system call k36_procinfo(2). The
+       default columns are the process ID, the controlling terminal (tty1
+       to tty4, the virtual console the process belongs to; "?" for kernel
+       threads such as netd and for processes without one), the CPU time used
+       and the command name. A zombie (a process that has exited but whose
+       parent has not waited for it yet) is shown with "<defunct>". The
+       idle thread (pid 0) is not listed.
+
+       ps always lists all processes; -e, -A and -a are accepted for
+       habit's sake.
+
+OPTIONS
+       -f     Full format: user name, PID, parent PID, process group,
+              session, a C column that is always 0, start time (hours and
+              minutes since boot), terminal, CPU time, command.
+       -l     Long format: state (R running or runnable, S sleeping, Z
+              zombie), numeric user ID, PID, parent PID, process group,
+              session, the scheduling priority as the current policy
+              defines it, virtual memory size and resident memory in KiB,
+              terminal, CPU time, command.
+       -u     The default columns with the user name first.
+
+       The user is the real user ID of the process.
+
+EXAMPLES
+           $ ps
+             PID TTY          TIME CMD
+               1 tty1     00:00:00 init
+              15 tty1     00:00:00 sh
+              16 tty2     00:00:00 sh
+               9 ?        00:00:00 netd
+              17 tty3     00:00:00 login
+              18 tty4     00:00:00 login
+              19 ?        00:00:00 acpid
+              31 tty1     00:00:00 ps
+           $ ps -l | cut -c1-66
+           S   UID   PID  PPID  PGID   SID PRI    VSZ    RSS TTY          TIM
+           S     0     1     0     1     1   0    244     64 tty1     00:00:0
+           S     0    19     1    19    19   0    376    212 tty1     00:00:0
+           R     0    40    19    40    19   0    168     40 tty1     00:00:0
+           R     0     9     0     0     0   0      0      0 ?        00:00:0
+           S     0    11     0     0     0   0      0      0 ?        00:00:0
+           S     0    12     0     0     0   0      0      0 ?        00:00:0
+           S     0    13     1    13    13   0    252     80 tty1     00:00:0
+           R     0    41    19    40    19   0    376    212 tty1     00:00:0
+           $ ps -f
+           UID        PID  PPID  PGID   SID C STIME TTY          TIME CMD
+           root         1     0     1     1 0 00:00 tty1     00:00:00 init
+           root        15     1    15    15 0 00:00 tty1     00:00:00 sh
+           root        16     0     0     0 0 00:00 ?        00:00:00 acpid
+           root         9     0     0     0 0 00:00 ?        00:00:00 netd
+           root        40    15    40    15 0 00:00 tty1     00:00:00 ps
+
+EXIT STATUS
+       0; 1 for a bad option or on a kernel without k36_procinfo (Linux).
+
+DIFFERENCES FROM LINUX
+       There is no /proc. ps cannot select processes (no -p, -t, -U, -o
+       or BSD-style options). The terminal column says tty1 also for init
+       and the daemons it starts (Linux: "?", they have none).
+
+SEE ALSO
+       kill(1), top(1), k36_procinfo(2), scheduling(7)

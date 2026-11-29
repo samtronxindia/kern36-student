@@ -1,0 +1,46 @@
+LSACPI(1)                       kern36 manual                        LSACPI(1)
+
+NAME
+       lsacpi - list the devices described by the ACPI firmware tables
+
+SYNOPSIS
+       lsacpi [-a] [-r] [-i]
+
+DESCRIPTION
+       The firmware describes the machine's devices in its ACPI namespace,
+       a tree of names such as \_SB_.PCI0 (the PCI root bridge below the
+       system bus). kern36 loads it with the ACPICA interpreter at boot.
+       lsacpi prints, from k36_kinfo(2), one line per device that has a
+       hardware ID (_HID): its path, kind, hardware ID, its status from
+       _STA (present, enabled, ...), a short description of well-known IDs
+       and its unique ID (_UID).
+
+OPTIONS
+       -a     Every device, processor, thermal zone and power resource,
+              also those without a hardware ID, with their compatible IDs.
+       -r     PCI interrupt routing: for each PCI function, the interrupt
+              pin, the global system interrupt (GSI) it is wired to, its
+              trigger mode and polarity, whether a driver registered it,
+              and the ACPI object that says so.
+       -i     The interrupt lines the ACPI code programmed, with their
+              vectors and how many interrupts arrived.
+       -h     Print the usage text.
+
+EXAMPLES
+       Under QEMU (the first lines; long lines are split here):
+
+           $ lsacpi | head -n 2
+           \_SB_.PCI0                   device    PNP0A08   present,enabled
+                        PCI Express root bridge [uid 0]
+           \_SB_.PCI0.PRES              device    PNP0A06   present,enabled
+                        generic container [uid CPU_Hotplug_resources]
+           $ lsacpi -i
+           # GSI VECTOR TRIGGER POLARITY STATE COUNT DEVICES
+           9 0x40 level high on 0 acpi-sci
+           22 0x42 level high on 3 00:02.0
+
+EXIT STATUS
+       0; 1 if ACPI is not available or on Linux; 2 for a usage error.
+
+SEE ALSO
+       acpi(1), lspci(1), cmdline(7)

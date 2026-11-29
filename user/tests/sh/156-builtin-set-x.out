@@ -1,0 +1,3 @@
++ echo traced
+traced
+[exit 0]

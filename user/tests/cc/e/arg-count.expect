@@ -1,0 +1,3 @@
+rc=1
+error: too few arguments to function 'f'
+error: too many arguments to function 'f'

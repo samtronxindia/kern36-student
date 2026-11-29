@@ -1,0 +1,4 @@
+pre a b post
+[pre a]
+[b post]
+[exit 0]

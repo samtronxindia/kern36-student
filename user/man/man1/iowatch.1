@@ -1,0 +1,126 @@
+IOWATCH(1)                      kern36 manual                       IOWATCH(1)
+
+NAME
+       iowatch - watch disk requests and the filesystem journal
+
+SYNOPSIS
+       iowatch [-v] [-j] [-q] [-s MS | -S] [-o FILE] [-d SECONDS] [-K]
+               COMMAND [ARG...]
+       iowatch [options] -p PID
+       iowatch [options] -a [COMMAND [ARG...]]
+
+DESCRIPTION
+       iowatch shows every request the kernel sends to a disk, as it
+       happens. It runs COMMAND and watches it and its children, or (-p) a
+       running process of yours, or (-a, root only) the whole system; with
+       -a and a COMMAND the whole system is watched until COMMAND ends.
+
+       One line per request, printed when the disk has answered:
+
+       [  6.671] cat(25)  read  4 KiB at sector 33992 of ahci1: 147 us
+                 (jump of +32232 sectors)
+       [  6.672] cat(25)  read  4 KiB at sector 34000 of ahci1: 48 us
+                 (sequential)
+       [  6.664] cat(25)  flush the write cache of ahci1: 846 us
+
+       (each request is one line on the screen). The process is the one the
+       kernel was running for when it sent the request. The sector number
+       counts from the start of the device named (a partition counts from its
+       own start); a sector is 512 bytes. "sequential" means the request
+       starts where the previous one on that device ended; otherwise the
+       distance of the jump is shown: on a spinning disk every jump costs a
+       seek and half a rotation. A flush asks the disk to put everything
+       written so far on stable storage; the journal relies on it.
+
+       File data is not cached by K36FS, so every read of a file is a disk
+       request; metadata (directories, inodes) is cached, so repeated reads
+       of it may produce no request at all. Loading a program from disk
+       also shows up under the program's name.
+
+       At the end a summary lists the reads, writes and flushes with their
+       sectors and times, and how many requests were sequential.
+
+       With -j iowatch also shows the journal of K36FS (write-ahead
+       logging): each transaction from its first changed block to the
+       checkpoint, and every disk write tagged [journal] (into the journal
+       area) or [home] (to the block's own place). A change is written to
+       the journal first, then the commit record, and only then to its home
+       location:
+
+       journal: transaction 41 begins: filesystem changes are collected in
+                memory first
+       journal: block 1234 was changed and joins transaction 41
+       journal: committing transaction 41: step 1, its 3 blocks are written
+                to the JOURNAL first
+       journal: step 2: the copies in the journal are on the disk
+                (flushed); transaction 41 still has NO commit record
+       journal: step 3: the commit record of transaction 41 is written
+       journal: transaction 41 is COMMITTED and flushed
+       journal: checkpoint: 3 committed blocks are copied from memory to
+                their HOME locations
+
+       At mount time, recovery after a crash is shown: how many journal
+       transactions were replayed, and with -v each block restored or
+       skipped.
+
+       Pacing. With -s MS the kernel holds the whole system for MS
+       milliseconds after every event iowatch shows (slow motion); with -S it
+       holds the system after every event until a key is pressed (step mode).
+       While the system is held the watched program does not run; iowatch, the
+       keyboard and the screen keep working. When standard input is a terminal
+       these keys work while iowatch runs:
+
+       SPACE  pause at once (step mode), or run again
+       s, ENTER
+              show the next event (in step mode)
+       +, -   faster or slower slow motion (the delay halves or doubles)
+       q      quit; COMMAND is ended with SIGTERM
+
+       Ctrl+C ends the pacing at once and ends iowatch (COMMAND gets the
+       Ctrl+C too). If iowatch stops answering, the kernel releases the system
+       by itself after 10 seconds. The times shown leave out the time the
+       system was held.
+
+OPTIONS
+       -j     Show the journal and tag writes [journal] or [home].
+       -v     Add device and request details to the journal lines.
+       -q     Print only the summary.
+       -s MS  Slow motion: hold the whole system MS milliseconds (1 to
+              10000) after each event iowatch paces, so the traced program
+              really waits.
+       -S     Start in step mode: the system is held after each event until
+              a key is pressed (see the keys above).
+       -o FILE
+              Also write every line to FILE.
+       -d SECONDS
+              Stop after SECONDS seconds.
+       -K     Ignore the keyboard (for use in scripts and the background).
+       -p PID Watch process PID until it exits.
+       -a     Watch the whole system (root). With COMMAND, until it ends.
+
+EXAMPLES
+       iowatch cat /etc/motd
+              The disk requests of one command.
+       iowatch -j io-fsync
+              One file written and fsynced: the journal commit.
+       sudo iowatch -a -d 10
+              Every disk request of the system for ten seconds.
+
+EXIT STATUS
+       With COMMAND: the exit status of COMMAND, or 128 plus the signal
+       number that killed it. Otherwise 0. 1 if tracing could not start
+       (another program is tracing, not root), 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has no such program; blktrace and iostat report block requests
+       and device statistics, and the filesystem journal can only be seen
+       with debugfs or ftrace events. iowatch shows requests at the block
+       layer of one CPU's kernel and the K36FS journal only; it knows
+       nothing about disk scheduling policies, RAID or request merging,
+       because kern36 has none: requests are sent one at a time and wait
+       for the device.
+
+SEE ALSO
+       lockwatch(1), strace(1), ktrace(1), sync(1),
+       k36_trace_ctl(2), k36_trace_read(2); docs/k36fs.md and
+       docs/observe-iosync.md in the kern36 source tree.

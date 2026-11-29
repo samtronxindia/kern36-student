@@ -1,0 +1,69 @@
+The kern36 shell (/bin/sh)
+==========================
+
+A POSIX-style shell: commands, pipelines, redirections, variables, control flow and
+functions. Scripts run with 'sh FILE', 'sh -c "COMMANDS"' or directly when they start
+with "#!/bin/sh" and are executable (chmod +x FILE).
+
+Commands and lists
+  cmd arg...           run a program (found through $PATH) or a builtin
+  a ; b                a, then b              a & b      a in the background, then b
+  a && b               b only if a succeeded  a || b     b only if a failed
+  ! a                  invert a's exit status
+  a | b | c            pipeline: a's output is b's input ...
+  ( list )             run list in a subshell (a separate process)
+  { list; }            group commands in this shell
+  # comment            to the end of the line
+
+Quoting
+  'single'             everything literal
+  "double"             $variables, $(commands) and `commands` are expanded; \" \\ \$ \`
+  \c                   the character c literally
+
+Expansions (in this order)
+  ~  ~/dir  ~user      home directories
+  $NAME ${NAME}        variables;  $1..$9 ${10}  arguments;  $# count;  "$@" all
+                       arguments as separate words;  "$*" joined;  $? last status;
+                       $$ shell pid;  $! last background pid;  $0 script name
+  ${N:-word}           word if N is unset or empty   ${N-word}  only if unset
+  ${N:=word}           also assign it                ${N:+word} word if N is set
+  ${N:?msg}            error if unset                ${#N}      length
+  ${N#pat} ${N##pat}   remove the shortest/longest matching prefix
+  ${N%pat} ${N%%pat}   remove the shortest/longest matching suffix  (${f%.c}.o)
+  $(cmd) `cmd`         the output of cmd
+  $((expr))            integer arithmetic: + - * / % << >> < <= == != & | ^ && || ?:
+                       = += -= ... ++ -- ( ); variables without $ (i=$((i+1)))
+  word splitting       unquoted expansion results are split at $IFS characters
+  * ? [abc] [a-z] [!x] file name patterns, sorted; left as typed if nothing matches
+
+Redirections ([n] is an optional descriptor number)
+  <file  >file  >>file  [n]>file  2>&1  >&2  <&-  &>file (stdout and stderr)
+  <<EOF ... EOF        here-document ($ expanded unless the word is quoted: <<'EOF')
+  <<-EOF               the same, leading tabs removed
+
+Control flow
+  if LIST; then LIST; elif LIST; then LIST; else LIST; fi
+  while LIST; do LIST; done        until LIST; do LIST; done
+  for NAME in WORDS; do LIST; done (without "in WORDS": the arguments)
+  case WORD in PATTERN|PATTERN) LIST;; *) LIST;; esac
+  break [N]  continue [N]
+  NAME() { LIST; }     define a function; $1... are its arguments; return [N]
+
+Builtins: . : [ alias bg break cd command continue echo eval exec exit export false fg
+  getopts help history jobs kill local printf pwd read readonly return set shift source
+  test trap true type umask unalias unset wait which.   'help NAME' explains one.
+  set -e (exit on error)  -x (trace)  -u (unset variables are errors)  -f (no globbing)
+
+Interactive use
+  The prompt is $PS1 (\u user, \h host, \w directory, \$ '#' for root, \e escape).
+  Keys: Left/Right, Home/End or Ctrl+A/Ctrl+E, Backspace, Delete, Ctrl+U (erase to the
+  start), Ctrl+K (erase to the end), Ctrl+W (erase a word), Alt+B/Alt+F (word left/right),
+  Ctrl+L (clear the screen), Up/Down (history, kept in ~/.sh_history), Tab (complete a
+  command or a file name; twice-ambiguous completions are listed), Ctrl+C (cancel the
+  line, or stop the running command), Ctrl+D (end the shell on an empty line).
+  Every command line runs as a job in its own process group that owns the terminal while
+  it runs, so Ctrl+C reaches the job and not the shell. 'cmd &' runs it in the
+  background; 'jobs' lists jobs, 'wait' waits for them, 'kill %1' signals one.
+
+Start-up files: a login shell (the console shell started by init) reads /etc/profile,
+then ~/.profile; an interactive shell then reads the file named by $ENV.

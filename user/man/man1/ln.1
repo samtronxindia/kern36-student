@@ -1,0 +1,49 @@
+LN(1)                           kern36 manual                            LN(1)
+
+NAME
+       ln - make hard or symbolic links
+
+SYNOPSIS
+       ln [-sfvn] TARGET [LINK_NAME]
+       ln [-sfvn] TARGET... DIRECTORY
+
+DESCRIPTION
+       Without -s, ln makes a hard link: a second directory entry for the
+       inode of TARGET, which must exist; both names are equal and the file
+       goes away only when the last name is removed (see stat(1) for the
+       link count). With -s it makes a symbolic link: a small file holding
+       the text TARGET, which the kernel follows when the link is used;
+       TARGET need not exist, and a relative TARGET is interpreted from the
+       directory that holds the link.
+
+       With one argument, the link is made in the current directory under
+       TARGET's last component. If the last argument is a directory, a link
+       for each TARGET is made inside it under the TARGET's last component.
+       Otherwise the last argument is the new link's name.
+
+       Hard links to directories are not allowed. A user may make a hard
+       link to another user's file only if it is a regular file that the
+       user can read and write and that is not set-user-ID or
+       group-executable set-group-ID.
+
+OPTIONS
+       -s     Make symbolic links.
+       -f     Remove an existing LINK_NAME first (unless it is a
+              directory).
+       -v     Print "'LINK' -> 'TARGET'" for each link made.
+       -n, -T Do not follow a symbolic link given as the last argument when
+              deciding whether it is a directory.
+
+EXAMPLES
+           $ ln -sv f s
+           's' -> 'f'
+           $ ln f h
+           ln: failed to create hard link 'h' => 'f': File exists
+           $ ln -sf g s; ls -l s
+           lrwxrwxrwx 1 root root 1 Nov 23 04:27 s -> g
+
+EXIT STATUS
+       0 if every link was made; 1 otherwise.
+
+SEE ALSO
+       ls(1), stat(1), rm(1), k36fs(7)

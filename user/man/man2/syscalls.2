@@ -1,0 +1,142 @@
+SYSCALLS(2)                     kern36 manual                      SYSCALLS(2)
+
+NAME
+       syscalls - the kern36 system call interface
+
+SYNOPSIS
+       #include <unistd.h>
+       long syscall(long number, ...);
+
+DESCRIPTION
+       A system call is how a user program asks the kernel to do something
+       it may not do itself: open a file, create a process, send a packet.
+       The program executes the x86-64 instruction syscall, which switches
+       the CPU to kernel mode and jumps to the kernel's entry point; the
+       kernel finds the handler for the number in register RAX, runs it,
+       and returns to the instruction after syscall (OSTEP chapter 6,
+       "limited direct execution").
+
+       kern36 uses the system call interface of Linux on x86-64 for the
+       calls it implements: the same numbers, the same arguments, the same
+       structure layouts (struct stat, struct termios, struct sigaction,
+       struct sockaddr_in, ...) and the same error numbers. That is why a
+       static kern36 program also runs on a Linux PC, and why the
+       programs in /bin can be tested on Linux first. The convention is:
+
+       number            in RAX
+       arguments 1 to 6  in RDI, RSI, RDX, R10, R8, R9
+       result            in RAX; RCX and R11 are overwritten
+
+       A result from -4095 to -1 is an error: the negated errno value (for
+       example -2, ENOENT). The C library's wrapper functions (open(2),
+       read(2), ...) turn it into the return value -1 and store the
+       positive number in errno, which perror(3) and strerror(3) describe.
+       A number the kernel does not implement returns -ENOSYS ("Function
+       not implemented").
+
+       The table of system calls is one file,
+       kernel/include/kernel/syscall_list.h, from which the kernel builds
+       its dispatch table. These Linux calls are implemented:
+
+         0 read                 1 write                2 open
+         3 close                4 stat                 5 fstat
+         6 lstat                7 poll                 8 lseek
+         9 mmap                10 mprotect            11 munmap
+        12 brk                 13 rt_sigaction        14 rt_sigprocmask
+        15 rt_sigreturn        16 ioctl               17 pread64
+        18 pwrite64            19 readv               20 writev
+        21 access              22 pipe                24 sched_yield
+        28 madvise             32 dup                 33 dup2
+        34 pause               35 nanosleep           39 getpid
+        41 socket              42 connect             43 accept
+        44 sendto              45 recvfrom            46 sendmsg
+        47 recvmsg             48 shutdown            49 bind
+        50 listen              51 getsockname         52 getpeername
+        53 socketpair          54 setsockopt          55 getsockopt
+        57 fork                58 vfork               59 execve
+        60 exit                61 wait4               62 kill
+        63 uname               72 fcntl               74 fsync
+        75 fdatasync           76 truncate            77 ftruncate
+        79 getcwd              80 chdir               81 fchdir
+        82 rename              83 mkdir               84 rmdir
+        85 creat               86 link                87 unlink
+        88 symlink             89 readlink            90 chmod
+        91 fchmod              92 chown               93 fchown
+        94 lchown              95 umask               96 gettimeofday
+        97 getrlimit           99 sysinfo            102 getuid
+       104 getgid             105 setuid             106 setgid
+       107 geteuid            108 getegid            109 setpgid
+       110 getppid            111 getpgrp            112 setsid
+       113 setreuid           114 setregid           115 getgroups
+       116 setgroups          117 setresuid          118 getresuid
+       119 setresgid          120 getresgid          121 getpgid
+       124 getsid             137 statfs             138 fstatfs
+       158 arch_prctl         162 sync               164 settimeofday
+       165 mount              166 umount2            169 reboot
+       170 sethostname        186 gettid             200 tkill
+       201 time               217 getdents64         218 set_tid_address
+       227 clock_settime      228 clock_gettime      230 clock_nanosleep
+       231 exit_group         234 tgkill             257 openat
+       258 mkdirat            260 fchownat           262 newfstatat
+       263 unlinkat           264 renameat           265 linkat
+       266 symlinkat          267 readlinkat         268 fchmodat
+       269 faccessat          280 utimensat          288 accept4
+       292 dup3               293 pipe2              302 prlimit64
+       318 getrandom
+
+       The kern36 extensions have numbers from 1000 up:
+
+       1000 k36_procinfo   the process list (ps); see k36_procinfo(2)
+       1001 k36_kinfo      kernel information as text: block devices,
+                           mounts, PCI, memory, ACPI, USB; see k36_kinfo(2)
+       1010 k36_netinfo    network state as text; see k36_netinfo(2)
+       1200 k36_uptime_ms  milliseconds since boot (lab 3 example); see
+                           k36_uptime_ms(2)
+       1201 k36_getprocname
+                           a process's name; written in lab 3, see
+                           k36_getprocname(2)
+       1202 k36_syscount   the caller's system call count; lab 3 stretch,
+                           see k36_syscount(2)
+       1220 k36_watch      the lab grader's process watch; see
+                           k36_watch(2)
+
+       Other numbers from 1100 to 1249 belong to the tools of the labs
+       (vtop, ptdump, lab5test, lab6test, workload) and are described in
+       the lab handouts. In a student tree the lab 3 calls exist only once
+       the lab is done; before that they return ENOSYS.
+
+       Several implemented calls are partial. Among the differences a
+       program may notice: signals that stop a process (SIGSTOP, SIGTSTP,
+       SIGTTIN, SIGTTOU) are ignored and SIGCONT does nothing; there is no
+       SA_RESTART, so an interrupted call fails with EINTR; there are no
+       threads (fork and vfork both make a new process); socketpair and
+       AF_UNIX sockets are not supported; there is no /proc.
+
+EXAMPLES
+       A system call without the C library's wrapper:
+
+           #include <stdio.h>
+           #include <unistd.h>
+           #include <sys/syscall.h>
+           int main(void) {
+               long pid = syscall(SYS_getpid);
+               printf("I am process %ld\n", pid);
+               return 0;
+           }
+
+       Watching errno:
+
+           if (open("/nonexistent", O_RDONLY) < 0)
+               perror("open");          /* open: No such file or directory */
+
+FILES
+       kernel/include/kernel/syscall_list.h (the table, in the source
+       tree), /usr/include/sys/syscall.h (the numbers for programs)
+
+DIFFERENCES FROM LINUX
+       Only the calls listed above exist; Linux has more than 350. The
+       numbers of the kern36 extensions are free on Linux, where they fail
+       with ENOSYS.
+
+SEE ALSO
+       k36_procinfo(2), k36_kinfo(2), k36_netinfo(2), signals(7), intro(7)

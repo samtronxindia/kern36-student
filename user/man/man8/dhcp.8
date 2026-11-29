@@ -1,0 +1,73 @@
+DHCP(8)                         kern36 manual                          DHCP(8)
+
+NAME
+       dhcp - configure a network interface by DHCP
+
+SYNOPSIS
+       dhcp [-n] [-q] [-t SECONDS] [IFACE]
+       dhcp -r [IFACE]
+
+DESCRIPTION
+       dhcp asks a DHCP server for an address for IFACE (default eth0) and
+       configures the interface with the address and netmask it gets, adds
+       the default route through the router the server names, and writes
+       /etc/resolv.conf with the name servers and the domain. Only root can
+       run it (it uses UDP port 68 and changes interfaces). /etc/rc runs
+       "dhcp -t 10 eth0" at boot when there is an eth0.
+
+       The exchange is DISCOVER (broadcast), OFFER, REQUEST (broadcast,
+       naming the chosen server), ACK; requests are repeated after 1, 2, 4
+       and 8 seconds. After the first lease dhcp prints what it got and
+       leaves a background process that renews the lease at half its time
+       by asking the server directly, asks any server at seven eighths,
+       and starts over when the lease runs out. Its process ID is in
+       /var/run/dhcp.IFACE.pid.
+
+       The background process cannot print (its output goes nowhere), so
+       it appends what it does to /var/log/dhcp.log, creating /var/log if
+       needed: a line when it starts, one at each renewal, and one when the
+       lease is lost or it stops. Each line begins "dhcp[PID]:".
+
+OPTIONS
+       -n     Do not stay in the background: exit after the first lease
+              (the lease is not renewed).
+       -q     Print only errors.
+       -t SECONDS
+              Give up after SECONDS (default 10) without a lease, with exit
+              status 1, so that a boot without a network does not hang.
+       -r     Release: tell the server the address is no longer used,
+              remove it from the interface and stop the background
+              process.
+
+EXAMPLES
+       Under QEMU's user network the server offers 10.0.2.15, with the
+       router 10.0.2.2 and the name server 10.0.2.3 (the "net:" lines are
+       kernel messages):
+
+           # dhcp -r
+           dhcp: stopped the daemon (pid 12) for eth0
+           net: eth0: address 0.0.0.0
+           # dhcp -n eth0
+           net: eth0: address 10.0.2.15
+           dhcp: eth0: 10.0.2.15 netmask 255.255.255.0 gateway 10.0.2.2,
+           lease 86400 s, dns 10.0.2.3
+           $ cat /etc/resolv.conf
+           # written by dhcp for eth0
+           nameserver 10.0.2.3
+
+       (The long line is split here.)
+
+EXIT STATUS
+       0 after a lease (or a release); 1 if no lease arrived in time or on
+       errors; 2 for a usage error.
+
+FILES
+       /etc/resolv.conf, /var/run/dhcp.IFACE.pid, /var/log/dhcp.log
+
+DIFFERENCES FROM LINUX
+       One interface per process; no ARP check of the offered address and
+       no options beyond address, netmask, router, name servers, domain and
+       lease times; no hooks or configuration file.
+
+SEE ALSO
+       ifconfig(8), route(8), resolv.conf(5)

@@ -1,0 +1,13 @@
+# ECE 3600 lab 1: observation questions (see labs/lab1/handout.md, part 2).
+# Write each answer after the colon, on the same line. Keep the "Qn:" at the start.
+# Lines starting with # are ignored. The grader reads this file.
+#
+# Q1. In `ps`, what is the PID of init, the first user process?
+# Q2. Run `crash null`, then `echo $?`. What number does `echo $?` print?
+# Q3. After `crash null` the kernel prints a line starting with "proc: pid ...". Which
+#     signal does that line say killed the process (e.g. SIGxxxx)?
+# Q4. Which scheduling policy does the boot log say the kernel uses ("sched: policy ...")?
+Q1:
+Q2:
+Q3:
+Q4:

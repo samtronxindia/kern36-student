@@ -1,0 +1,30 @@
+WHOAMI(1)                       kern36 manual                        WHOAMI(1)
+
+NAME
+       whoami - print the effective user name
+
+SYNOPSIS
+       whoami
+
+DESCRIPTION
+       whoami prints the name of the process's effective user ID, taken from
+       /etc/passwd. If the ID has no entry, the number is printed.
+       Arguments are ignored.
+
+EXAMPLES
+           $ whoami
+           student
+           $ sudo whoami
+           sudo: student : PWD=/home/student ; USER=root ; COMMAND=/bin/whoami
+           root
+
+       (The "sudo:" line is sudo's log message, printed by the kernel.)
+
+EXIT STATUS
+       0.
+
+FILES
+       /etc/passwd
+
+SEE ALSO
+       id(1), groups(1), su(1), sudo(1)

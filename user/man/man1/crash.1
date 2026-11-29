@@ -1,0 +1,43 @@
+CRASH(1)                        kern36 manual                         CRASH(1)
+
+NAME
+       crash - make a process fail on purpose
+
+SYNOPSIS
+       crash [segv | null | divide | illegal | abort | stack]
+
+DESCRIPTION
+       crash prints "crash: about to HOW" and then does something that makes
+       the CPU or the C library stop the process, so you can see how the
+       kernel turns a fault in user mode into a signal for that one process
+       while everything else keeps running. The default is segv.
+
+       segv     write to the unmapped address 0xdead0000 (SIGSEGV)
+       null     read through a NULL pointer (SIGSEGV)
+       divide   divide by zero (meant to raise SIGFPE; see below)
+       illegal  execute the ud2 instruction (SIGILL)
+       abort    call abort(3) (SIGABRT)
+       stack    recurse until the stack can grow no more (SIGSEGV)
+
+       For faults the kernel prints a line on the console such as
+       "proc: pid 31 (crash) killed by SIGSEGV at rip 4010d8, addr 0", and
+       the shell prints the signal's name.
+
+EXAMPLES
+           $ crash null
+           crash: about to null
+           proc: pid 31 (crash) killed by SIGSEGV at rip 4010d8, addr 0
+           Segmentation fault
+           $ echo $?
+           139
+
+EXIT STATUS
+       128 plus the signal number, as reported by the shell: 139 (SIGSEGV),
+       132 (SIGILL), 134 (SIGABRT). 1 for an unknown argument.
+
+       crash divide currently prints "crash: about to divide" and exits
+       with status 0: the compiler replaces the division 1/z by a
+       comparison, so no divide instruction is executed.
+
+SEE ALSO
+       signals(7), sh(1), memhog(1)

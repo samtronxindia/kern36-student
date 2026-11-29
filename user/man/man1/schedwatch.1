@@ -1,0 +1,78 @@
+SCHEDWATCH(1)                   kern36 manual                    SCHEDWATCH(1)
+
+NAME
+       schedwatch - watch the scheduler's decisions and measure them
+
+SYNOPSIS
+       schedwatch [-b] [-w COLS] [-s MS | -S] [-o FILE] [-d SECONDS] [-K]
+                  [-v] COMMAND [ARG...]
+       schedwatch -P POLICIES [options] COMMAND [ARG...]
+       schedwatch [options] -p PID | -a
+
+DESCRIPTION
+       schedwatch runs COMMAND (or watches PID and its new children, or
+       with -a the whole system, root only) and prints one line every time
+       the scheduler picks a process to run: a column per process ("######"
+       on the CPU, "......" ready, waiting in the ready queue, blank
+       blocked or not there yet), what happened (who runs, and why the
+       previous one stopped: its time slice was over, it waits for a
+       child, a timer, a pipe ..., it exited), and the ready queue after
+       the decision. Processes are named by their name when it is short
+       and unique, else by their pid; a legend under each heading says
+       which is which. Under the mlfq policy level changes and priority
+       boosts get lines of their own.
+
+       At the end it draws a Gantt chart, one row per process and one
+       column per few milliseconds ("#": ran most of that time, "+": ran
+       part of it; the cpu row says who used each column, "." idle, "-"
+       other processes), and a table per process: arrival, first run and
+       completion times, CPU time, time spent waiting in the ready queue,
+       how many times it was scheduled, response time (first run -
+       arrival) and turnaround time (completion - arrival), as OSTEP
+       chapter 7 defines them, and their averages. A process that started
+       the others (a demo's launcher) is marked with "*" and left out of
+       the averages. All times are milliseconds since schedwatch started,
+       on the scheduler's clock: the time the system was held by slow
+       motion or steps is not counted.
+
+       With -P (root only) schedwatch runs COMMAND once under each of the
+       listed policies, switching the kernel's scheduling policy at run
+       time, prints the chart and table of each run, and switches back to
+       the policy that was in use before.
+
+       Pacing works as in narrate(1): -s MS holds the system MS
+       milliseconds after each scheduling decision, -S holds it after
+       each decision until a key is pressed, and SPACE, s, ENTER, +, - and
+       q work while it runs.
+
+OPTIONS
+       -b     Batch: no lines while it runs, only the chart and the table
+              at the end (for tests and handouts).
+       -P POLICIES
+              Comma-separated policies: default, rr, fifo, mlfq.
+       -w COLS
+              Width of the Gantt chart, 10 to 200 columns (default 64).
+       -s MS, -S, -o FILE, -d SECONDS, -K, -v, -p PID, -a
+              As in narrate(1).
+
+EXAMPLES
+       sudo schedwatch -P fifo,rr /usr/demo/sched-convoy
+              The convoy effect: under fifo the two short jobs wait for
+              the long one.
+       schedwatch -S /usr/demo/sched-cpu-io
+              One scheduling decision per key press.
+       schedwatch -b workload A:100 B:10 C:10
+              The lab 4 workload, as a chart and a table.
+
+EXIT STATUS
+       The exit status of COMMAND; 0 with -p or -a; 1 if tracing could not
+       start or a policy could not be selected; 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has no such program; perf sched timehist and perf sched map
+       show similar information. Linux cannot switch its scheduling
+       policy for the whole system at run time; kern36 can, for teaching.
+
+SEE ALSO
+       narrate(1), procwatch(1), schedviz(1), workload(1), demo(1),
+       k36_trace_ctl(2)

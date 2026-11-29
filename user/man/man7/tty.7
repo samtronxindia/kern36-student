@@ -1,0 +1,117 @@
+TTY(7)                          kern36 manual                           TTY(7)
+
+NAME
+       tty - the kern36 terminals: virtual consoles, keyboard, serial line
+
+DESCRIPTION
+       kern36 has four terminals, the virtual consoles tty1, tty2, tty3 and
+       tty4. They share one screen (a text console drawn on the UEFI
+       framebuffer) and the keyboard (PS/2 or USB), but only one of them is
+       shown at a time: the active console. Keys go to the active console;
+       each console keeps its own screen contents, cursor and colours,
+       and output to a console that is not shown only changes its contents,
+       which appear when you switch to it. Switching redraws the whole
+       screen from the new console's contents.
+
+       Switch consoles with these keys (both keyboard drivers, PS/2 and
+       USB, understand them):
+
+              Alt+F1 ... Alt+F4            show console 1 ... 4
+              Ctrl+Alt+F1 ... Ctrl+Alt+F4  the same
+              Alt+Left, Alt+Right          previous, next console (after
+                                           tty4 comes tty1 again)
+
+       or with the command chvt(1) ("chvt 2"; "chvt -q" prints the number
+       of the console on the screen), which any user may run. Either Alt
+       key works (Option on a Mac keyboard); with the Command or Windows
+       key held the keys do nothing special. On a Mac the F-keys need fn,
+       and some virtual machines keep Ctrl+Alt+Fn for themselves: Alt+Left
+       and Alt+Right work everywhere. Plain F-keys produce nothing.
+
+       Every console is a complete terminal of its own: its own line
+       discipline and termios settings, typed-ahead input, session,
+       foreground process group and window size. Ctrl+C, Ctrl+\ and
+       Ctrl+D act on the active console only. init(8) starts a login(1) on
+       each console (see inittab(5)); the login prompt and the shell prompt
+       name the console ("kern36 (tty2) login:", "tty2 root@kern36:~#"),
+       tty(1) prints its device name, and ps(1) shows each process's
+       terminal in its TTY column.
+
+       tty1 is also the console: kernel messages are printed on its
+       screen, init's own messages go there, and the serial port COM1 is
+       connected to it. Input from the serial line goes to tty1 (whichever
+       console is shown), and everything written to tty1 is also sent to
+       the serial line. Under QEMU with "make run-term" the serial port is
+       your own terminal window, so that window is tty1.
+
+       Between the keyboard and the program that reads, the line
+       discipline (kernel/tty/ldisc.c) does what POSIX calls the "general
+       terminal interface", configured with the termios structure
+       (tcgetattr(3), tcsetattr(3)) as on Linux. In the default canonical
+       mode it collects a whole line before a read returns, and handles
+       these keys:
+
+              Backspace    erase the last character
+              Ctrl+U       erase the whole line
+              Ctrl+W       erase the last word
+              Ctrl+V       take the next key literally
+              Ctrl+R       reprint the line
+              Ctrl+D       end of file (on an empty line); else send the
+                           line without a newline
+              Enter        end the line
+
+       and sends signals to the console's foreground process group:
+
+              Ctrl+C       SIGINT
+              Ctrl+\       SIGQUIT
+
+       Typed characters are echoed, control characters as ^X. In
+       non-canonical (raw) mode, which full-screen programs such as vi,
+       kilo, less, top and the shell's line editor use, each key is passed
+       on at once and the program draws everything itself with ANSI escape
+       sequences. A full-screen program keeps its screen when you switch
+       away and back.
+
+       Each terminal belongs to a session and has a foreground process
+       group: the shell gives the terminal to each job it runs, so Ctrl+C
+       reaches the job and not the shell. The window size (TIOCGWINSZ) is
+       the size of the text console in characters. When the last program
+       that has a console open closes it (its user logged out), the
+       console forgets its session and typed-ahead input and returns to
+       the default settings, so the next login there starts clean.
+
+       Kernel messages can appear in the middle of a line you are typing
+       on tty1 (Ctrl+R reprints the line). A kernel panic switches to tty1
+       so that its message is seen.
+
+EXAMPLES
+       Run a program on one console and watch it from another: log in on
+       tty1 and tty2, start the program on tty1, press Alt+F2 and run a
+       viewer there (narrate -p PID, top, pagewatch ...), and switch back
+       and forth with Alt+Left and Alt+Right. See observing(7).
+
+       The console of QEMU's default 1280x800 screen with an 8x16 font has
+       160 columns and 50 rows ("console: 1280x800 ... -> 160x50 cells" in
+       the boot log); every console has that size.
+
+FILES
+       /dev/tty1 ... /dev/tty4   the virtual consoles (4,1 ... 4,4)
+       /dev/console              tty1 (5,1)
+       /dev/tty                  the process's own terminal, whichever it
+                                 is (5,0)
+
+DIFFERENCES FROM LINUX
+       Four virtual consoles only (Linux: up to 63, six with logins), and
+       their device files are owned by root, group tty, mode 0620, also
+       while somebody is logged in there (Linux gives the console to the
+       user who logs in). Any user may switch consoles. There is no
+       tty0, no unicode or keymap loading, no scroll-back (Shift+PgUp) and
+       no alternate screen: a full-screen program's last screen stays
+       when it exits. No pseudo-terminals (no ssh or script), no stty
+       program. Ctrl+Z is recognised but does nothing, because the kernel
+       cannot stop processes; flow control (Ctrl+S and Ctrl+Q) is not
+       implemented, those keys pass through as data.
+
+SEE ALSO
+       chvt(1), tty(1), login(1), inittab(5), signals(7), observing(7),
+       sh(1), vi(1), kilo(1), more(1), clear(1)

@@ -1,0 +1,28 @@
+SYSCOUNT(1)                     kern36 manual                      SYSCOUNT(1)
+
+NAME
+       syscount - count this program's own system calls (lab 3 stretch)
+
+SYNOPSIS
+       syscount
+
+DESCRIPTION
+       syscount calls k36_syscount(2), the system call of the lab 3 stretch
+       part, at the start of main, once more, and after 100 calls of
+       getppid(2), and prints the three counts. The first count shows how
+       many system calls the C library makes before main. Without the
+       stretch part the call fails and syscount says so.
+
+EXAMPLES
+           $ syscount
+           system calls so far: 12 at the start of main (made by the C
+           library start-up and this call), 13 one call later, 114 after
+           100 x getppid()
+
+       (The first line is split here.)
+
+EXIT STATUS
+       0; 1 if the system call fails.
+
+SEE ALSO
+       k36_syscount(2), getprocname(1)

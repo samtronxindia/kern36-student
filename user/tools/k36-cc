@@ -1,0 +1,46 @@
+#!/bin/sh
+# k36-cc - compile C programs for kern36: the host gcc with kern36's own headers, start-up
+# code and C library (libk36c), never the host's glibc. The result is a static ELF that
+# runs on kern36 (and, since the system call ABI is Linux's, on the Linux host too).
+#
+#   user/tools/k36-cc -o hello hello.c            compile and link
+#   user/tools/k36-cc -c part.c                   compile only
+#   user/tools/k36-cc -O0 -g -o prog a.c b.c      any other gcc options are passed on
+#
+# The library comes from $K36_BUILD/user (default: the repository's build/ directory) and
+# is built there first if it is missing. Copy the program onto the disk image with
+# ROOTFS_EXTRA (see docs/userland.md, "Adding a program").
+USER_DIR=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(dirname "$USER_DIR")
+B=${K36_BUILD:-$REPO/build}
+case $B in /*) ;; *) B=$PWD/$B ;; esac
+# Cross-compilation (see the top-level Makefile): CROSS is a target-triple prefix, empty on
+# an x86_64 host, autodetected as x86_64-linux-gnu- otherwise; inherited from the Makefiles'
+# environment (export CROSS) when they are what built libk36c.a, so the compiler used here
+# matches the one that built the library it links against.
+if [ -z "${CROSS+set}" ]; then
+    case $(uname -s)-$(uname -m) in
+        Darwin-*) CROSS="x86_64-elf-" ;;
+        *-x86_64) CROSS="" ;;
+        *) CROSS="x86_64-linux-gnu-" ;;
+    esac
+fi
+GCC="${CROSS}gcc"
+if [ ! -f "$B/user/libk36c.a" ] || [ ! -f "$B/user/crt/crt0.o" ]; then
+    echo "k36-cc: building libk36c in $B/user" >&2
+    make -s -C "$USER_DIR" O="$B" libc >&2 || exit 1
+fi
+FPU=""
+if grep -q -- '-D__K36_NO_FLOAT' "$B/user/.cflags" 2>/dev/null; then
+    FPU="-mgeneral-regs-only -D__K36_NO_FLOAT"
+fi
+link=1
+for a in "$@"; do
+    case $a in -c|-S|-E|-M|-MM) link=0 ;; esac
+done
+CFLAGS="-std=gnu11 -O2 -Wall -Wextra -ffreestanding -nostdinc -isystem $USER_DIR/include -fno-stack-protector -fno-pie -fno-pic -DK36_LIBC $FPU"
+if [ $link = 0 ]; then
+    exec $GCC $CFLAGS "$@"
+fi
+exec $GCC $CFLAGS -nostdlib -static -no-pie -Wl,-Ttext-segment=0x400000 -Wl,-z,noexecstack \
+    "$B/user/crt/crt0.o" "$@" "$B/user/libk36c.a"

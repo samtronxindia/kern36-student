@@ -1,0 +1,3 @@
+rc=0
+warning: initialization of 'int *' from 'int' makes pointer from integer without a cast
+warning: assignment to 'int' from 'int *' makes integer from pointer without a cast

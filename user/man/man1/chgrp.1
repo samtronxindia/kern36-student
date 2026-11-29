@@ -1,0 +1,33 @@
+CHGRP(1)                        kern36 manual                         CHGRP(1)
+
+NAME
+       chgrp - change the group of files
+
+SYNOPSIS
+       chgrp [-Rhv] GROUP FILE...
+
+DESCRIPTION
+       chgrp sets the group of each FILE to GROUP, a name or a number. The
+       owner of a file may give it to any group the owner belongs to; root
+       may give it to any group. Otherwise the change fails with "Operation
+       not permitted". When the group of a file that is not a directory
+       changes, the kernel clears its set-user-ID bit, and its
+       set-group-ID bit if it is group-executable.
+
+OPTIONS
+       -R     Change directories and everything below them, without
+              following symbolic links inside the tree.
+       -h     Change a symbolic link itself.
+       -v     Print a line for every file changed.
+
+EXAMPLES
+           $ chgrp -v wheel notes.txt
+           ownership of 'notes.txt' changed
+           $ chgrp root notes.txt
+           chgrp: changing ownership of 'notes.txt': Operation not permitted
+
+EXIT STATUS
+       0 if every file was changed; 1 otherwise.
+
+SEE ALSO
+       chown(1), groups(1), group(5)

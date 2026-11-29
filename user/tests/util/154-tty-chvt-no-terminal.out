@@ -1,0 +1,12 @@
+not a tty
+status 1
+status 1
+usage: tty [-s]
+status 2
+not a tty
+status 1
+usage: chvt N      switch to virtual console N
+       chvt -q     print the number of the active console
+status 1
+status 1
+[exit 0]

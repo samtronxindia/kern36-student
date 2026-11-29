@@ -1,0 +1,58 @@
+SOURCES.LIST(5)                 kern36 manual                  SOURCES.LIST(5)
+
+NAME
+       sources.list - where pkg finds packages
+
+SYNOPSIS
+       /etc/pkg/sources.list, /etc/pkg/sources.list.d/*.list
+
+DESCRIPTION
+       pkg(1) reads the repositories it uses from /etc/pkg/sources.list
+       and from every file ending in ".list" in /etc/pkg/sources.list.d
+       (pkg add-repo writes there). "#" starts a comment. Each source is
+       one line:
+
+           repo URL [trusted=yes] [key=NAME] [auth=NAME]
+
+       URL is http://HOST[:PORT]/PATH (a web server), file:///DIR or /DIR
+       (a directory, for example on a disk you mounted). The index of every
+       source must be signed by a key in /etc/pkg/keys; key=NAME accepts
+       only /etc/pkg/keys/NAME.pub for this source. trusted=yes turns the
+       signature check off: use it only for experiments, pkg warns about
+       it every time.
+
+       auth=NAME sends a user name and password to an http:// source
+       (HTTP Basic authentication). They come from /etc/pkg/auth/NAME, one
+       line "user:password". pkg refuses the file, before sending
+       anything, unless it is a regular file owned by root that only root
+       can read and write (mode 0600 or 0400) and /etc/pkg/auth is writable
+       only by root. The password goes only to the host and port of URL;
+       after a redirect to another host pkg asks without it. A user name
+       or password inside the URL (http://user:pass@host/) is refused.
+       Without TLS anyone who can watch the network can read the password
+       and the packages: it keeps casual visitors out, nothing more.
+
+EXAMPLES
+       A disk built from the course's student tree lists the student
+       repository and accepts only its key:
+
+           repo http://samirtalegaon.com/kern36/student [key=kern36-student]
+
+       A repository that needs a password (create the file once, as root):
+
+           # mkdir -p -m 700 /etc/pkg/auth
+           # echo 'teacher:PASSWORD' > /etc/pkg/auth/course.auth
+           # chmod 600 /etc/pkg/auth/course.auth
+           repo http://example.org/kern36/i-1234 [key=k auth=course.auth]
+
+       The build machine, as QEMU's user network shows it (commented out
+       in the installed file; serve build/repo there first):
+
+           repo http://10.0.2.2:8080
+
+FILES
+       /etc/pkg/sources.list, /etc/pkg/sources.list.d/, /etc/pkg/keys/,
+       /etc/pkg/auth/
+
+SEE ALSO
+       pkg(1), k36pkg(5)

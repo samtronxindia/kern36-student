@@ -1,0 +1,52 @@
+CP(1)                           kern36 manual                            CP(1)
+
+NAME
+       cp - copy files and directories
+
+SYNOPSIS
+       cp [-rRpafvn] SOURCE DEST
+       cp [-rRpafvn] SOURCE... DIRECTORY
+
+DESCRIPTION
+       cp copies SOURCE to DEST. If the last argument is an existing
+       directory, each SOURCE is copied into it under its own last name
+       component. An existing destination file is overwritten (emptied and
+       rewritten, so it keeps its inode and owner). A new file gets the
+       source's permission bits minus the umask.
+
+       Without -r, symbolic links are followed and the file they point to
+       is copied, and directories are skipped with a message. With -r a
+       directory is copied with everything below it, and symbolic links
+       inside are copied as links. Devices, FIFOs and sockets are never
+       copied. cp refuses to copy a file onto itself and a directory into
+       itself.
+
+OPTIONS
+       -r, -R Copy directories recursively.
+       -p     Keep the permission bits (including set-user-ID) and the
+              access and modification times of the source.
+       -a     The same as -r -p.
+       -n     Never overwrite an existing file (silently skip it).
+       -v     Print "'SOURCE' -> 'DEST'" for every file and directory
+              copied.
+       -f     Accepted and ignored.
+
+EXAMPLES
+           $ cp -v a b
+           'a' -> 'b'
+           $ cp d e
+           cp: -r not specified; omitting directory 'd'
+           $ cp -r d d/sub
+           cp: cannot copy a directory, 'd', into itself, 'd/sub'
+           $ cp /dev/null n
+           cp: '/dev/null': not a regular file (special files are not copied)
+
+EXIT STATUS
+       0 if everything was copied; 1 otherwise.
+
+DIFFERENCES FROM LINUX
+       No -i (interactive), -l, -s, -u, -L/-H/-P, --parents or
+       --preserve=LIST. -p does not keep the owner.
+
+SEE ALSO
+       mv(1), rm(1), ln(1), chmod(1)

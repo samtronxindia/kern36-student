@@ -1,0 +1,136 @@
+OBSERVING(7)                    kern36 manual                     OBSERVING(7)
+
+NAME
+       observing - watching operating-system concepts happen on kern36
+
+DESCRIPTION
+       kern36's kernel records what it does, and a family of viewers turns
+       the records into plain sentences, one line per event. The topics of
+       an operating-systems course can be shown on the running system: the
+       scheduler picking processes, fork and wait, page faults one at a
+       time, copy-on-write, locks, pipes, disk requests and the journal.
+
+       Every viewer starts in front of a program (viewer COMMAND [ARG...]),
+       or watches a running process of yours (-p PID), or, for root, the
+       whole system (-a). Nothing needs root for your own programs.
+
+       To make events slow enough to talk about, the kernel can pace the
+       system: it holds every process after each event the viewer shows.
+       That is slow motion (-s MS: wait MS milliseconds) and step mode (-S:
+       wait for a key). While the system is held the watched program does
+       not run; the viewer, the keyboard and the screen keep working.
+
+       THE VIEWERS
+       narrate    Every event of scheduling, processes, memory, locks and
+                  disk I/O as a sentence: "pid 21 is now running on the CPU;
+                  2 others are ready: ...". The general viewer; -k selects
+                  the kinds (sched, proc, vm, sync, blkio, fs, all).
+       schedwatch The scheduler's decisions with the ready queue, a Gantt
+                  chart and turnaround and response times; -P fifo,rr,mlfq
+                  runs the same program under several policies.
+       procwatch  The process tree as it changes: fork, exit, zombies,
+                  orphans adopted by init.
+       pagewatch  Every page fault: the address, the region, what the
+                  kernel did (demand-zero, copy-on-write, SIGSEGV), the
+                  frame. -w adds the four-level translation, -m the map of
+                  the address space, -A the frame accounting.
+       memwatch   Physical memory over time, and per process.
+       mallocwatch
+                  The malloc heap after every call: splits, coalescing,
+                  fragmentation. Its -s and -S are its own (ENTER per call).
+       lockwatch  Kernel locks, condition variables and pipes: who waits
+                  for whom, a writer blocked on a full pipe, end of file.
+       iowatch    Every disk request with its time, sequential or a jump; -j
+                  shows each journal transaction step by step.
+       strace, ktrace, dmesg
+                  System calls, every entry into the kernel, the kernel log.
+
+       COMMON OPTIONS
+       narrate, schedwatch, procwatch, pagewatch, lockwatch and iowatch
+       share these (the options of one viewer are in its own page):
+       COMMAND [ARG...]
+                  Run COMMAND and watch it and its children.
+       -p PID     Watch a running process.
+       -a         Watch the whole system (root). In lockwatch and iowatch,
+                  -a COMMAND watches the whole system while COMMAND runs.
+       -s MS      Slow motion: hold the system MS milliseconds after each
+                  event (1 to 10000).
+       -S         Start in step mode.
+       -o FILE    Also write the output to FILE.
+       -d SECONDS Stop after SECONDS seconds.
+       -v         More detail.
+       -K         Ignore the keyboard (scripts, background jobs).
+
+       KEYS WHILE WATCHING
+       SPACE      Pause at once, or run again.
+       s, ENTER   Show one more event (step mode).
+       +, -       Faster or slower slow motion.
+       q          Quit; the command is ended.
+       Ctrl+C     Release the system at once and end the viewer.
+       A hold never hangs the machine: it ends when the viewer continues,
+       exits or is killed, and after 10 seconds without an answer.
+
+       TWO TERMINALS
+       Run the program on one virtual console and the viewer on another
+       (see tty(7)): log in on tty1 and start the program, press Alt+F2
+       (or Alt+Right; Option+Right on a Mac in UTM), log in on tty2 and
+       start the viewer with -p PID. The keys above reach the viewer on
+       tty2 also while the system is held, and Alt+F1 / Alt+F2 (Alt+Left /
+       Alt+Right) switch between the two consoles at any time, also while
+       held; each console keeps its screen. chvt N switches from a shell.
+
+       DEMONSTRATION PROGRAMS
+       demo lists /usr/demo; demo -i NAME says what a demo shows and what
+       to point at; demo NAME [ARG...] runs it. Under a viewer:
+       Processes   proc-fork-wait, proc-exec, proc-zombie, proc-orphan,
+                   proc-signal, proc-fork-bomb-limited
+                   (narrate -k proc, procwatch)
+       Scheduling  sched-convoy, sched-cpu-io, sched-interactive
+                   (schedwatch, narrate -k run,prio)
+       Memory      vm-demand-zero, vm-cow, vm-stack-growth, vm-mmap,
+                   vm-brk, vm-sparse, vm-locality, vm-segfault (pagewatch)
+       Allocation  alloc-coalesce, alloc-fragmentation (mallocwatch)
+       Locks       sync-race, sync-prodcons, sync-pipe-eof, sync-deadlock
+                   (lockwatch)
+       Disk        io-sequential, io-random, io-fsync (iowatch, iowatch -j)
+
+EXAMPLES
+       A five-minute tour, in order:
+       narrate -k run /usr/demo/sched-cpu-io 100 5
+              The scheduler picks a process, again and again.
+       narrate -S -k proc /usr/demo/proc-fork-wait
+              A fork, one event per key.
+       pagewatch -w /usr/demo/vm-demand-zero 2
+              A page fault and the translation of its address.
+       pagewatch /usr/demo/vm-cow 4 2
+              Copy-on-write: only the pages written are copied.
+       lockwatch /usr/demo/sync-prodcons -n 6 -d 100
+              A writer blocked on a full pipe, then woken.
+       iowatch -j /usr/demo/io-fsync
+              The journal commit: data, commit record, flush.
+       narrate -s 500 -k run /usr/demo/sched-convoy
+              Half a second per scheduling decision.
+       sh -c 'echo $$; sleep 10; exec /usr/demo/proc-fork-wait'
+              On tty1: prints its pid (say 31), then waits. Then on tty2
+              (Alt+F2): narrate -S -k proc -p 31 steps it with s.
+
+FILES
+       /usr/demo                 the demonstration programs
+       /usr/demo/src             their sources; the comment at the top
+                                 says what each shows
+
+DIFFERENCES FROM LINUX
+       Linux has strace, perf, ftrace and blktrace, which record events
+       but do not hold the traced program after each one, and show the
+       events as records rather than as sentences. kern36's viewers use a
+       single trace session at a time (strace, ktrace and the viewers
+       exclude one another) and know only kern36's own mechanisms: one CPU,
+       no threads, no swapping.
+
+SEE ALSO
+       narrate(1), schedwatch(1), procwatch(1), pagewatch(1), memwatch(1),
+       mallocwatch(1), lockwatch(1), iowatch(1), demo(1), strace(1),
+       ktrace(1), dmesg(1), scheduling(7), tty(7), chvt(1), k36_trace_ctl(2);
+       docs/observing.md (the lecture guides docs/observe-sched.md,
+       docs/observe-vm.md and docs/observe-iosync.md) in the kern36 source
+       tree.

@@ -1,0 +1,40 @@
+NM(1)                           kern36 manual                            NM(1)
+
+NAME
+       nm - list the symbols of object files
+
+SYNOPSIS
+       nm [-u] [-g] [FILE...]
+
+DESCRIPTION
+       nm prints the symbol table of each FILE (a.out if none): an ELF
+       object, executable, or every member of an archive. Each line has the
+       value in hexadecimal (blank for undefined symbols), a type letter
+       and the name, sorted by name. Upper-case letters are global symbols,
+       lower-case ones local:
+
+              T t   code (text)
+              D d   initialised data
+              B b   uninitialised data (bss)
+              R r   read-only data
+              C     common symbol
+              U     undefined: must come from another file
+              W V   weak symbol (V: weak object)
+              N n   other sections
+
+OPTIONS
+       -u     Only undefined symbols.
+       -g     Only global (external) symbols.
+
+EXAMPLES
+           $ nm main.o
+           0000000000000000 T main
+                            U printf
+                            U putchar
+                            U twice
+
+EXIT STATUS
+       0; 1 if a FILE cannot be read or is not an ELF file.
+
+SEE ALSO
+       size(1), ar(1), ld(1), cc(1)

@@ -1,0 +1,34 @@
+DU(1)                           kern36 manual                            DU(1)
+
+NAME
+       du - show the disk space used by files and directories
+
+SYNOPSIS
+       du [-shack] [PATH...]
+
+DESCRIPTION
+       du walks each PATH (the current directory if none) and prints the
+       space allocated to every directory below it, directory totals
+       including everything inside. The space is the number of allocated
+       blocks (st_blocks of stat(2)), shown in KiB, so a small file uses at
+       least one file system block. A file with several hard links is
+       counted once. Symbolic links are not followed.
+
+OPTIONS
+       -s     Print only the total of each PATH.
+       -h     Human-readable sizes (K, M, G).
+       -a     Also print a line for every file, not only directories.
+       -c     Print a grand total line "total" at the end.
+       -k     KiB (the default; cancels -h).
+       -x     Accepted and ignored.
+
+EXAMPLES
+           $ du -sh /usr /bin
+           776K    /usr
+           7.8M    /bin
+
+EXIT STATUS
+       0; 1 if a file or directory could not be read.
+
+SEE ALSO
+       df(1), ls(1), stat(1)

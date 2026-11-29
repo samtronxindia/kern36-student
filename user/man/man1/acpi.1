@@ -1,0 +1,49 @@
+ACPI(1)                         kern36 manual                          ACPI(1)
+
+NAME
+       acpi - show battery, AC adapter and thermal information
+
+SYNOPSIS
+       acpi [-b] [-a] [-t] [-i] [-V] [-s]
+
+DESCRIPTION
+       acpi asks the kernel, through k36_kinfo(2), for the state of the
+       batteries, AC adapters and thermal zones the firmware describes in
+       its ACPI tables. The kernel evaluates the ACPI methods (_BST, _PSR,
+       _TMP) when asked, so the values are current. For a battery acpi
+       prints whether it charges or discharges, the charge in percent, and
+       the time until it is full or empty when the rate is known. Under
+       QEMU there is no battery and no thermal zone.
+
+OPTIONS
+       -b     Batteries (the default).
+       -a     AC adapters (on-line or off-line).
+       -t     Thermal zones, with their temperature and critical
+              temperature.
+       -i     Battery details (design and last full capacity, technology,
+              model), and with -t the trip points.
+       -V     Everything: -b -a -t -i.
+       -s     The ACPI status: the interpreter's mode and version, the
+              number of tables, the SCI interrupt and event counters, and
+              the embedded controller.
+       -h     Print the usage text.
+
+EXAMPLES
+       Under QEMU:
+
+           $ acpi -V
+           No support for device type: power_supply
+           No support for device type: power_supply (AC adapter)
+           No support for device type: thermal
+           $ acpi -s | head -n 4
+           mode full
+           acpica_version 20260930
+           boot_ms 66
+           tables 8
+
+EXIT STATUS
+       0; 1 if ACPI is not available (booted with acpi=off, or the
+       firmware's AML failed) or on Linux; 2 for a usage error.
+
+SEE ALSO
+       lsacpi(1), cmdline(7)

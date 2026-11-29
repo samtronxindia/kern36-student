@@ -1,0 +1,3 @@
+# bootloader postinst
+echo "bootloader: installed /boot/EFI/BOOT/BOOTX64.EFI (previous one: /boot/EFI/BOOT/BOOTX64.OLD)."
+exit 0

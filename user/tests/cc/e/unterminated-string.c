@@ -1,0 +1,1 @@
+int main(void) { const char *s = "abc; return 0; }

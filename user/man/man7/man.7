@@ -1,0 +1,109 @@
+MAN(7)                          kern36 manual                           MAN(7)
+
+NAME
+       man - how the kern36 manual is organised, and how to add a page
+
+DESCRIPTION
+       The kern36 manual describes kern36's own programs, system calls and
+       files. They were written from scratch for kern36: a program here may
+       have the same name as a GNU/Linux program, but it has its own options
+       and behaviour, so a Linux manual page is the wrong place to look. Each
+       page has a DIFFERENCES FROM LINUX section that says what a Linux user
+       would miss.
+
+       Read the manual with man(1):
+
+           man ls            the page for ls, from the first section that
+                             has one (1, 8, 2, 5, 7, then any other)
+           man 8 init        the page for init in section 8
+           man -k memory     pages whose name or description has "memory"
+           man -f ps         the one-line description of ps
+           man -l            every page, section by section
+
+       The manual is divided into sections, numbered as on other UNIX
+       systems:
+
+           1    commands: the programs in /bin
+           2    system calls: what a program asks the kernel for
+           5    file formats: configuration files, on-disk formats
+           7    overviews and conventions, like this page
+           8    administration commands: the programs in /sbin
+
+       A page is a plain ASCII text file that is already laid out: there
+       is no troff and no formatting step, so a page looks the same in a
+       pager, on the serial console and in a text editor. The rules are:
+
+       -   The file is user/man/man<S>/<name>.<S> in the source tree. The
+           build installs it as /usr/share/man/man<S>/<name>.<S>.
+
+       -   At most 78 columns, no tab characters, no escape sequences or
+           other control characters, no markup of any kind.
+
+       -   The first line is NAME(S) at column 1, "kern36 manual" in the
+           middle and NAME(S) again ending at column 78, where NAME is the
+           page name in capitals and S the section. Then a blank line.
+
+       -   Section headings are in capitals at column 1. Body text is
+           indented 7 spaces. In a list of options the option starts at
+           column 8 and its description at column 12 or later.
+
+       -   The headings, in this order, each used only when it has
+           something to say: NAME, SYNOPSIS, DESCRIPTION, OPTIONS,
+           EXAMPLES, EXIT STATUS, RETURN VALUE, ERRORS, FILES,
+           DIFFERENCES FROM LINUX, SEE ALSO. Commands use EXIT STATUS;
+           system calls (section 2) use RETURN VALUE and ERRORS.
+
+       -   NAME is one line, "name - short description". A page that
+           covers several names lists them all: "a, b - description";
+           man finds the page under each of them.
+
+       -   SEE ALSO names other pages as name(S); each must exist.
+
+       -   Everything a page says must be true of the kern36 program:
+           write it from the source code and check it by running the
+           program. Do not copy text from Linux manual pages, and do not
+           document options the program does not have.
+
+       When man(1) shows a page on a terminal it prints the section
+       headings in bold, using the ANSI sequences ESC [ 1 m and ESC [ 0 m,
+       and sends the page through a pager (less(1) unless $MANPAGER or
+       $PAGER says otherwise). The page files themselves never contain
+       those sequences.
+
+       To add a page:
+
+       1.  Write user/man/man<S>/<name>.<S> following the rules above.
+           Copy an existing page of the same section as a starting point.
+
+       2.  Build: make -C user O=DIR installs every page it finds under
+           user/man/man*/ into DIR/user-root/usr/share/man.
+
+       3.  Check: sh user/tests/man/check.sh DIR reports pages that break
+           the rules, programs in /bin and /sbin that have no page, and
+           SEE ALSO entries that point nowhere.
+
+       4.  make fsimage puts the pages on the disk image, in the
+           man-pages package (tools/pkg/manifest), and man NAME shows the
+           new page inside kern36.
+
+FILES
+       /usr/share/man/man<S>/<name>.<S>
+              the installed pages; $MANPATH can name other directories
+              laid out the same way
+
+       user/man/man<S>/<name>.<S>
+              the pages in the source tree
+
+       user/tests/man/check.sh
+              the checker for the rules above
+
+DIFFERENCES FROM LINUX
+       Linux manual pages are written in the troff language (the man or
+       mdoc macros) and formatted each time they are shown, by groff or
+       mandoc; kern36 pages are stored formatted. There are no cat pages,
+       no compressed pages, no translations, and no index database such
+       as man-db's: man -k reads the NAME line of every page each time.
+       Sections 3 (library functions), 4, 6 and 9 are not used yet.
+
+SEE ALSO
+       man(1), less(1)

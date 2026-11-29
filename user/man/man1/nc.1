@@ -1,0 +1,57 @@
+NC(1)                           kern36 manual                            NC(1)
+
+NAME
+       nc - read and write network connections (netcat)
+
+SYNOPSIS
+       nc [-uvn] [-w SECS] [-q SECS] [-s ADDR] [-p PORT] HOST PORT
+       nc -l [-uk] [-v] [-s ADDR] [-p PORT | PORT]
+       nc -z [-v] [-w SECS] HOST PORT[-PORT]
+
+DESCRIPTION
+       nc connects to PORT on HOST over TCP (or UDP with -u), then copies
+       standard input to the connection and everything that arrives to
+       standard output. With -l it waits for one connection on PORT
+       instead. HOST is a name or an IPv4 address, PORT a number or a
+       service name such as http.
+
+       TCP: when standard input reaches end of file, nc half-closes the
+       connection (the other side reads end of file) and goes on printing
+       what arrives until the other side closes too. UDP: each read of
+       standard input is sent as one datagram; in listen mode, the sender
+       of the first datagram becomes the peer.
+
+OPTIONS
+       -l     Listen for a connection instead of making one.
+       -k     With -l and TCP: after a connection ends, wait for the next.
+       -u     Use UDP.
+       -z     Only test whether TCP ports accept connections; PORT may be a
+              range LOW-HIGH. Default -w 3.
+       -v     Report connections and failures on standard error.
+       -w SECS
+              Give up a connection attempt, or an idle connection, after
+              SECS seconds.
+       -q SECS
+              Quit SECS seconds after standard input ends, instead of
+              waiting for the other side.
+       -s ADDR
+              The local address to use.
+       -p PORT
+              The local port (with -l: the port to listen on).
+       -n, -N Accepted and ignored.
+
+EXAMPLES
+           $ nc -z -v localhost 8079-8080
+           nc: connect to localhost port 8079 (tcp) failed: Connection refused
+           Connection to localhost 8080 port [tcp] succeeded!
+
+       A message from one session to another (start the listener first):
+
+           $ nc -l 5000 > got.txt &
+           $ echo hello | nc localhost 5000
+
+EXIT STATUS
+       0 on success (with -z: if a port was open); 1 on errors.
+
+SEE ALSO
+       fetch(1), httpd(1), netstat(1)

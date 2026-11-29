@@ -1,0 +1,42 @@
+CAT(1)                          kern36 manual                           CAT(1)
+
+NAME
+       cat - concatenate files to standard output
+
+SYNOPSIS
+       cat [-nbE] [FILE...]
+
+DESCRIPTION
+       cat copies each FILE, in order, to standard output. Without FILE, or
+       for a FILE named "-", it reads standard input. Data is copied in
+       64 KiB blocks without change, so binary files and files without a
+       final newline are copied exactly. A directory is refused with "Is a
+       directory".
+
+OPTIONS
+       -n     Number every output line (6-digit number and a tab).
+       -b     Number only non-empty lines (overrides -n).
+       -E     Show a "$" at the end of every line.
+       -u     Accepted and ignored (output is never buffered).
+
+       The line numbers continue from one FILE to the next.
+
+EXAMPLES
+           $ printf 'one\n\ntwo\n' > t
+           $ cat -b t
+                1  one
+
+                2  two
+           $ cat nosuch
+           cat: nosuch: No such file or directory
+
+       (The number is followed by a tab, shown here as spaces.)
+
+EXIT STATUS
+       0 if every FILE was read; 1 otherwise.
+
+DIFFERENCES FROM LINUX
+       No -s, -T, -v, -A or -e.
+
+SEE ALSO
+       more(1), head(1), tail(1), tee(1), hexdump(1)

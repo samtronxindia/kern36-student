@@ -1,0 +1,45 @@
+USERMOD(8)                      kern36 manual                       USERMOD(8)
+
+NAME
+       usermod - change a user account
+
+SYNOPSIS
+       usermod -a -G GROUP[,GROUP...] USER
+       usermod -G GROUP[,GROUP...] USER
+       usermod -s SHELL USER
+
+DESCRIPTION
+       usermod changes the supplementary groups or the login shell of USER.
+       Only root may run it. The groups must exist. -G and -s may be given
+       together.
+
+       Group changes take effect when the user next logs in (or uses su or
+       sudo), because a process's group list is set once, at login: an
+       already running shell keeps its old groups.
+
+OPTIONS
+       -a -G GROUP,...
+              Add USER to these groups, keeping the others (also written
+              -aG).
+       -G GROUP,...
+              Make these exactly the user's supplementary groups.
+       -s SHELL
+              Set the login shell (an absolute path).
+
+EXAMPLES
+           # usermod -aG wheel alice
+           # groups alice
+           alice : alice wheel
+
+EXIT STATUS
+       0 on success; 1 on failure; 2 for a usage error.
+
+FILES
+       /etc/passwd, /etc/group, /etc/.pwd.lock
+
+DIFFERENCES FROM LINUX
+       Only -a, -G and -s: no -l (rename), -u, -g, -d, -m, -L or -U (use
+       passwd -l and -u to lock and unlock).
+
+SEE ALSO
+       useradd(8), groupadd(8), groups(1), group(5)

@@ -1,0 +1,32 @@
+LSBLK(1)                        kern36 manual                         LSBLK(1)
+
+NAME
+       lsblk - list block devices
+
+SYNOPSIS
+       lsblk [-b]
+
+DESCRIPTION
+       lsblk prints one line per disk and per partition the kernel found,
+       from k36_kinfo(2) (BLOCKDEVS): the device name (partitions are
+       marked with "`-"), major and minor number, size, sector size in
+       bytes, 1 if read-only, disk or part, what the kernel recognised on it
+       (k36fs, fat, or empty), where it is mounted and the drive's model.
+       Device names are those of the drivers: ahci0, ahci1 (SATA), nvme0n1
+       (NVMe), usb0 (USB storage) and so on, and the same names appear in
+       /dev.
+
+OPTIONS
+       -b     Print sizes in bytes instead of human-readable units.
+
+EXAMPLES
+           $ lsblk | cut -c1-66
+           NAME         MAJ:MIN     SIZE SECTOR RO TYPE  CONTENT     MOUNTPOI
+           ahci0        8:0          64M    512  0 disk  fat         /boot
+           ahci1        8:1          64M    512  0 disk  k36fs       /
+
+EXIT STATUS
+       0; 1 if the system call fails (for example on Linux).
+
+SEE ALSO
+       mount(1), df(1), k36fs(7), k36_kinfo(2)

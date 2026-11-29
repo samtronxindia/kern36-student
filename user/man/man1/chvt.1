@@ -1,0 +1,45 @@
+CHVT(1)                         kern36 manual                          CHVT(1)
+
+NAME
+       chvt - show another virtual console, or tell which one is shown
+
+SYNOPSIS
+       chvt N
+       chvt -q
+
+DESCRIPTION
+       chvt N makes virtual console N (1 to 4: tty1 to tty4) the one on the
+       screen, exactly as pressing Alt+FN does, and waits until it is. The
+       console's contents are redrawn; nothing else changes: programs on
+       every console keep running, and the keyboard now types into console
+       N. chvt can be run from any terminal, for example from the serial
+       line (which is tty1) to change what the screen of the machine shows,
+       or from a script.
+
+       Any user may switch consoles. chvt uses standard input if it is a
+       terminal, else /dev/tty, else /dev/console, and the Linux ioctls of
+       <linux/vt.h>: VT_GETSTATE, VT_ACTIVATE and VT_WAITACTIVE.
+
+OPTIONS
+       -q     Print the number of the console on the screen (1 to 4) and
+              switch nothing. This is what Linux's fgconsole prints.
+
+EXAMPLES
+       chvt 2          show tty2 (the same as Alt+F2)
+       chvt -q         prints 2
+       sleep 5; chvt 1
+                       come back to tty1 after five seconds
+
+EXIT STATUS
+       0 on success. 1 with a message for a console that does not exist
+       ("chvt: there is no console 7"), when there is no terminal or the
+       terminal is not a console, or for bad usage.
+
+DIFFERENCES FROM LINUX
+       On Linux only root or the user logged in on the current console may
+       switch, and the console number may be up to 63. kern36 has four
+       consoles. Linux's fgconsole is "chvt -q" here; deallocvt and openvt
+       do not exist.
+
+SEE ALSO
+       tty(7), tty(1), ps(1), login(1)

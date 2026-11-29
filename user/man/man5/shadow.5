@@ -1,0 +1,51 @@
+SHADOW(5)                       kern36 manual                        SHADOW(5)
+
+NAME
+       shadow - the password hash file
+
+SYNOPSIS
+       /etc/shadow
+
+DESCRIPTION
+       /etc/shadow holds the password hashes. It belongs to root and has
+       mode 0600, so only root (and the set-user-ID programs login, su,
+       passwd and sudo) can read it. Each line has nine fields separated by
+       colons:
+
+           NAME:HASH:LASTCHANGE:MIN:MAX:WARN:INACTIVE:EXPIRE:RESERVED
+
+       NAME is the login name, as in /etc/passwd. LASTCHANGE is the day of
+       the last password change, counted in days since 1970-01-01. The
+       other fields are stored and preserved but not enforced: kern36 has
+       no password ageing.
+
+       HASH has the form
+
+           $k36$ITERATIONS$SALT$HASH
+
+       where SALT is 16 random bytes written as 32 hex digits, different
+       for every password, and HASH is PBKDF2-HMAC-SHA256 of the password
+       with that salt and ITERATIONS rounds (20000 for new passwords;
+       1000 to 10000000 are accepted), written as 64 hex digits. Anything
+       else in the field ("!", "*", empty, or a hash with "!" in front, as
+       passwd -l makes it) matches no password: the account is locked.
+
+       The algorithm is standard, so a hash can be checked on another
+       system; for the default student password:
+
+           python3 -c "import hashlib; print(hashlib.pbkdf2_hmac('sha256',
+               b'student', bytes.fromhex('6b33362d73747564656e742d73616c74'),
+               20000).hex())"
+
+       (one command) prints the HASH field of student's line.
+
+EXAMPLES
+       A locked account, as installed for nobody:
+
+           nobody:!:20000:0:99999:7:::
+
+FILES
+       /etc/shadow (root:root, mode 0600)
+
+SEE ALSO
+       passwd(5), passwd(1), login(1), useradd(8)

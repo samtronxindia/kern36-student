@@ -1,0 +1,8 @@
+sh: kill: usage: kill [-s SIGNAL | -SIGNAL] PID|%JOB... or kill -l
+status 2
+sh: kill: usage: kill [-s SIGNAL | -SIGNAL] PID|%JOB... or kill -l
+status 2
+sh: kill: usage: kill [-s SIGNAL | -SIGNAL] PID|%JOB... or kill -l
+status 2
+KILL
+[exit 0]

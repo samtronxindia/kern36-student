@@ -1,0 +1,31 @@
+K36_GETPROCNAME(2)              kern36 manual               K36_GETPROCNAME(2)
+
+NAME
+       k36_getprocname - get the name of a process (lab 3)
+
+SYNOPSIS
+       #include <k36_labs.h>
+
+       long k36_getprocname(int pid, char *buf, size_t len);
+
+DESCRIPTION
+       k36_getprocname (kern36 system call 1201) is the system call you
+       add in lab 3 (labs/lab3/handout.md). It copies the name of process
+       pid, with its terminating NUL, into the buffer buf of len bytes, and
+       returns the length of the name. pid 0 means the calling process.
+       The errors are checked in the order listed below; with ERANGE the
+       buffer is not touched. Until the lab is done, the call fails with
+       ENOSYS.
+
+RETURN VALUE
+       The length of the name on success. Otherwise -1, and errno is:
+
+       ESRCH  pid is negative, or no process has this pid.
+       ERANGE len is smaller than the length of the name plus 1 (also a
+              negative len).
+       EFAULT buf is not writable user memory (NULL, unmapped, read-only,
+              or a kernel address).
+       ENOSYS the system call does not exist (yet).
+
+SEE ALSO
+       getprocname(1), k36_uptime_ms(2), k36_syscount(2), syscalls(2)

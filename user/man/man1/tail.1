@@ -1,0 +1,46 @@
+TAIL(1)                         kern36 manual                          TAIL(1)
+
+NAME
+       tail - print the last part of files
+
+SYNOPSIS
+       tail [-n [+]N | -N | +N] [-c [+]N] [-fqv] [FILE...]
+
+DESCRIPTION
+       tail prints the last 10 lines of each FILE (standard input if none
+       or "-"). With more than one FILE, each is preceded by "==> FILE <==".
+       A regular file is read backwards from its end, so tail of a large
+       file is fast; a pipe is read to its end.
+
+OPTIONS
+       -n N, -N
+              Print the last N lines.
+       -n +N, +N
+              Print from line N to the end (line 1 is the first).
+       -c N   Print the last N bytes; -c +N starts at byte N.
+       -f     After printing, keep the last FILE open and print whatever
+              is appended to it, checking once a second, until killed
+              (Ctrl+C). A file that gets shorter is reported as truncated
+              and followed from its start. -F is the same as -f.
+       -q     Never print the "==> FILE <==" lines.
+       -v     Always print them.
+
+EXAMPLES
+           $ seq 1 20 | tail -n 3
+           18
+           19
+           20
+           $ seq 1 20 | tail -n +19
+           19
+           20
+
+EXIT STATUS
+       0; 1 if a FILE could not be read or for a bad option.
+
+DIFFERENCES FROM LINUX
+       -f follows by polling the file's size once a second, not by
+       notification, and follows only the last FILE. No --pid, -s or
+       --retry.
+
+SEE ALSO
+       head(1), more(1), cat(1)

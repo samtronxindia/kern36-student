@@ -1,0 +1,40 @@
+ID(1)                           kern36 manual                            ID(1)
+
+NAME
+       id - print user and group IDs
+
+SYNOPSIS
+       id [-u | -g | -G] [-n] [-r] [USER]
+
+DESCRIPTION
+       Without options, id prints the real user and group IDs of the running
+       process with their names, the effective IDs if they differ from the
+       real ones (for example inside a set-user-ID program), and the group
+       list (effective group first, then the supplementary groups).
+
+       With USER, the IDs come from /etc/passwd and /etc/group instead, as
+       they would be after that user logs in.
+
+OPTIONS
+       -u     Print only the effective user ID.
+       -g     Print only the effective group ID.
+       -G     Print only the group list, separated by spaces.
+       -n     With -u, -g or -G: print names instead of numbers.
+       -r     With -u or -g: print the real ID instead of the effective one.
+
+EXAMPLES
+           $ id
+           uid=0(root) gid=0(root) groups=0(root)
+           $ id student
+           uid=1000(student) gid=1000(student) groups=1000(student),10(wheel)
+           $ id -Gn student
+           student wheel
+
+EXIT STATUS
+       0; 1 for an unknown USER or conflicting options.
+
+FILES
+       /etc/passwd, /etc/group
+
+SEE ALSO
+       whoami(1), groups(1), su(1), passwd(5), group(5)

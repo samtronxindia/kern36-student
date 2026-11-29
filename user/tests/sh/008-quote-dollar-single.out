@@ -1,0 +1,2 @@
+$(echo no) yes
+[exit 0]

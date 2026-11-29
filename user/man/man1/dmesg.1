@@ -1,0 +1,42 @@
+DMESG(1)                        kern36 manual                         DMESG(1)
+
+NAME
+       dmesg - print the kernel's messages
+
+SYNOPSIS
+       dmesg [-t]
+
+DESCRIPTION
+       The kernel keeps a copy of everything it prints (the boot messages,
+       driver messages, "process killed" reports) in a 128 KiB ring buffer
+       in memory. dmesg prints that buffer, oldest message first. Every
+       line starts with the time since boot in seconds, for example
+
+           [    0.412345] ahci0: port 0: QEMU HARDDISK
+
+       Messages printed before the timer is calibrated show 0.000000. When
+       more than 128 KiB have been printed, the oldest lines are gone; the
+       serial console saw all of them. dmesg gets the text with
+       k36_kinfo(2) (K36_KINFO_KLOG); every user may read it.
+
+OPTIONS
+       -t     Leave out the times.
+
+EXAMPLES
+       dmesg | grep ahci
+              The messages of the AHCI disk driver.
+       dmesg | tail
+              The newest messages.
+
+EXIT STATUS
+       0 on success, 1 if the kernel log cannot be read (not kern36),
+       2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux dmesg reads /dev/kmsg or syslog(2) and has many options
+       (-c to clear, -w to follow, -l for levels, -H, -T, -k, -x).
+       kern36's kernel messages have no levels or facilities, the buffer
+       cannot be cleared, and only -t exists.
+
+SEE ALSO
+       k36_kinfo(2), strace(1), ktrace(1).

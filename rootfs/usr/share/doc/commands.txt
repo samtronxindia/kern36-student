@@ -1,0 +1,44 @@
+Programs in /bin and /sbin (each prints a usage line on a wrong option)
+=======================================================================
+
+Files       ls [-laA1CRhdFrtSi]  cat [-nbE]  cp [-rpnv]  mv [-nv]  rm [-rfdv]  ln [-sfv]
+            mkdir [-pv] [-m MODE]  rmdir [-pv]  touch [-c]  chmod [-R] MODE  stat [-L] [-c FMT]
+            du [-shac]  df [-hiT]  find PATH [-name P] [-type f|d|l] [-maxdepth N] [-exec ...]
+Text        head/tail [-n N] [-c N] (tail -f)  wc [-lwc]  grep [-EFivwxcnlLhHoqsr]
+            sort [-rnufb] [-t C] [-k F[,F]]  uniq [-cdu]  cut -f LIST [-d C] | -c LIST
+            tr [-cds] SET1 [SET2]  tee [-a]  xargs [-n N] [-I R] [-0]  seq [-s S] [-w]
+            hexdump [-C]  cmp  more  edit (line editor)  kilo (full-screen editor)
+            vi (vi-style modal editor; inside it, type :help)
+            echo [-ne]  basename  dirname  yes
+System      ps [-flu]  kill [-SIG] PID  free [-hm]  uptime  date [+FMT] [-d @N]  uname [-a]
+            hostname [NAME]  id [-ugGnr] [USER]  whoami  groups [USER]  env  printenv  which  sleep
+            sync  clear  tty [-s]  chvt N | -q  (4 consoles: Alt+F1..F4, Alt+Left/Right)
+            true  false
+Inspect     top [-b] [-n N] [-d SECS] (q quits, h help)  less [-NiF] [FILE] (h help)
+            man [SECTION] NAME | -k WORD | -f NAME | -l   time [-p] CMD   file FILE
+            ldd FILE  readelf -h|-l|-S|-s|-a FILE   (man NAME for any of them)
+Users       login (started by init)  su [-] [-c CMD] [USER]  passwd [USER] | -l|-u USER
+            sudo [-n] [-u USER] CMD | -i | -s | -l | -k   (see /usr/share/doc/sudo.txt)
+            chown [-Rhv] USER[:GROUP] FILE  chgrp [-Rhv] GROUP FILE  ps -u (with user names)
+            useradd [-u UID] [-g G] [-G G,G] [-d HOME] [-s SHELL] [-c TEXT] [-m] NAME
+            userdel [-r] NAME  groupadd [-g GID] NAME  usermod -aG G,G | -G G,G | -s SHELL NAME
+            mount [DEV DIR]  umount  lsblk  lspci  memmap (memory map)  cpuinfo
+            dmesg [-t] (the kernel's messages since boot)
+Tracing     strace [-fc] [-o FILE] [-e NAME,...] CMD | -p PID  (system calls of a program)
+            ktrace [-cta] [-k KINDS] [-d SECS] [CMD | -p PID]  (every entry into the kernel:
+            system calls, interrupts, page faults, context switches; system-wide: root)
+Memory      pagewatch [-wmvAf] [-s MS | -S] [CMD | -p PID]  (every page fault and what the kernel
+            did: demand-zero, copy-on-write, SIGSEGV; -w translation, -m the map)
+            memwatch [-b] [-p] [-d MS] [-n N]  (physical memory over time)
+            mallocwatch [-vS] [-s MS] CMD  (the malloc heap after every call)
+Observing   narrate [-k KINDS] [-s MS | -S] CMD | -p PID | -a  (every event as a sentence)
+            schedwatch [-b] [-P fifo,rr,mlfq] CMD  (scheduling decisions, Gantt chart, times)
+            procwatch [-b] CMD  (the process tree as it changes)  demo [NAME] (/usr/demo)
+            lockwatch [-vq] [-s MS | -S] CMD | -p PID | -a [CMD]  (locks, condition variables,
+            pipes that block)   iowatch [-vjq] [-s MS | -S] CMD | -p PID | -a [CMD]  (every
+            disk request; -j the journal)
+            every viewer: -s MS slow motion  -S step mode  -o FILE  -d SEC  -K no keys
+            keys while watching: SPACE pause/run  s step  + - speed  q quit  (man observing)
+            halt, reboot, poweroff (/sbin; ask init to stop the system)  init (/sbin)
+Demos       hello  args  forktest [N]  pipetest [A B]  spin [SECS] [NAME]
+            napper [ROUNDS] [SLEEP_MS] [WORK_MS]  memhog [MIB]  crash [segv|divide|...]

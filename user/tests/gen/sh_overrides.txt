@@ -1,0 +1,15 @@
+# Cases whose expected output (tests/sh/*.out) was reviewed and deliberately differs from
+# bash; make_sh_tests.py keeps these files instead of regenerating them with bash.
+# var-readonly: an assignment to a readonly variable is an error, but the script goes on
+#   (bash exits); the message has no "line N".
+var-readonly
+# tilde: "a=~" as an ordinary argument is not tilde-expanded (POSIX; bash expands it).
+tilde
+# alias-basic: aliases are expanded in scripts too (POSIX, dash; bash only interactively).
+alias-basic
+# builtin-export-list: export -p prints "export NAME=value" (POSIX), not bash's declare -x.
+builtin-export-list
+# script-stdin-read: "command not found" messages carry no line number.
+script-stdin-read
+# builtin-kill-no-pid: kern36's usage message differs from bash's.
+builtin-kill-no-pid

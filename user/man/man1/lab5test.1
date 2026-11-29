@@ -1,0 +1,34 @@
+LAB5TEST(1)                     kern36 manual                      LAB5TEST(1)
+
+NAME
+       lab5test - run the lab 5 (paging) tests inside kern36
+
+SYNOPSIS
+       lab5test [TEST...]
+
+DESCRIPTION
+       lab5test runs the tests of lab 5 (labs/lab5/handout.md) against your
+       functions in kernel/labs/lab5_paging.c. The tests run inside the
+       kernel; the program first builds an interesting address space for
+       itself (sparse memory, a far-away region, read-only and PROT_NONE
+       pages, shared memory, copy-on-write pages after a fork). The kernel
+       prints the details of the first mismatch on the console, in lines
+       starting with "lab5:"; lab5test prints one PASS or FAIL line per
+       test and a summary.
+
+       Without arguments it runs the core tests: index, canonical,
+       walk-user, walk-kernel, walk-synthetic and map. "lab5test fault"
+       runs the unit test of the stretch part (the page-fault handler).
+
+EXAMPLES
+           $ lab5test index
+           lab5: index: all 8000 (address, level) pairs correct
+           LAB5TEST index PASS
+           LAB5TEST done: 0 failed
+
+EXIT STATUS
+       0 if every test passed; non-zero otherwise; 2 for an unknown test
+       name.
+
+SEE ALSO
+       lab5fault(1), vtop(1), ptdump(1)

@@ -1,0 +1,52 @@
+PING(1)                         kern36 manual                          PING(1)
+
+NAME
+       ping - send ICMP echo requests to a host
+
+SYNOPSIS
+       ping [-c COUNT] [-i SECONDS] [-W SECONDS] [-s SIZE] [-t TTL] [-q] HOST
+
+DESCRIPTION
+       ping sends an ICMP echo request to HOST (a name or an IPv4 address)
+       every second and prints a line for each echo reply: its size, the
+       sender, the sequence number, the time to live and the round-trip
+       time. It also reports ICMP "destination unreachable" and "time to
+       live exceeded" messages about its own requests. When it stops (after
+       COUNT requests, or when you press Ctrl+C) it prints a summary.
+
+       ping uses a raw socket, which only root may open: use "sudo ping" as
+       a normal user. Under QEMU's user network only the host side,
+       10.0.2.2, answers pings; the outside world does not.
+
+OPTIONS
+       -c COUNT
+              Stop after COUNT requests (and their replies, or the wait).
+       -i SECONDS
+              Time between requests (default 1, at least 0.01).
+       -W SECONDS
+              How long to wait for replies after the last request (default
+              10).
+       -s SIZE
+              Bytes of data in each request (default 56).
+       -t TTL The time to live of the requests.
+       -q     Print only the summary.
+
+EXAMPLES
+           # ping -c 2 10.0.2.2
+           PING 10.0.2.2 (10.0.2.2) 56(84) bytes of data.
+           64 bytes from 10.0.2.2: icmp_seq=1 ttl=255 time=0.715 ms
+           64 bytes from 10.0.2.2: icmp_seq=2 ttl=255 time=0.313 ms
+
+           --- 10.0.2.2 ping statistics ---
+           2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+           rtt min/avg/max = 0.313/0.514/0.715 ms
+
+EXIT STATUS
+       0 if a reply arrived; 1 if none did; 2 for errors (unknown host, no
+       permission, bad arguments).
+
+DIFFERENCES FROM LINUX
+       No unprivileged ICMP sockets, no -f, -I, -n, -w deadline or IPv6.
+
+SEE ALSO
+       host(1), ifconfig(8), route(8), netstat(1)

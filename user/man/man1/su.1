@@ -1,0 +1,65 @@
+SU(1)                           kern36 manual                            SU(1)
+
+NAME
+       su - run a shell as another user
+
+SYNOPSIS
+       su [-] [-c COMMAND] [USER]
+
+DESCRIPTION
+       su starts the shell of USER (default root) with that user's
+       identity. It asks for USER's password, unless you are already root.
+       Compare sudo(1), which asks for your own password and checks a
+       policy.
+
+       su is installed set-user-ID root (mode 4755) so that it can read
+       /etc/shadow and change its identity. After a wrong password it
+       waits 2 seconds, prints "su: Authentication failure" and writes a
+       line to the kernel log; every successful change is logged too.
+
+       It then sets the groups, group ID and user ID like login(1). The
+       environment is kept, except that HOME, SHELL, USER and LOGNAME are
+       set for USER, and PATH is reset to /sbin:/bin:/usr/bin when USER is
+       root.
+
+OPTIONS
+       -, -l, --login
+              Start a login shell: a clean environment (only TERM, HOME,
+              SHELL, USER, LOGNAME and PATH), the current directory changed
+              to USER's home, and argv[0] "-sh", so that the shell reads
+              /etc/profile.
+       -c COMMAND
+              Run COMMAND with the shell's -c option instead of an
+              interactive shell.
+
+       Options may come before or after USER.
+
+EXAMPLES
+       As student (the password typed is root's):
+
+           $ su -c id
+           Password:
+           su: student (uid 1000) became root
+           uid=0(root) gid=0(root) groups=0(root)
+
+       The "su:" line is the log message, which the kernel prints on the
+       console. As root, no password is asked:
+
+           # su - student -c 'id; pwd'
+           su: root (uid 0) became student
+           uid=1000(student) gid=1000(student) groups=1000(student),10(wheel)
+           /home/student
+
+EXIT STATUS
+       The exit status of the shell or COMMAND; 1 if authentication fails
+       or USER does not exist; 2 for a usage error.
+
+FILES
+       /etc/passwd, /etc/shadow, /etc/group
+
+DIFFERENCES FROM LINUX
+       No -m/-p, -s SHELL, -g/-G or --session-command; there is no PAM and
+       no wheel restriction on who may try.
+
+SEE ALSO
+       sudo(1), login(1), passwd(1), id(1), shadow(5)

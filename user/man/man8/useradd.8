@@ -1,0 +1,68 @@
+USERADD(8)                      kern36 manual                       USERADD(8)
+
+NAME
+       useradd - create a user account
+
+SYNOPSIS
+       useradd [-u UID] [-g GROUP] [-G GROUP,...] [-d HOME] [-s SHELL]
+               [-c COMMENT] [-m] NAME
+
+DESCRIPTION
+       useradd adds the user NAME to /etc/passwd and /etc/shadow. Only
+       root may run it. The new account is locked (its hash is "!") until
+       root gives it a password with "passwd NAME".
+
+       Without -u, the user ID is one more than the highest ID from 1000 to
+       59999 already in use (1000 if there is none), moved up further if
+       needed so that a group with the same number does not exist yet.
+       Without -g, a private group with the user's name and the same ID is
+       added to /etc/group. Without -d, the home directory is /home/NAME;
+       it is created only with -m.
+
+       A NAME may contain lower-case letters, digits, "_" and "-", up to 32
+       characters. The files are changed safely: useradd holds the lock
+       /etc/.pwd.lock while it writes a complete new copy of each file and
+       renames it into place.
+
+OPTIONS
+       -u UID The user ID.
+       -g GROUP
+              The primary group (name or number), which must exist. No
+              private group is created.
+       -G GROUP,...
+              Also add the user to these existing groups.
+       -d HOME
+              The home directory (an absolute path).
+       -s SHELL
+              The login shell (default /bin/sh).
+       -c COMMENT
+              The comment field (no ":" or ",").
+       -m     Create the home directory, mode 0750, owned by the user.
+
+EXAMPLES
+           # useradd -m -G wheel -c 'Alice Smith' alice
+           useradd: new user alice uid 1001 gid 1001
+           # grep alice /etc/passwd /etc/group /etc/shadow
+           /etc/passwd:alice:x:1001:1001:Alice Smith:/home/alice:/bin/sh
+           /etc/group:wheel:x:10:student,alice
+           /etc/group:alice:x:1001:
+           /etc/shadow:alice:!:20780:0:99999:7:::
+           # passwd alice
+
+       The line "useradd: new user ..." is the log message, which the
+       kernel prints on the console.
+
+EXIT STATUS
+       0 on success; 1 on failure (not root, the name or ID exists, a group
+       does not exist); 2 for a usage error.
+
+FILES
+       /etc/passwd, /etc/shadow, /etc/group, /etc/.pwd.lock
+
+DIFFERENCES FROM LINUX
+       No /etc/default/useradd or /etc/skel (nothing is copied into a new
+       home), no -e, -f, -k, -r, -p or -o.
+
+SEE ALSO
+       userdel(8), usermod(8), groupadd(8), passwd(1), passwd(5),
+       shadow(5), group(5)

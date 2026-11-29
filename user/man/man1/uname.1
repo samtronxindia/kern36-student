@@ -1,0 +1,44 @@
+UNAME(1)                        kern36 manual                         UNAME(1)
+
+NAME
+       uname - print the name and version of the running kernel
+
+SYNOPSIS
+       uname [-asnrvmo]
+
+DESCRIPTION
+       uname prints fields of the uname(2) structure, separated by spaces,
+       in the fixed order: kernel name, host name, release, version,
+       machine, operating system. Without options it prints the kernel
+       name.
+
+       On kern36 the kernel name and the operating system are both
+       "kern36". The host name starts as "kern36", is set by init(8) from
+       /etc/hostname at boot, and can be changed by root with hostname(1).
+       The version holds the build date of the kernel.
+
+OPTIONS
+       -a     All fields.
+       -s     Kernel name.
+       -n     Host name.
+       -r     Kernel release.
+       -v     Kernel version (build number and date).
+       -m     Machine (always x86_64). -p and -i are accepted and print the
+              same.
+       -o     Operating system. On a Linux host it prints "GNU/Linux".
+
+EXAMPLES
+           $ uname -a
+           kern36 kern36 0.3 #1 Nov 23 2026 04:22:15 x86_64 kern36
+
+EXIT STATUS
+       0; 1 for an unknown option.
+
+DIFFERENCES FROM LINUX
+       -a prints six fields; GNU uname -a also prints the processor and
+       hardware platform when they are known. There are no long options.
+       Programs that must not run outside kern36 (reboot(8), for example)
+       look at the kernel name.
+
+SEE ALSO
+       hostname(1), uptime(1), cpuinfo(1), intro(7)

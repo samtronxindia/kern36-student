@@ -1,0 +1,45 @@
+PASSWD(5)                       kern36 manual                        PASSWD(5)
+
+NAME
+       passwd - the user account file
+
+SYNOPSIS
+       /etc/passwd
+
+DESCRIPTION
+       /etc/passwd has one line per user, with seven fields separated by
+       colons:
+
+           NAME:PASSWORD:UID:GID:COMMENT:HOME:SHELL
+
+       NAME     the login name
+       PASSWORD always "x": the password hash is in /etc/shadow, which only
+                root can read
+       UID      the user ID, a number; 0 is root
+       GID      the number of the user's primary group (see group(5))
+       COMMENT  free text, usually the person's full name
+       HOME     the home directory; login(1) changes to it
+       SHELL    the program login(1) and su(1) run; /bin/sh if empty
+
+       The kernel knows only numbers: the file exists so that programs can
+       translate between names and numbers (ls -l, id, ps -u) and so that
+       login can find the account. The C library functions getpwnam(3),
+       getpwuid(3) and getpwent(3) read it line by line; a line that does
+       not have seven fields or has a non-numeric ID is skipped.
+
+       The file must be readable by everyone (mode 0644) and is changed by
+       useradd(8), userdel(8) and usermod(8), which rewrite it safely (lock
+       file, new file, rename). Edit it by hand only as root, and with care.
+
+EXAMPLES
+       The file installed with kern36:
+
+           root:x:0:0:root:/root:/bin/sh
+           student:x:1000:1000:Student:/home/student:/bin/sh
+           nobody:x:65534:65534:Unprivileged user:/nonexistent:/bin/false
+
+FILES
+       /etc/passwd
+
+SEE ALSO
+       shadow(5), group(5), login(1), id(1), useradd(8)

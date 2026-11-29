@@ -1,0 +1,76 @@
+VI(1)                           kern36 manual                            VI(1)
+
+NAME
+       vi - a small modal text editor in the style of vi
+
+SYNOPSIS
+       vi [FILE]
+
+DESCRIPTION
+       vi is kern36's own small editor that works like the classic vi. It
+       has three modes. In NORMAL mode, where it starts, keys are
+       commands; i, a, o and the other insert commands switch to INSERT
+       mode, where keys are text, until Esc (or Ctrl+C) returns to NORMAL
+       mode; ":" and "/" read a command line or a search text at the bottom
+       of the screen. The last line shows messages and the cursor position.
+       Type :help inside vi for a summary. vi needs a terminal; if its input
+       ends it quits without saving.
+
+       NORMAL mode. Most commands take a count first: 3dd deletes three
+       lines, 10j moves down ten lines, 42G goes to line 42.
+
+       h j k l, arrows    left, down, up, right
+       0 ^ $              start of line, first non-blank, end of line
+       w b e              next word, previous word, end of word
+       gg G               first line, last line (NG: line N)
+       Ctrl+F Ctrl+B      a page down, up
+       Ctrl+D Ctrl+U      half a page down, up
+       i a                insert before, after the cursor
+       I A                insert at the start, the end of the line
+       o O                open a new line below, above
+       x X                delete the character under, before the cursor
+       dd dw d$ D         delete line(s), word, to the end of the line
+       cc cw c$ C         change (delete, then insert) line, word, to the
+                          end of the line
+       yy yw y$           copy line(s), word, to the end of the line
+       p P                paste after, before the cursor (lines: below,
+                          above)
+       r CHAR             replace the character under the cursor
+       J                  join the next line onto this one
+       u Ctrl+R           undo, redo (up to 64 steps)
+       /TEXT n N          search forward for TEXT, next match, previous
+       ZZ                 save and quit
+       Ctrl+G             show the file name and the number of lines
+       Ctrl+L             redraw the screen
+
+       COMMAND mode:
+
+       :w [FILE]          write (to FILE)
+       :q                 quit (refused with unsaved changes)
+       :q!                quit without saving
+       :wq [FILE], :x     write and quit
+       :N                 go to line N
+       :set nu, :set nonu show or hide line numbers
+       :help, :h          the quick reference
+
+EXAMPLES
+           $ vi /tmp/v.txt
+           (type: ihello vi Enter line two Esc ggyyP :wq Enter)
+           $ cat /tmp/v.txt
+           hello vi
+           hello vi
+           line two
+
+EXIT STATUS
+       0; 1 if standard input is not a terminal or if the input ended
+       (the terminal went away) while there were unsaved changes: vi then
+       exits without writing the file and says so on standard error; 2 for
+       a usage error.
+
+DIFFERENCES FROM LINUX
+       This is not vim: no visual mode, no named registers, no regular
+       expressions (the search is plain text), no "." repeat, no
+       :s substitution, no split windows, no .vimrc.
+
+SEE ALSO
+       kilo(1), edit(1), more(1)

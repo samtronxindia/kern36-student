@@ -1,0 +1,76 @@
+MALLOCWATCH(1)                  kern36 manual                   MALLOCWATCH(1)
+
+NAME
+       mallocwatch - draw the malloc heap after every call of a command
+
+SYNOPSIS
+       mallocwatch [-v] [-s MS] [-S] [-w WIDTH] COMMAND [ARG...]
+
+DESCRIPTION
+       mallocwatch runs COMMAND and, after every call it makes to malloc,
+       free or realloc (calloc counts as malloc), prints what the C
+       library's allocator did and what its heap looks like now:
+
+       malloc(300) = 0x4130a0  [B]: block of 320 bytes (300 asked + 16
+       header/footer + 4 padding)
+           split: a free block of 65376 bytes -> 320 used + 65056 still
+           free
+         heap |AB.............................................| 64 KiB
+         blocks: A128 B320 .65056
+         free list: 65056
+         in use 448 bytes; free 65056 bytes in 1 block, largest 65056;
+         fragmentation 0% (1 - largest free / all free)
+
+       (the lines are longer on the screen). Each allocated block gets a
+       letter, in the order of allocation; free blocks are dots. The
+       events below the call are those of the allocator: a free block
+       split in two, a freed block merged (coalesced) with a free
+       neighbour before it, after it or on both sides, the heap grown
+       with sbrk, a new arena, a request of 128 KiB or more given its own
+       mmap. The free list is shown in list order (the allocator pushes
+       freed blocks at its head and takes the first block that is big
+       enough). The fragmentation figure is 1 minus the largest free block
+       divided by all free bytes: 0% when all free memory is in one piece.
+
+       How it works: mallocwatch starts COMMAND with the environment
+       variable MALLOC_TRACE set to the number of a pipe; kern36's malloc
+       then writes a text record of each call to that file descriptor.
+       Without MALLOC_TRACE malloc writes nothing. Only programs linked
+       with kern36's C library produce records; for others mallocwatch
+       says that there were none. The output of COMMAND itself is not
+       synchronized with mallocwatch's and may appear earlier.
+
+OPTIONS
+       -v     List every block with its address, and the whole free list
+              with addresses.
+       -s MS  Wait MS milliseconds after each call shown. The command
+              waits too, as soon as the pipe between them is full.
+       -S     Step: after each call, wait for ENTER (read from /dev/tty).
+       -w WIDTH
+              The width of the heap row in characters (8 to 200, default
+              64). Every block gets at least one character.
+
+EXAMPLES
+       alloc-coalesce, alloc-fragmentation and vm-brk are demonstration
+       programs from user/demo (docs/observe-vm.md).
+       mallocwatch alloc-coalesce
+              Three blocks split off the heap, then freed: coalescing with
+              the block after, then with both sides.
+       mallocwatch -S alloc-fragmentation
+              Holes between used blocks, step by step.
+       mallocwatch vm-brk 4
+              malloc growing the heap with sbrk.
+
+EXIT STATUS
+       The exit status of COMMAND, or 128 plus the signal number that
+       killed it; 1 if it could not be started, 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       GNU libc has its own malloc tracing (the MALLOC_TRACE variable
+       names a file for mtrace(3), with a different format) and
+       malloc_stats(3); valgrind and heaptrack trace allocations from
+       outside. mallocwatch only works with kern36's allocator.
+
+SEE ALSO
+       pagewatch(1), memwatch(1); docs/observe-vm.md in the kern36 source
+       tree.

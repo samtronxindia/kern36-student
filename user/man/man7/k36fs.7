@@ -1,0 +1,62 @@
+K36FS(7)                        kern36 manual                         K36FS(7)
+
+NAME
+       k36fs - the kern36 journaling file system, from a user's view
+
+DESCRIPTION
+       K36FS is kern36's own file system, used for the root disk. It was
+       written from scratch for the course; docs/k36fs.md in the source
+       tree specifies every byte of its on-disk format.
+
+       What a user sees is an ordinary Unix file system: regular files,
+       directories, symbolic links, hard links (up to 65000 per file), an
+       owner, a group and 12 permission bits per file, and access,
+       modification and status-change times with nanoseconds. A name may
+       have up to 255 bytes, anything except "/" and NUL. Files may be up
+       to 16 TiB. Blocks are 4 KiB. The number of inodes, and so of files,
+       is fixed when the volume is made (one per 16 KiB of disk by
+       default); df -i shows how many are left.
+
+       Inside, files map their data with a B+tree of extents (runs of
+       consecutive blocks), directories are hash tables that grow by
+       splitting, the disk is divided into allocation groups each with its
+       own block and inode bitmaps, and every metadata block carries a
+       CRC32C checksum that is verified when it is read.
+
+       Journaling. A change such as creating a file touches several
+       metadata blocks: a directory block, an inode, a bitmap. If the power
+       fails between those writes, the file system would be inconsistent.
+       K36FS therefore first writes all the changed metadata blocks of one
+       operation, as one transaction, to a log on the disk (the journal),
+       followed by a commit block, and only later writes them to their
+       real places (a checkpoint). After a crash, the next mount replays
+       the transactions that have a valid commit block and ignores the one
+       that was cut off, so the metadata is always consistent: an operation
+       happened completely or not at all (OSTEP chapter 42; lab 7 is about
+       this replay).
+
+       File data is not journaled, but it is written before the metadata
+       that points to it is committed ("ordered" mode, as in ext4): after a
+       crash a file may lack its last writes, but it never shows blocks
+       that belonged to another file. Overwriting existing data in place
+       is not atomic. sync(1) forces everything to disk; halt and reboot
+       do it for you.
+
+       Tools (programs of the build host, in fs/k36fs/tools): mkfs.k36fs
+       makes a volume (make fsimage uses it to build the root image),
+       fsck.k36fs checks one, k36fs-debug shows its blocks.
+
+EXAMPLES
+           $ df -i /
+           Filesystem         Inodes      IUsed      IFree IUse% Mounted on
+           k36fs                3968        259       3709    7% /
+           $ mount
+           ahci1 on / type k36fs (rw, label 'k36-root')
+
+DIFFERENCES FROM LINUX
+       No extended attributes, ACLs, quotas, sparse preallocation,
+       creation time or online repair. Directories never shrink. Only K36FS
+       and FAT32 (type vfat, for /boot) can be mounted.
+
+SEE ALSO
+       mount(1), df(1), sync(1), stat(1), ln(1), hier(7)

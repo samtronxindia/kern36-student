@@ -1,0 +1,69 @@
+LS(1)                           kern36 manual                            LS(1)
+
+NAME
+       ls - list directory contents
+
+SYNOPSIS
+       ls [-laA1CRhdFrtSi] [--color[=WHEN]] [FILE...]
+
+DESCRIPTION
+       For each FILE that is a directory, ls lists the names in it; for
+       every other FILE it lists the FILE itself. Without FILE it lists the
+       current directory. Files given on the command line are listed first,
+       together, then each directory with a "NAME:" heading if more than
+       one was named. Names are sorted by byte value (upper case before
+       lower case) unless -t or -S is given. Names starting with "." are
+       hidden unless -a or -A is given.
+
+       When standard output is a terminal, names are printed in columns
+       that fit the terminal width (filled top to bottom) and coloured:
+       directories blue, symbolic links cyan (red in -l if the target does
+       not exist), executable files green, devices yellow. In a pipe or a
+       file, ls prints one name per line without colours.
+
+OPTIONS
+       -l     Long format: type and permissions, number of links, owner,
+              group, size in bytes (major, minor for devices),
+              modification time, name, and "-> TARGET" for a symbolic link.
+              Files modified within the last six months show the time,
+              older ones the year. A directory listing starts with "total
+              N", the KiB allocated to the files listed.
+       -a     Also list names starting with ".", including . and ..
+       -A     Like -a, but without . and ..
+       -1     One name per line.
+       -C     Columns, even when the output is not a terminal.
+       -R     List subdirectories recursively.
+       -h     With -l: sizes in K, M, G.
+       -d     List directories themselves, not their contents.
+       -F     Append a mark to names: / directory, * executable, @
+              symbolic link, | FIFO, = socket.
+       -r     Reverse the sort order.
+       -t     Sort by modification time, newest first.
+       -S     Sort by size, largest first.
+       -i     Print each file's inode number first.
+       --color[=WHEN]
+              WHEN is always (or yes, the default for --color), never (or
+              no), or auto (colour only on a terminal).
+       --all  The same as -a.
+       --help Print a usage line on standard output.
+
+EXAMPLES
+           $ ls -l /etc/passwd /etc/shadow
+           -rw-r--r-- 1 root root 143 Nov 23 04:22 /etc/passwd
+           -rw------- 1 root root 297 Nov 23 04:22 /etc/shadow
+           $ ls -ld /tmp /home/student
+           drwxr-x--- 2 student student 8192 Nov 23 04:22 /home/student
+           drwxrwxrwt 2 root    root    8192 Nov 23 04:22 /tmp
+           $ ls -F /usr/share
+           doc/  examples/
+
+EXIT STATUS
+       0 on success; 1 if a file inside a directory could not be examined;
+       2 if a FILE operand does not exist or a directory cannot be read.
+
+DIFFERENCES FROM LINUX
+       Columns are separated by spaces, never tabs. There is no -c, -u,
+       -n, -g, -o, -s, -X or --time-style; all times are shown in UTC.
+
+SEE ALSO
+       stat(1), find(1), du(1), chmod(1)

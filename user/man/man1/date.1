@@ -1,0 +1,46 @@
+DATE(1)                         kern36 manual                          DATE(1)
+
+NAME
+       date - print the date and time
+
+SYNOPSIS
+       date [-u] [-R] [-I] [-d DATE] [+FORMAT]
+
+DESCRIPTION
+       date prints the current time, or the time given with -d, in the
+       format "%a %b %e %H:%M:%S %Z %Y". kern36 has no time zones: all
+       times are UTC. The clock is read from the PC's real-time clock at
+       boot.
+
+       +FORMAT gives another format with the conversions of strftime(3):
+       %Y year, %m month, %d day, %H:%M:%S time, %j day of the year, %a
+       and %b day and month names, %s seconds since 1970, %% a percent
+       sign, and so on. An empty format prints an empty line.
+
+OPTIONS
+       -u, --utc
+              Accepted for compatibility; times are always UTC.
+       -R     The format of e-mail headers: "Fri, 02 Jan 1970 00:00:00
+              +0000".
+       -I     Only the date, as YYYY-MM-DD.
+       -d DATE
+              Show DATE instead of now. DATE is @SECONDS (since 1970) or
+              "YYYY-MM-DD", optionally followed by " HH:MM" or " HH:MM:SS".
+
+EXAMPLES
+           $ date
+           Mon Nov 23 04:26:51 UTC 2026
+           $ date -d @0
+           Thu Jan  1 00:00:00 UTC 1970
+           $ date -d '2024-02-29 13:05' '+%Y-%m-%d %H:%M:%S %s %j'
+           2024-02-29 13:05:00 1709211900 060
+
+EXIT STATUS
+       0; 1 for a bad option or date.
+
+DIFFERENCES FROM LINUX
+       date cannot set the clock, and -d understands only the two forms
+       above (no "yesterday" or "next week").
+
+SEE ALSO
+       uptime(1), touch(1)

@@ -1,0 +1,5 @@
+a:
+b:val
+c:
+rest=rest
+[exit 0]

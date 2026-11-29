@@ -1,0 +1,49 @@
+VTOP(1)                         kern36 manual                          VTOP(1)
+
+NAME
+       vtop - show how a virtual address is translated, level by level
+
+SYNOPSIS
+       vtop [-p PID] [ADDR...]
+
+DESCRIPTION
+       vtop asks the kernel to translate virtual addresses through the four
+       levels of x86-64 page tables (PML4, PDPT, PD, PT), with the
+       kernel's own page-table walk, and prints every step: the four 9-bit
+       indexes and the offset the address is split into, and for each
+       level the physical address of the table, the index used and the
+       64-bit entry found, with its flags (P present, W writable, U user,
+       A accessed, D dirty, PS large page, NX no-execute). Then it gives
+       the page size, the physical address and the effective permissions,
+       or the level whose entry is not present. Use it to check a
+       translation you did by hand (lab 5, labs/lab5/handout.md).
+
+       Without ADDR, vtop translates a few of its own addresses: code,
+       data, heap, stack, and a kernel address (mapped with a 2 MiB page).
+       ADDR is hexadecimal; "0x" is optional.
+
+OPTIONS
+       -p PID Translate in the address space of process PID (root only).
+
+EXAMPLES
+           $ vtop | head -n 9
+           vtop: process 50 translating some of its own addresses
+           virtual address 0x0000000000401060  (main: program code)
+             split: PML4 index 0, PDPT index 0, PD index 2, PT index 1,
+           offset 0x060
+             level 4 PML4 table at phys 0xbe9000    entry [  0] =
+           0x0000000000bea027  P W U A
+           ...
+             => 4 KiB page at frame 0xbee000 + offset 0x60 = physical
+           0xbee060
+                effective permissions: read-only, user, executable
+
+       (Long lines are split here; the physical addresses differ from run
+       to run.)
+
+EXIT STATUS
+       0 if every address could be examined; 1 otherwise; 2 for a usage
+       error.
+
+SEE ALSO
+       ptdump(1), lab5test(1), memmap(1)

@@ -1,0 +1,74 @@
+K36_KINFO(2)                    kern36 manual                     K36_KINFO(2)
+
+NAME
+       k36_kinfo - get kernel information as text
+
+SYNOPSIS
+       #include <k36.h>
+       #include <k36_kinfo.h>
+
+       long k36_kinfo(int what, char *buf, size_t cap);
+
+DESCRIPTION
+       k36_kinfo (kern36 system call 1001) writes a text report chosen by
+       what into buf. It is how lsblk, mount, memmap, acpi, lsacpi, lsusb
+       and lspci get their data, since kern36 has no /proc or /sys.
+
+       At most cap bytes are written, NUL-terminated if the text fits, and
+       the length of the whole text (without the NUL) is returned, as
+       snprintf(3) does: if the result is cap or more, call again with a
+       bigger buffer. buf may be NULL when cap is 0, to ask for the length.
+
+       Every report is made of lines. Lines that start with "#" are a
+       header naming the columns; the columns are separated by one space;
+       "-" marks an empty field; only the last column may contain spaces.
+       The reports (constants from <k36_kinfo.h>) are:
+
+       K36_KINFO_BLOCKDEVS (1)
+              NAME MAJ:MIN SIZE_BYTES SECTOR_SIZE RO PARENT CONTENT
+              MOUNTPOINT MODEL: disks and partitions.
+       K36_KINFO_MOUNTS (2)
+              DEVICE MOUNTPOINT FSTYPE RO BLOCK_SIZE BLOCKS FREE_BLOCKS
+              INODES FREE_INODES LABEL.
+       K36_KINFO_PCI (3)
+              SLOT VENDOR:DEVICE CLASS.SUB.PROGIF IRQ DESCRIPTION.
+       K36_KINFO_MEMINFO (4)
+              "Key: value kB" lines: MemTotal, MemFree, MemUsed.
+       K36_KINFO_MEMMAP (5)
+              START END SIZE_KIB TYPE: the firmware's memory map.
+       K36_KINFO_IOSTAT (6)
+              "key value" counters of the I/O subsystem, for tests.
+       K36_KINFO_ACPI_POWER (7), K36_KINFO_ACPI_THERMAL (8)
+              Batteries and AC adapters; thermal zones (tenths of a degree
+              Celsius).
+       K36_KINFO_ACPI_DEVICES (9), K36_KINFO_ACPI_PCIIRQ (10),
+       K36_KINFO_ACPI_IRQS (11), K36_KINFO_ACPI_STATUS (12)
+              The ACPI namespace devices, the PCI interrupt routing, the
+              interrupt lines, and the interpreter's status.
+       K36_KINFO_USB (13), K36_KINFO_USB_DESC (14)
+              USB root hubs and devices, and their raw descriptors.
+       K36_KINFO_VMSTAT (24)
+              "key value" lines about memory in page frames (frames_total,
+              frames_free, frames_user, frames_shared, frames_pagetable,
+              frames_kheap, ...) and page-fault counters since boot, then
+              PID RSS_PAGES PT_PAGES VMAS VSZ_KB NAME per process; used by
+              memwatch(1).
+
+       Any user may call it.
+
+EXAMPLES
+       Two calls: one for the length, one for the text.
+
+           long n = k36_kinfo(K36_KINFO_MOUNTS, NULL, 0);
+           char *t = malloc(n + 1);
+           k36_kinfo(K36_KINFO_MOUNTS, t, n + 1);
+           fputs(t, stdout);
+
+RETURN VALUE
+       The length of the text on success; -1 with errno EINVAL (unknown
+       what), EFAULT (bad buf), ENODATA (not available: no ACPI, no USB
+       controller), ENOMEM, or ENOSYS on Linux.
+
+SEE ALSO
+       lsblk(1), mount(1), memmap(1), acpi(1), lsacpi(1), lsusb(1),
+       lspci(1), k36_netinfo(2), syscalls(2)

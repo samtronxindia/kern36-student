@@ -1,0 +1,84 @@
+pkg - the kern36 package manager
+================================
+
+Everything on this system belongs to a package: the kernel, the boot loader, the shell,
+the commands, this file. pkg installs, upgrades and removes them from repositories, and it
+checks a digital signature on everything it downloads.
+
+Keeping the system up to date
+-----------------------------
+    sudo pkg update          fetch the list of packages from every repository
+    sudo pkg upgrade         install every newer version (asks first; -y: don't ask)
+
+Commands that change the system need root: as a normal user, put "sudo" in front.
+"pkg install x" without sudo answers "are you root?".
+
+    sudo pkg install NAME...         install packages and what they need
+    sudo pkg install NAME=VERSION    a particular version
+    sudo pkg install ./file.k36pkg   a package file you have
+    sudo pkg remove NAME...          remove packages (and what needs them)
+    sudo pkg reinstall NAME...       install the same version again
+
+Looking around (anyone)
+-----------------------
+    pkg list                  every package; --installed, --upgradable
+    pkg search WORD           search names and descriptions
+    pkg info NAME             details: version, size, dependencies, ...
+    pkg files NAME            the files of an installed package
+    pkg owner /bin/ls         which package a file belongs to
+    pkg verify [NAME]         check every installed file against its recorded checksum,
+                              type, permissions and owner ("modified configuration file"
+                              is fine: you changed it on purpose)
+    pkg sources               the configured repositories
+
+Repositories
+------------
+/etc/pkg/sources.list (and /etc/pkg/sources.list.d/*.list), one per line:
+
+    repo http://samirtalegaon.com/kern36/student [key=kern36-student]
+                                       the course repository (only its key is accepted)
+    repo http://10.0.2.2:8080          a web server (10.0.2.2 = the host under QEMU)
+    repo file:///mnt/repo              a directory, e.g. a disk you mounted
+    repo URL [trusted=yes]             no signature check - local experiments only!
+    repo URL [auth=NAME]               send the "user:password" line of /etc/pkg/auth/NAME
+                                       (root only, mode 0600; plain HTTP: anyone watching
+                                       the network can read it)
+
+    sudo pkg add-repo URL KEYFILE      add a repository and its public key
+    sudo pkg remove-repo URL
+
+Every repository index must be signed with a key in /etc/pkg/keys/. pkg refuses an
+index that is unsigned, signed by an unknown key, modified after signing, older than one
+it has already seen (a "rollback"), or expired; and a package whose checksum differs from
+the signed index. There is no encryption: others can see what you download, but they cannot
+change it without pkg noticing.
+
+Held packages
+-------------
+A disk built with "make run" / "make fsimage" runs the kernel and lab programs you built
+from your own code, so /etc/pkg/hold lists kernel, bootloader and lab-tools: "pkg upgrade"
+updates everything else and prints one line saying so ("pkg: not changing kernel ...").
+Rebuild with "make run" to change those. A release image ("make release-image") has no
+holds: pkg upgrades its kernel too.
+
+If something goes wrong
+-----------------------
+pkg changes the system in one transaction: new files are unpacked next to the old ones
+first and switched over only when everything is ready. If the power fails or pkg is killed,
+the next boot (or the next pkg command, or "sudo pkg recover") finishes or undoes the
+interrupted transaction.
+Configuration files you changed are kept; the new version is saved as FILE.pkgnew.
+
+The kernel and the boot loader live on the EFI System Partition, mounted on /boot
+(/etc/rc runs "mountboot"). A kernel upgrade keeps the previous kernel as /boot/kernel.old
+and takes effect at the next "reboot". If a new kernel ever fails to boot, rename
+\kernel.old to \kernel.elf from the UEFI shell, or boot your USB stick.
+
+Files
+-----
+/var/lib/pkg/status        the database of installed packages
+/var/lib/pkg/lists/        the verified repository indexes
+/var/cache/pkg/archives/   downloaded packages ("sudo pkg clean" empties it)
+/etc/pkg/                  sources, trusted keys, hold, auth/ (passwords)
+
+More: docs/packages.md in the kern36 source tree.

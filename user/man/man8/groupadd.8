@@ -1,0 +1,29 @@
+GROUPADD(8)                     kern36 manual                      GROUPADD(8)
+
+NAME
+       groupadd - create a group
+
+SYNOPSIS
+       groupadd [-g GID] NAME
+
+DESCRIPTION
+       groupadd adds the group NAME, with no members, to /etc/group. Only
+       root may run it. Without -g, the group ID is one more than the
+       highest ID from 1000 to 59999 in use (1000 if there is none). Add
+       members with usermod(8).
+
+OPTIONS
+       -g GID The group ID; it must not be in use.
+
+EXAMPLES
+           # groupadd -g 2000 project
+           # usermod -aG project student
+
+EXIT STATUS
+       0 on success; 1 on failure; 2 for a usage error.
+
+FILES
+       /etc/group, /etc/.pwd.lock
+
+SEE ALSO
+       usermod(8), useradd(8), group(5)

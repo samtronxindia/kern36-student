@@ -1,0 +1,52 @@
+CHMOD(1)                        kern36 manual                         CHMOD(1)
+
+NAME
+       chmod - change file permissions
+
+SYNOPSIS
+       chmod [-Rv] MODE FILE...
+
+DESCRIPTION
+       chmod sets the permission bits of each FILE. Only the file's owner
+       and root may do this. MODE is either an octal number or a symbolic
+       description.
+
+       An octal MODE sets all bits at once: 4000 set-user-ID, 2000
+       set-group-ID, 1000 sticky, then three digits for the owner, the
+       group and others, each the sum of 4 (read), 2 (write) and 1
+       (execute, or search for a directory). 755 means rwxr-xr-x.
+
+       A symbolic MODE is a comma-separated list of clauses WHO OP PERMS:
+       WHO is any of u (owner), g (group), o (others), a (all); OP is +
+       (add), - (remove) or = (set exactly); PERMS is any of r, w, x, X
+       (execute only if the file is a directory or already executable by
+       someone), s (set-user-ID with u, set-group-ID with g) and t
+       (sticky). Without WHO, the bits that are set in the umask are left
+       alone.
+
+       A symbolic link given on the command line is followed. If a
+       non-root user sets the set-group-ID bit on a file whose group the
+       user is not in, the kernel clears that bit.
+
+OPTIONS
+       -R     Change directories and everything below them. Symbolic links
+              found inside the tree are skipped.
+       -v     Print the new mode of every file changed, in octal.
+
+EXAMPLES
+           $ chmod -v u+x,go-r m
+           mode of 'm' changed to 0700
+           $ chmod -v 640 m
+           mode of 'm' changed to 0640
+           $ chmod g+z m
+           chmod: invalid mode: 'g+z'
+
+EXIT STATUS
+       0 if every FILE was changed; 1 otherwise.
+
+DIFFERENCES FROM LINUX
+       No --reference, -c or -f. Symbolic copies such as g=u are not
+       supported.
+
+SEE ALSO
+       ls(1), stat(1), chown(1), sh(1)

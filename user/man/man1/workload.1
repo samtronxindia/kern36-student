@@ -1,0 +1,65 @@
+WORKLOAD(1)                     kern36 manual                      WORKLOAD(1)
+
+NAME
+       workload - run jobs and report how the scheduler ran them
+
+SYNOPSIS
+       workload [-p] JOB...
+
+DESCRIPTION
+       workload starts one child process per JOB, lets them compete for the
+       CPU, and reads the kernel's scheduling trace, which records which
+       process was on the CPU in every 1 ms timer tick. It prints the
+       result in a simple text format that schedviz(1) draws as a chart. It
+       is the measuring tool of lab 4 (labs/lab4/handout.md); see
+       scheduling(7).
+
+       A JOB is NAME:RUN[@ARRIVE][,io=BURST/SLEEP][,yield=Y]:
+
+       NAME      a short name (at most 8 characters)
+       RUN       milliseconds of CPU time the job needs
+       @ARRIVE   when it arrives, in ms after the start (default 0)
+       io=B/S    an interactive job: compute B ms, then sleep S ms, again
+                 and again until RUN ms of CPU are used
+       yield=Y   call sched_yield(2) after every Y ms of CPU
+
+       Jobs that arrive at 0 are released in the order given. All times in
+       the output are milliseconds since the jobs were released. The
+       output lines are:
+
+       job NAME pid PID arrive MS run MS io BURST/SLEEP
+       seg START LEN WHO     WHO ran for LEN ms: a job name, "-" for
+                             another process, "." for idle
+       prio MS NAME=LEVEL ...  (with -p)
+       io NAME wakeups N avg_late_us U max_late_us M
+       result NAME arrive A first F done D response R turnaround T
+       average response R turnaround T
+
+       Response time is first run minus arrival; turnaround time is
+       completion minus arrival (OSTEP chapter 7).
+
+OPTIONS
+       -p     Also sample every job's scheduling priority (the PRI of ps
+              -l) every 10 ms, for the MLFQ part of lab 4.
+
+EXAMPLES
+       Under the default scheduler:
+
+           $ workload A:30 B:20@5
+           # workload: 2 jobs, trace of 5 segments
+           job A pid 19 arrive 0 run 30 io 0/0
+           job B pid 20 arrive 5 run 20 io 0/0
+           seg 1 10 A
+           seg 11 10 B
+           seg 21 10 A
+           seg 31 10 B
+           seg 41 10 A
+           result A arrive 0 first 1 done 51 response 1 turnaround 51
+           result B arrive 5 first 11 done 41 response 6 turnaround 36
+           average response 3.5 turnaround 43.5
+
+EXIT STATUS
+       0 on success; non-zero for a bad JOB or other errors.
+
+SEE ALSO
+       schedviz(1), spin(1), napper(1), scheduling(7)

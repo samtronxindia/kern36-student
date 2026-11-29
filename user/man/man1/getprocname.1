@@ -1,0 +1,27 @@
+GETPROCNAME(1)                  kern36 manual                   GETPROCNAME(1)
+
+NAME
+       getprocname - try the k36_getprocname system call (lab 3)
+
+SYNOPSIS
+       getprocname [PID...]
+
+DESCRIPTION
+       getprocname calls k36_getprocname(2), the system call you add to the
+       kernel in lab 3, and prints "PID: NAME (N characters)". Without
+       arguments it asks for PID 0, which means the calling process itself.
+       Errors are printed with perror(3). Before the system call exists,
+       every call fails with "Function not implemented" (ENOSYS).
+
+EXAMPLES
+           $ getprocname
+           0: getprocname (11 characters)
+           $ getprocname 1 99999
+           1: init (4 characters)
+           getprocname: pid 99999: No such process
+
+EXIT STATUS
+       0 if every call succeeded; 1 otherwise.
+
+SEE ALSO
+       k36_getprocname(2), ps(1), syscount(1), uptime_ms(1)

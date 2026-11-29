@@ -1,0 +1,58 @@
+FETCH(1)                        kern36 manual                         FETCH(1)
+
+NAME
+       fetch - download a file over HTTP
+
+SYNOPSIS
+       fetch [-q] [-v] [-o FILE] [-m MAXREDIRS] [-T SECONDS] URL
+
+DESCRIPTION
+       fetch sends an HTTP/1.1 GET request for URL and writes the body of
+       the answer to standard output, or to FILE. URL has the form
+       http://HOST[:PORT]/PATH ("http://" may be left out). There is no
+       HTTPS: kern36 has no TLS library, and an https:// URL is refused.
+
+       fetch follows redirections (301, 302, 303, 307, 308), up to 5 by
+       default, and understands both Content-Length and chunked answers.
+       Unless -q is given, a summary line with the status, the size and the
+       speed is printed on standard error at the end.
+
+OPTIONS
+       -o FILE
+              Write the body to FILE ("-" is standard output).
+       -q     No summary line and no redirection messages.
+       -v     Print the request and the response headers on standard error.
+       -m MAXREDIRS
+              Follow at most MAXREDIRS redirections.
+       -T SECONDS
+              The timeout for connecting and for each read (default 30).
+
+EXAMPLES
+       With httpd(1) running on port 8080:
+
+           $ fetch -q -o /tmp/i.html http://127.0.0.1:8080/index.html
+           $ wc -c /tmp/i.html
+           445 /tmp/i.html
+           $ fetch http://localhost:8080/nosuch
+           <html><head><title>404 Not Found</title></head><body><h1>404 Not F
+           ound</h1><hr>kern36 httpd</body></html>
+           fetch: http://localhost:8080/nosuch: HTTP 404, 106 bytes in 0.005 s
+            (20 KiB/s)
+           fetch: server returned 404
+           $ fetch https://example.com/
+           fetch: https://example.com/: HTTPS is not supported (kern36 has no
+           TLS); use http://
+
+       (Long lines are split here.)
+
+EXIT STATUS
+       0 for a 2xx answer; 1 for an HTTP error status (the error page is
+       still written) or too many redirections; 2 for network errors and
+       bad URLs.
+
+DIFFERENCES FROM LINUX
+       This is not curl or wget: no HTTPS, no POST, no resuming, no
+       recursive download, one URL per call.
+
+SEE ALSO
+       httpd(1), nc(1), host(1), pkg(1)

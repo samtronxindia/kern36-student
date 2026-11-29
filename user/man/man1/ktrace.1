@@ -1,0 +1,100 @@
+KTRACE(1)                       kern36 manual                        KTRACE(1)
+
+NAME
+       ktrace - watch the CPU enter and leave the kernel
+
+SYNOPSIS
+       ktrace [-c] [-t] [-a] [-k KINDS] [-d SECONDS]
+       ktrace [-c] [-t] [-a] [-k KINDS] [-d SECONDS] -p PID
+       ktrace [-c] [-t] [-a] [-k KINDS] [-d SECONDS] COMMAND [ARG...]
+
+DESCRIPTION
+       ktrace prints one line every time the CPU switches into kernel mode
+       (ring 0) and back, as the kernel records it: system calls, hardware
+       interrupts, exceptions such as page faults, the end of each
+       interrupt or exception handler, context switches and process exits.
+       Without -p or COMMAND it watches the whole system, which only root
+       may do (use sudo); with COMMAND it runs the command and watches it
+       and its children, with -p the running process PID and its new
+       children, which an ordinary user may do for their own processes.
+
+       Each line starts with the time since boot, then the process (name
+       and pid) that was running:
+
+       [  12.345678] sh(18)       ring3 -> ring0  syscall  write(1, "hi", 2)
+       [  12.345702] sh(18)       ring0 -> ring3  return   2  (write)
+       [  12.350113] t(31)        ring3 -> ring0  fault    #PF addr=0x7ffe0000
+                     rip=0x4011a2 (write, not present)
+       [  12.350120] t(31)        ring0 -> ring3  iret     after #PF
+       [  12.350200] --                           switch   t(31) -> idle(0)
+                     (t sleeps)
+       [  12.351000] idle(0)      ring0 -> ring0  irq      0x31 keyboard
+       [  12.360300] t(31)                        exit     exited with 0
+
+       (the fault and switch lines are one line on the screen).
+       "ring3 -> ring0" means the CPU was running user code; "ring0 ->
+       ring0" means the interrupt arrived while the kernel itself was
+       running (the idle thread counts as kernel). A page fault shows the
+       address (CR2), the instruction (RIP) and the error code: read,
+       write or exec; not present or protection. The reason for a switch
+       is "sleeps" (the process waits for something), "preempted" (its
+       time slice ended or it yielded) or "exited"; a switch away from
+       the idle thread says which process "woke up". Switches to and from
+       ktrace itself are folded: A -> ktrace -> B is shown as A -> B.
+       ktrace's own system calls and faults are never recorded; when it
+       watches the whole system, interrupts are recorded whatever was
+       running, ktrace included.
+
+       The timer interrupt (vector 0xf0) fires 1000 times a second, so it
+       is left out unless -t or -a is given. When the kernel's trace
+       buffer overflows, a line "--- N events lost ---" says so. At the
+       end ktrace prints how many events were recorded and lost.
+
+       With COMMAND, Ctrl+C reaches the command and ktrace ends when the
+       command and its children have exited; otherwise Ctrl+C (or -d)
+       stops ktrace.
+
+OPTIONS
+       -k KINDS
+              Record only these kinds, a comma-separated list of syscall,
+              irq, timer, fault (or exception), iret, switch, exit, all.
+              The default is all of them except timer.
+       -t     Also record timer interrupts.
+       -a     Record everything (the same as -k all).
+       -c     Instead of one line per event, print once a second the
+              number of system calls, faults, context switches, process
+              exits and interrupts, the interrupts also per vector. Records
+              everything, timer included, unless -k is given.
+       -d SECONDS
+              Stop after SECONDS seconds.
+       -p PID Watch process PID (and the children it creates from now on)
+              until it exits.
+
+EXAMPLES
+       ktrace /bin/hello
+              Every entry into the kernel while hello runs.
+       sudo ktrace -k irq,switch -d 5
+              Five seconds of interrupts and context switches in the whole
+              system; type at the keyboard to see keyboard interrupts.
+       sudo ktrace -c -d 10
+              Ten lines of per-second counts.
+       ktrace -k fault memhog 1
+              Only the page faults of memhog: one per page it touches.
+
+EXIT STATUS
+       With COMMAND: the exit status of COMMAND, or 128 plus the signal
+       number that killed it. Otherwise 0. 1 if tracing could not start
+       (another program is tracing, not root, no such process), 2 for a
+       usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has no ktrace; the closest are perf trace, trace-cmd and the
+       raw ftrace files under /sys/kernel/tracing, which can record far
+       more (any kernel function, with filters) on many CPUs. kern36's
+       ktrace records only the fixed event kinds above, on its one CPU,
+       through a single buffer shared with strace(1): one tracing session
+       at a time.
+
+SEE ALSO
+       strace(1), dmesg(1), k36_trace_ctl(2), k36_trace_read(2);
+       docs/tracing.md in the kern36 source tree.

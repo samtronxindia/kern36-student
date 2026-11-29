@@ -1,0 +1,28 @@
+SIZE(1)                         kern36 manual                          SIZE(1)
+
+NAME
+       size - show the sizes of an executable's parts
+
+SYNOPSIS
+       size [FILE...]
+
+DESCRIPTION
+       size adds up the sections of each ELF FILE (a.out if none) that are
+       loaded into memory, in three groups: text (code and read-only data),
+       data (initialised writable data) and bss (writable data that starts
+       as zero and takes no space in the file), and prints them with their
+       sum in decimal and hexadecimal. For an archive, each member is
+       listed.
+
+EXAMPLES
+           $ size prog2
+              text    data     bss     dec     hex filename
+             14686     164    6024   20874    518a prog2
+
+       (The columns are separated by tabs, shown here as spaces.)
+
+EXIT STATUS
+       0; 1 if a FILE cannot be read or is not an ELF file.
+
+SEE ALSO
+       nm(1), cc(1), memmap(1)

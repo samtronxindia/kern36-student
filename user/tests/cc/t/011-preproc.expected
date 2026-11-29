@@ -1,0 +1,19 @@
+16 9 1
+a + b 43
+7
+1 2
+gnu
+no args
+1 args
+comma none
+comma 5
+4
+2
+011-preproc.c
+57 57
+1
+201112
+expr ok
+unsigned compare ok
+1
+[exit 0]

@@ -1,0 +1,87 @@
+SUDO(8)                         kern36 manual                              SUDO(8)
+
+NAME
+    sudo - run a command as another user
+    sudo.conf - who may run what with sudo
+
+SYNOPSIS
+    sudo [-n] [-u USER] COMMAND [ARG...]
+    sudo [-n] [-u USER] -i
+    sudo [-n] [-u USER] -s [COMMAND...]
+    sudo -l
+    sudo -k
+
+DESCRIPTION
+    sudo runs COMMAND as USER (default: root) if /etc/sudo.conf allows it. Unlike su,
+    it asks for YOUR password, not the target's. kern36's sudo is its own small
+    implementation in the spirit of OpenBSD's doas; it is not the sudo.ws program.
+
+    -u USER   run as USER instead of root
+    -i        a login shell of USER: clean environment, cd to USER's home directory
+    -s        USER's shell; with words after -s, the shell runs them with -c
+    -l        list the rules of /etc/sudo.conf that apply to you
+    -k        forget that you typed your password recently (remove your tickets)
+    -n        never ask for a password: fail if one would be needed
+
+    A bare COMMAND name is looked up in /bin:/sbin:/usr/bin:/usr/sbin only - your own
+    PATH is not used. The command runs with a fresh environment: TERM, PATH=/bin:/sbin:
+    /usr/bin, HOME, USER, LOGNAME and SHELL of the target, and SUDO_USER, SUDO_UID,
+    SUDO_GID, SUDO_COMMAND describing you and the command. All other descriptors than
+    0, 1 and 2 are closed.
+
+    The password is read from the terminal with echo off. After a wrong password sudo
+    waits 2 seconds; after 3 wrong passwords it gives up. Every failure and every
+    command run is written to the kernel log (the console).
+
+THE POLICY FILE /etc/sudo.conf
+    One rule per line. '#' starts a comment. Words are separated by blanks; there is
+    no quoting.
+
+        permit [nopass] [persist] [keepenv] IDENTITY [as TARGET] [cmd PATH [args [ARG...]]]
+        deny IDENTITY [as TARGET] [cmd PATH [args [ARG...]]]
+
+    IDENTITY  a user name, or :GROUP for every member of a group
+    as TARGET the rule is about running commands as TARGET (omitted: any user)
+    cmd PATH  the rule is about this program only (absolute path; omitted: anything)
+    args      with nothing after it: the command must have no arguments;
+              args A B: exactly the arguments A B; no 'args': any arguments
+    nopass    do not ask for a password
+    persist   after a correct password, do not ask again for 5 minutes in the same
+              login session
+    keepenv   keep your environment (minus dangerous variables such as ENV, IFS, LD_*)
+
+    The LAST rule that matches decides. If no rule matches, the command is refused.
+    root may always run anything.
+
+    sudo refuses to do anything if /etc/sudo.conf is not a regular file owned by root,
+    is writable by group or others, or has a syntax error.
+
+EXAMPLES
+    The default policy:
+        permit persist :wheel
+
+    More:
+        permit persist :wheel
+        deny :wheel cmd /bin/sh                    # except a plain shell
+        permit nopass student cmd /sbin/reboot     # student reboots without a password
+        permit alice as student cmd /bin/ls args -l /home/student
+        deny bob
+
+    Typical use:
+        $ sudo id                   [sudo] password for student: ...  uid=0(root) ...
+        $ sudo -u nobody id -u      65534
+        $ sudo -i                   a root shell (# prompt); 'exit' to come back
+        $ sudo -l                   what am I allowed to do?
+
+FILES
+    /etc/sudo.conf        the policy (root:root 0644)
+    /var/run/sudo/UID-SID tickets of "persist" (root only; deleted at boot by /etc/rc)
+    /bin/sudo             root-owned, mode 4755 (set-user-ID)
+
+SECURITY
+    sudo trusts the console (anyone at it can reboot the machine into a root shell),
+    has no PAM, no syslog (only the kernel log) and no lockout beyond the 2-second delay.
+    See docs/security.md in the source tree for the threat model.
+
+SEE ALSO
+    su (another user's password), passwd, id, groups, docs/security.md

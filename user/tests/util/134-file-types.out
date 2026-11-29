@@ -1,0 +1,15 @@
+d: directory
+empty: empty
+t: ASCII text
+crlf: ASCII text, with CRLF line terminators
+s.sh: sh script, ASCII text executable
+c.c: C source, ASCII text
+bin: data
+nonl: ASCII text, with no line terminators
+utf: UTF-8 text
+link: symbolic link to t
+broken: broken symbolic link to nowhere
+link: ASCII text
+ASCII text
+0
+[exit 0]

@@ -1,0 +1,101 @@
+STRACE(1)                       kern36 manual                        STRACE(1)
+
+NAME
+       strace - show the system calls a command makes
+
+SYNOPSIS
+       strace [-f] [-c] [-o FILE] [-e NAME,NAME...] COMMAND [ARG...]
+       strace [-f] [-c] [-o FILE] [-e NAME,NAME...] -p PID
+
+DESCRIPTION
+       strace runs COMMAND, or watches the running process PID, and prints
+       one line for every system call it makes: the name, the arguments
+       and the result, for example
+
+           write(1, "hello\n", 6)                  = 6
+           open("/etc/nope", O_RDONLY)             = -1 ENOENT (No such
+           file or directory)
+
+       (the second line is one line on the screen). A system call is the
+       moment a program asks the kernel for something: the CPU switches
+       from user mode (ring 3) to kernel mode (ring 0) and back.
+
+       strace uses kern36's kernel tracing (k36_trace_ctl(2),
+       k36_trace_read(2)): it starts a tracing session, forks, and the
+       child asks to be traced and then executes COMMAND. The kernel writes
+       a record for every system call of the traced process into its trace
+       buffer, and strace reads the records and prints them. The traced
+       program is never stopped or slowed down by strace itself; when the
+       buffer is full the kernel drops records and strace says how many
+       were lost.
+
+       Names come from the kernel's system call list (syscall_list.h), so
+       a system call added to it is shown by name after the programs are
+       rebuilt; a number not in the list is shown as syscall_NNN. Path
+       names and the data of write(2) are shown as C strings, the data
+       read(2) returned likewise, at most 32 bytes of each (longer ones
+       end in "..."). Flags of open, mmap, mprotect, access, lseek, wait4,
+       fcntl and ioctl requests are shown by name, as are signals and the
+       error of a failed call. A call that is still running when another
+       traced process makes a call is printed as "<unfinished ...>" and
+       completed later by a "<... NAME resumed>" line. A call that never
+       returns (exit_group, or execve of a set-user-ID program, see below)
+       ends in "= ?". The end of a process is shown as "+++ exited with N
+       +++" or "+++ killed by SIGNAL +++".
+
+       Output goes to standard error unless -o is given. Ctrl+C reaches
+       COMMAND, not strace, which keeps reading until COMMAND has exited.
+       With -p, Ctrl+C stops strace and leaves the process running.
+
+OPTIONS
+       -f     Follow forks: children that the traced process creates from
+              now on are traced too. Their lines start with "[pid N]".
+              strace ends when all of them have exited.
+       -c     Print no calls; at the end print a table with, for every
+              system call, its share of the time, the total time, the
+              time per call in microseconds, the number of calls and of
+              failed calls.
+       -o FILE
+              Write the trace to FILE instead of standard error.
+       -e NAME,NAME...
+              Show (or with -c, count) only these system calls. A list
+              may start with "trace=". syscall_NNN names a call by number.
+       -p PID Trace the running process PID instead of starting a
+              command, until it exits or Ctrl+C is pressed.
+
+EXAMPLES
+       strace ls /tmp
+              The system calls of ls.
+       strace -f -o /tmp/t sh -c 'echo hi | wc -c'
+              A shell, its children and the pipe between them, into
+              /tmp/t.
+       strace -c -e read,write cat /etc/motd
+              How many reads and writes cat makes, and how long they take.
+       strace -p 12
+              Watch process 12 until it exits.
+
+EXIT STATUS
+       With COMMAND: the exit status of COMMAND, or 128 plus the signal
+       number that killed it. With -p: 0. 1 if tracing could not start
+       (another program is tracing, not permitted, no such process),
+       2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux strace stops the traced process at every system call
+       (ptrace); kern36's strace reads records the kernel wrote, so the
+       output can lag a little and records can be lost when the buffer
+       overflows. There is one tracing session at a time in the whole
+       system (strace and ktrace share it). An ordinary user may trace
+       only processes whose user IDs are all their own; a process that
+       executes a set-user-ID or set-group-ID program stops being traced
+       unless root runs strace. Strings are at most 32 bytes and there is
+       no -s. Only the first path name of rename, link and symlink is
+       shown. Structures (stat, sigaction, timespec, argv) are shown as
+       pointers. The -c times are the time from entering to leaving the
+       kernel, sleeping included, not CPU time. Missing options include
+       -t, -T, -y, -s, -x, -v, -E, -u and the -e classes (trace=file,
+       signal=...); signals are not shown as "--- SIGx ---" lines.
+
+SEE ALSO
+       ktrace(1), dmesg(1), k36_trace_ctl(2), k36_trace_read(2);
+       docs/tracing.md in the kern36 source tree.

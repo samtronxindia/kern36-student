@@ -1,0 +1,48 @@
+DEMO(1)                         kern36 manual                          DEMO(1)
+
+NAME
+       demo - list and run the lecture demonstrations
+
+SYNOPSIS
+       demo
+       demo NAME [ARG...]
+       demo -i NAME
+
+DESCRIPTION
+       The directory /usr/demo holds small programs that each make one
+       operating-systems concept visible in a few seconds: scheduling
+       (sched-convoy, sched-cpu-io, sched-interactive), processes
+       (proc-fork-wait, proc-exec, proc-zombie, proc-orphan, proc-signal,
+       proc-fork-bomb-limited), and those of the other areas when they
+       are installed. Their sources are in /usr/demo/src; the comment at
+       the top of each says what it shows, the OSTEP chapter, which
+       viewer to run it under (narrate(1), schedwatch(1), procwatch(1)
+       ...) and what to point at.
+
+       Without arguments demo lists the demos, one line each, taken from
+       the first line of that comment. demo NAME runs /usr/demo/NAME with
+       the arguments given. demo -i NAME prints the whole comment.
+
+       To watch a demo, give its path to a viewer, for example
+       narrate /usr/demo/proc-fork-wait or schedwatch demo sched-convoy.
+
+EXAMPLES
+       demo
+              The list.
+       demo -i sched-convoy
+              What the convoy demo shows and how to use it.
+       sudo schedwatch -P fifo,rr demo sched-convoy
+              The convoy effect under two policies.
+
+EXIT STATUS
+       The demo's own exit status; 1 if /usr/demo cannot be read; 2 for a
+       usage error; 127 if there is no such demo.
+
+FILES
+       /usr/demo/NAME
+              The demo programs.
+       /usr/demo/src/NAME.c
+              Their sources, and demo.h, the helpers they share.
+
+SEE ALSO
+       narrate(1), schedwatch(1), procwatch(1)

@@ -1,0 +1,53 @@
+MOUNT(1)                        kern36 manual                         MOUNT(1)
+
+NAME
+       mount - list mounted file systems, or mount one
+
+SYNOPSIS
+       mount
+       mount [-rw] [-t TYPE] [-o OPTIONS] DEVICE DIR
+
+DESCRIPTION
+       Without arguments, mount lists the mounted file systems, from
+       k36_kinfo(2) (MOUNTS): device, mount point, type, rw or ro, and the
+       volume label if there is one.
+
+       With DEVICE and DIR, mount attaches the file system on DEVICE (a
+       name from lsblk(1), with or without /dev/) to the existing directory
+       DIR with mount(2). Only root may mount. TYPE is k36fs (the default)
+       or vfat (FAT32, used for the EFI System Partition that holds the
+       kernel; see mountboot(8)).
+
+OPTIONS
+       -r     Mount read-only.
+       -w     Mount read-write (the default).
+       -t TYPE
+              The file system type.
+       -o OPTIONS
+              Only "ro" is understood (anywhere in OPTIONS it means
+              read-only); everything else is ignored.
+
+EXAMPLES
+           $ mount
+           ahci1 on / type k36fs (rw, label 'k36-root')
+           devfs on /dev type devfs (rw)
+           ahci0 on /boot type vfat (rw, label 'KERN36')
+           # umount /boot
+           vfs: unmounted ahci0
+           # mount -t vfat ahci0 /boot
+           vfs: mounted ahci0 at /boot (vfat, label 'KERN36'): 59396 KiB
+           free of 64508 KiB, 0 free inodes
+
+       (The vfs: lines are kernel console messages; the last one is a
+       single line.)
+
+EXIT STATUS
+       0; 1 for a usage error or if the mount fails.
+
+DIFFERENCES FROM LINUX
+       There is no /etc/fstab, no mount -a, no remount, bind or move
+       mount, and no auto-detection of the type: give -t vfat for a FAT
+       volume.
+
+SEE ALSO
+       umount(1), lsblk(1), df(1), mountboot(8), k36fs(7)

@@ -1,0 +1,22 @@
+TRUE(1)                         kern36 manual                          TRUE(1)
+
+NAME
+       true - do nothing and succeed
+
+SYNOPSIS
+       true
+
+DESCRIPTION
+       true exits with status 0. Arguments are ignored. It is used where a
+       command is needed but nothing should happen, for example in an
+       endless loop:
+
+           while true; do date; sleep 60; done
+
+       The shell also has a builtin true; this page describes /bin/true.
+
+EXIT STATUS
+       Always 0.
+
+SEE ALSO
+       false(1), sh(1)

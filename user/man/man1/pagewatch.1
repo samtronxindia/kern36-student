@@ -1,0 +1,152 @@
+PAGEWATCH(1)                    kern36 manual                     PAGEWATCH(1)
+
+NAME
+       pagewatch - watch page faults as the kernel resolves them
+
+SYNOPSIS
+       pagewatch [-wmvAf] [-s MS | -S] [-o FILE] [-d SECONDS] [-K]
+                 COMMAND [ARG...]
+       pagewatch [options] -p PID
+       pagewatch [options] [-a]
+
+DESCRIPTION
+       pagewatch runs COMMAND (or watches the running process PID, or,
+       for root, the whole system) and prints one line for every page
+       fault the kernel handles, in plain language: which process, which
+       address, the region the address lies in (code, data, heap, stack,
+       mmap, shared), what kind of access faulted (read, write, execute),
+       what the kernel did, and which physical frame it used:
+
+       [   0.883] vm-demand-zero(19)  #2 page fault: write to
+                  0x7ffeffff8000 (mmap rw-) -> demand-zero: new zeroed
+                  frame 0xa11000
+
+       (one line on the screen). The kernel's possible answers are:
+       demand-zero (the first touch of a page: a free frame is cleared
+       and mapped), copy-on-write (a write to a page shared since a fork:
+       the frame is copied, or, if nobody else uses it any more, simply
+       made writable), "the stack grew down to" (a fault just below the
+       stack extends it first), SIGSEGV with the reason "address not
+       mapped" or "the region is not writable" (or not executable), and
+       "out of memory". A fault the kernel takes while copying data for a
+       system call says "(kernel, for a system call)" and ends in EFAULT
+       instead of SIGSEGV. When kern36 was booted with pagefault=lab, the
+       faults resolved by the lab 5 function lab5_page_fault() say so.
+
+       pagewatch also shows the changes to the address space: mmap,
+       munmap, mprotect, madvise(MADV_DONTNEED) and brk (with the new
+       heap end), fork (how many pages became shared copy-on-write, how
+       many page-table pages the child got), exec (the new program's
+       regions: start, end, permissions, pages present), exit (frames
+       returned to the free pool, and frames still used by another
+       process), and new page-table pages with the range of addresses
+       they cover. When a process exits, a summary line counts its faults
+       by kind, its resident pages and the frames copied for it; a last
+       summary line covers everything that was watched.
+
+       With COMMAND, pagewatch starts recording before the command starts
+       and also watches its children. Its own activity before the exec of
+       COMMAND is not shown. With -p, it first lists the regions the
+       process has at that moment. Without COMMAND or -p it watches every
+       process, which needs root.
+
+       The events come from the kernel's trace buffer (k36_trace_ctl(2),
+       kinds 32 to 41), shared with strace(1) and ktrace(1): one of them
+       at a time. If the buffer overflows, a line says how many events
+       were lost.
+
+       Pacing. With -s MS the kernel holds the whole system for MS
+       milliseconds after every paging event (slow motion); with -S it
+       holds it after every event until a key is pressed (step mode).
+       While the system is held the watched program does not run;
+       pagewatch, the keyboard and the screen keep working.
+
+       When standard input is a terminal these keys work while pagewatch runs:
+
+       SPACE  pause at once (step mode), or run again
+       s, ENTER
+              show the next event (in step mode)
+       +, -   faster or slower slow motion (the delay halves or doubles)
+       q      quit; COMMAND is ended with SIGTERM
+
+       Ctrl+C ends the pacing at once and ends pagewatch (COMMAND gets the
+       Ctrl+C too). If pagewatch stops answering, the kernel releases the
+       system by itself after 10 seconds. The times shown leave out the time
+       the system was held.
+
+OPTIONS
+       -w     After each fault, the translation of the address, level by
+              level, as the kernel's reference page-table walk (the one
+              vtop(1) uses) finds it after the fault: the four 9-bit
+              indexes and the 12-bit offset, the table, index, entry and
+              flags at each level, the frame and the effective
+              permissions.
+       -m     The address-space map: every region with its addresses,
+              kind, permissions, size, a bar with one character per group
+              of pages ('#' all present, '+' some, '.' none) and the count
+              of present pages. On a terminal the screen is redrawn after
+              every event (the map, the summary, the last lines); otherwise
+              the map is printed when a process exits. For -p, the
+              positions of pages present before attaching are not known:
+              the bar then shows only their number.
+       -v     More numbers: the instruction, the page-table entry, the
+              resident pages and free frames after each fault, the TLB
+              invalidations (invlpg, CR3 reloads).
+       -A     Also the physical-frame accounting of every operation:
+              frames allocated (and how many for page tables), freed,
+              unshared, free and in use by user programs.
+       -f     With -p, also watch the children PID forks from now on.
+              (With COMMAND, children are always watched.)
+       -s MS  Slow motion: hold the whole system MS milliseconds (1 to
+              10000) after each event pagewatch paces, so the traced program
+              really waits.
+       -S     Start in step mode: the system is held after each event until
+              a key is pressed (see the keys above).
+       -o FILE
+              Also write every line to FILE.
+       -d SECONDS
+              Stop after SECONDS seconds.
+       -K     Ignore the keyboard (for use in scripts and the background).
+       -p PID Watch process PID until it exits.
+       -a     Watch the whole system (root); the default without
+              COMMAND and -p.
+
+EXAMPLES
+       vm-demand-zero, vm-stack-growth, vm-cow and vm-segfault are
+       demonstration programs from user/demo (docs/observe-vm.md).
+       pagewatch vm-demand-zero
+              Sixteen pages, one demand-zero fault each.
+       pagewatch -w vm-demand-zero 1
+              One fault and the translation of its address.
+       pagewatch -m vm-stack-growth
+              The stack growing down, then the map.
+       pagewatch vm-cow
+              fork, then copy-on-write: only the pages written are copied.
+       pagewatch vm-segfault
+              Three kinds of segmentation fault, with their reasons.
+       pagewatch -S vm-demand-zero
+              One event per key: the program waits between pages.
+       pagewatch -s 500 -w vm-demand-zero 4
+              Half a second per event, with the translations.
+       sudo pagewatch -d 10
+              Ten seconds of the whole system.
+
+EXIT STATUS
+       With COMMAND: the exit status of COMMAND, or 128 plus the signal
+       number that killed it. Otherwise 0. 1 if tracing could not start
+       (another program is tracing, not root, not your process, no such
+       process), 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has no pagewatch. The nearest are perf trace -F (page
+       faults), perf stat -e page-faults, /proc/PID/maps and
+       /proc/PID/smaps for regions and resident pages, and the
+       mm_filemap and page-fault trace points of ftrace. Linux also has
+       file mappings, swapping and page replacement, which kern36 does
+       not: on kern36 a page, once present, stays until it is unmapped or
+       the process exits.
+
+SEE ALSO
+       narrate(1), memwatch(1), mallocwatch(1), vtop(1), ptdump(1), ktrace(1),
+       strace(1), k36_trace_ctl(2); docs/observe-vm.md in the kern36
+       source tree.

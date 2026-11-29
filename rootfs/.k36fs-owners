@@ -1,0 +1,19 @@
+# Ownership map for the root filesystem image (read by mkfs.k36fs -d, not copied into the
+# image; format: fs/k36fs/tools/mkfs_k36fs.c). Everything else is owned by root:root with the
+# permission bits the files have in the build tree.
+#   PATH                UID   GID   [MODE]        (PATH/... = the whole subtree)
+/                       0     0     0755
+/root                   0     0     0700
+/tmp                    0     0     1777
+/etc/shadow             0     0     0600
+/etc/sudo.conf          0     0     0644
+/etc/passwd             0     0     0644
+/etc/group              0     0     0644
+/home                   0     0     0755
+/home/student/...       1000  1000
+/home/student           1000  1000  0750
+/bin/sudo               0     0     4755
+/bin/su                 0     0     4755
+/bin/passwd             0     0     4755
+/var                    0     0     0755
+/var/run                0     0     0755

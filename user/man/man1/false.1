@@ -1,0 +1,22 @@
+FALSE(1)                        kern36 manual                         FALSE(1)
+
+NAME
+       false - do nothing and fail
+
+SYNOPSIS
+       false
+
+DESCRIPTION
+       false exits with status 1. Arguments are ignored. It is useful for
+       testing how scripts handle a failing command:
+
+           $ false || echo failed
+           failed
+
+       The shell also has a builtin false; this page describes /bin/false.
+
+EXIT STATUS
+       Always 1.
+
+SEE ALSO
+       true(1), sh(1)

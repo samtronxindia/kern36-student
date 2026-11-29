@@ -1,0 +1,3 @@
+# /etc/hosts - names the resolver knows without asking DNS (see docs/network.md)
+127.0.0.1   localhost kern36
+10.0.2.2    qemu-host

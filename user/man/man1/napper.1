@@ -1,0 +1,29 @@
+NAPPER(1)                       kern36 manual                        NAPPER(1)
+
+NAME
+       napper - an interactive-like process for scheduling experiments
+
+SYNOPSIS
+       napper [ROUNDS [SLEEP_MS [WORK_MS]]]
+
+DESCRIPTION
+       napper sleeps most of the time, like a program waiting for input. In
+       each of ROUNDS rounds (default 20) it sleeps SLEEP_MS milliseconds
+       (default 100), measures how much later than requested it woke up,
+       and then computes for WORK_MS milliseconds (default 2). At the end it
+       prints the average and worst lateness. Run it next to some spin(1)
+       processes under different scheduling policies to see which policy
+       wakes interactive work promptly.
+
+EXAMPLES
+           $ napper 3 50 1
+           napper (pid 59): round  1 woke 1179 us late
+           napper (pid 59): round  2 woke 957 us late
+           napper (pid 59): round  3 woke 291 us late
+           napper: average lateness 809 us, worst 1179 us
+
+EXIT STATUS
+       0.
+
+SEE ALSO
+       spin(1), workload(1), scheduling(7)

@@ -1,0 +1,74 @@
+SORT(1)                         kern36 manual                          SORT(1)
+
+NAME
+       sort - sort lines of text
+
+SYNOPSIS
+       sort [-rnufbsc] [-t SEP] [-k KEY]... [-o FILE] [FILE...]
+
+DESCRIPTION
+       sort reads all lines of the FILEs (standard input if none or "-")
+       and writes them in order. Lines are compared byte by byte (the "C"
+       locale: digits before upper case before lower case) unless keys or
+       options say otherwise. When two lines compare equal by their keys,
+       the whole lines are compared as a last resort, unless -s or -u is
+       given. The sort is a merge sort and holds all input in memory. A
+       last line without a newline gets one.
+
+OPTIONS
+       -r     Reverse the order.
+       -n     Compare the leading numbers (optional blanks, minus sign,
+              digits, decimal point and fraction) by value. Text without a
+              number counts as 0. -g is the same.
+       -f     Ignore case (fold lower case to upper case).
+       -b     Ignore blanks at the start of keys.
+       -u     Print only the first of each run of lines that compare equal
+              (by their keys).
+       -s     Stable: keep equal lines in their input order.
+       -c     Check only: exit 1, with a message naming the first line out
+              of order, if the input is not sorted. The message is
+              "sort: FILE:N: disorder: LINE", with the name of the file
+              ("-" for standard input) and the line number within that
+              file. With several files they are checked as one sequence.
+       -t SEP Fields are separated by the single character SEP ("\0" for
+              NUL). Without -t a field starts where a blank is followed by
+              a non-blank, and includes the blanks before it.
+       -k F[.C][OPTS][,F[.C][OPTS]]
+              Sort by a key that starts at field F (from 1), character C of
+              it, and ends at the end of the second field given (the end of
+              the line if none). OPTS are the letters b, f, n and r, which
+              apply to this key only. Up to 16 -k options; later keys break
+              ties of earlier ones.
+       -o FILE
+              Write the result to FILE (which may be one of the inputs).
+       -M     Accepted and ignored.
+
+EXAMPLES
+           $ cat k
+           b 2
+           a 10
+           c 1
+           A 3
+           $ sort k
+           A 3
+           a 10
+           b 2
+           c 1
+           $ sort -k2,2nr k
+           a 10
+           A 3
+           b 2
+           c 1
+           $ printf 'x:3\ny:1\n' | sort -t: -k2n
+           y:1
+           x:3
+
+EXIT STATUS
+       0 on success; 1 if -c found disorder; 2 for errors.
+
+DIFFERENCES FROM LINUX
+       No -h, -V, -R, -m, -z, --parallel or external merging of files
+       larger than memory.
+
+SEE ALSO
+       uniq(1), cut(1), tr(1)

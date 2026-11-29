@@ -1,0 +1,7 @@
+sort: f:3: disorder: b
+status 1
+sort: -:3: disorder: b
+status 0
+sort: f:1: disorder: a
+status 1
+[exit 0]

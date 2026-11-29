@@ -1,0 +1,41 @@
+ROUTE(8)                        kern36 manual                         ROUTE(8)
+
+NAME
+       route - show or change the IPv4 routing table
+
+SYNOPSIS
+       route [-n]
+       route add|del default gw GW [dev IFACE]
+       route add|del -net NET netmask MASK [gw GW] [dev IFACE] [metric N]
+       route add|del -net NET/PREFIX [gw GW] [dev IFACE]
+       route add|del -host ADDR [gw GW] [dev IFACE]
+
+DESCRIPTION
+       Without arguments, route prints the kernel's routing table, read
+       with k36_netinfo(2): destination, gateway (0.0.0.0 for directly
+       connected networks), netmask, flags (U up, G through a gateway, H a
+       single host) and the interface. Names are never looked up, so -n
+       changes nothing. To send a packet, the kernel uses the most specific
+       route (longest netmask) that contains the destination.
+
+       add and del (also delete) change the table with the SIOCADDRT and
+       SIOCDELRT ioctls; only root may do this. A route for an
+       interface's own network is added automatically when its address is
+       set; dhcp(8) adds the default route.
+
+EXAMPLES
+           $ route
+           Kernel IP routing table
+           Destination     Gateway         Genmask         Flags Metric Iface
+           127.0.0.0       0.0.0.0         255.0.0.0       U     0      lo
+           10.0.2.0        0.0.0.0         255.255.255.0   U     0      eth0
+           0.0.0.0         10.0.2.2        0.0.0.0         UG    0      eth0
+           # route add -net 192.168.7.0/24 dev eth0
+           # route del -net 192.168.7.0/24
+
+EXIT STATUS
+       0 on success; 1 if the kernel refuses the change or an address is
+       bad; 2 for a usage error.
+
+SEE ALSO
+       ifconfig(8), dhcp(8), netstat(1), k36_netinfo(2)

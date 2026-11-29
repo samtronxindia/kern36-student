@@ -1,0 +1,27 @@
+ARP(1)                          kern36 manual                           ARP(1)
+
+NAME
+       arp - show the ARP cache
+
+SYNOPSIS
+       arp [-n]
+
+DESCRIPTION
+       arp prints the kernel's table of IPv4 neighbours on the local
+       network: the IP address, the Ethernet (MAC) address it resolved to,
+       the entry's state, the interface and the seconds until it expires.
+       An entry whose request has not been answered yet shows
+       "(incomplete)". The data comes from k36_netinfo(2) (ARP). The table
+       cannot be changed from user space.
+
+OPTIONS
+       -n     Show numeric addresses. This is what arp always does, since
+              it never looks up names; the option is accepted so that
+              scripts written for other systems work.
+
+EXIT STATUS
+       0; 1 if the system call fails (for example on Linux); 2 for an
+       unknown option or an extra argument (a usage message is printed).
+
+SEE ALSO
+       ifconfig(8), route(8), ping(1), netstat(1), k36_netinfo(2)

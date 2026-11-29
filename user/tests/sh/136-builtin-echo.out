@@ -1,0 +1,6 @@
+no-newline
+a	b
+c
+raw\t
+-- -n
+[exit 0]

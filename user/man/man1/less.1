@@ -1,0 +1,115 @@
+LESS(1)                         kern36 manual                          LESS(1)
+
+NAME
+       less - page through text, forward and backward
+
+SYNOPSIS
+       less [-N] [-i] [-F] [-R] [-X] [FILE...]
+
+DESCRIPTION
+       less shows a file one screen at a time and lets you move around in
+       it with the keys below. With no FILE, or with -, it reads standard
+       input, so it can be the last command of a pipeline:
+
+           ls -l /bin | less
+
+       The keys are then read from the terminal itself (standard error,
+       or /dev/tty), not from the pipe.
+
+       less reads the text a line at a time, only as far as the screen
+       needs, and keeps what it has read in memory so that it can go
+       back. Lines longer than the screen wrap onto the next row. Tabs
+       stop every 8 columns. Colour and bold sequences (ESC [ ... m, as
+       man(1) prints for headings) are passed to the terminal; other
+       control characters are shown as ^X (^? for DEL). The bottom row
+       shows the file name, the lines on the screen, the total number of
+       lines once the end has been read, how far into the file you are,
+       and (END) at the end.
+
+       When standard output is not a terminal, less copies its input to
+       standard output, like cat(1).
+
+       Keys (a number typed before a key is a count, N below):
+
+       q, Q, ZZ, Ctrl+C
+              quit
+
+       j, Enter, Down, e, Ctrl+N, Ctrl+E
+              forward N lines (default 1)
+
+       k, y, Up, Ctrl+P, Ctrl+Y, Ctrl+K
+              back N lines
+
+       space, f, z, PageDown, Ctrl+F, Ctrl+V
+              forward N screens
+
+       b, w, PageUp, Ctrl+B
+              back N screens
+
+       d, Ctrl+D / u, Ctrl+U
+              forward / back half a screen
+
+       g, <, Home
+              go to the first line, or to line N
+
+       G, >, End
+              go to the last line, or to line N
+
+       /PATTERN
+              search forward for PATTERN, an extended regular expression
+              as in grep -E; the matching line is shown at the top
+
+       ?PATTERN
+              search backward
+
+       n, N   repeat the last search in the same / the other direction
+
+       -N, -i toggle line numbers / ignoring case in new searches
+
+       :n, :p go to the next / previous FILE
+
+       Ctrl+L, r, R
+              redraw the screen
+
+       h, H   show a summary of the keys
+
+       While typing a pattern, Backspace erases, Ctrl+U erases the line
+       and Esc or Ctrl+C cancels. Searches start at the second line on
+       the screen and look at the text without its colour sequences.
+
+       Options can also be given in the environment variable LESS, for
+       example LESS=Ni.
+
+OPTIONS
+       -N     number the lines
+
+       -i     searches ignore case
+
+       -F     if the whole text fits on one screen, print it and exit
+
+       -R, -X accepted for compatibility; they are always in effect
+              (colour sequences pass through, the screen is not cleared
+              on exit)
+
+       --help print the usage and the keys
+
+EXAMPLES
+       less /etc/passwd
+       dmesg | less              then /error to find the first error
+       less -N user/bin/less.c   with line numbers
+       man ls                    man uses less as its pager
+
+EXIT STATUS
+       0, 1 if a FILE could not be opened, 2 for a bad option.
+
+DIFFERENCES FROM LINUX
+       There are no marks (m, '), no bookmarks, no horizontal scrolling
+       (-S), no F (follow, like tail -f), no v (edit), no &pattern
+       filter, no ! shell escape, no highlighting of matches, no
+       lesskey or input preprocessor ($LESSOPEN), and no +COMMAND
+       arguments. All of the input read so far is kept in memory.
+       Searching to the end, or G, on an endless pipe (yes | less) never
+       finishes. The screen size is read again at every redraw.
+
+SEE ALSO
+       more(1), man(1), grep(1)

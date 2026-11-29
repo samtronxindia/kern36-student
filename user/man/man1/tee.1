@@ -1,0 +1,28 @@
+TEE(1)                          kern36 manual                           TEE(1)
+
+NAME
+       tee - copy standard input to standard output and to files
+
+SYNOPSIS
+       tee [-ai] [FILE...]
+
+DESCRIPTION
+       tee reads standard input until end of file and writes everything it
+       reads both to standard output and to every FILE. Files are created
+       (mode 0666 minus the umask) or emptied first. If one output fails,
+       tee reports it and goes on with the others.
+
+OPTIONS
+       -a     Append to the files instead of emptying them.
+       -i     Ignore SIGINT (Ctrl+C).
+
+EXAMPLES
+           $ echo hi | tee -a log1 log2
+           hi
+           $ ls | tee list.txt | wc -l
+
+EXIT STATUS
+       0; 1 if a file could not be opened or written.
+
+SEE ALSO
+       cat(1), sh(1)

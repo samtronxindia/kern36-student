@@ -1,0 +1,16 @@
+# /etc/profile - read by every login shell (sh -l, and the console shell started by init).
+PATH=/bin:/sbin:/usr/bin
+export PATH
+HOME=${HOME:-/root}
+export HOME
+# The prompt: the terminal (tty1 ... tty4: which virtual console this is), then
+# user@host:directory followed by $ (or # for root), in colour.
+PS1='\e[93m\l\e[0m \e[92m\u@\h\e[0m:\e[94m\w\e[0m\$ '
+PS2='> '
+export TERM=${TERM:-linux}
+umask 022
+alias ll='ls -l'
+alias la='ls -A'
+alias l='ls -CF'
+# Personal settings go in ~/.profile (read after this file).
+if [ -r /etc/motd ]; then cat /etc/motd; fi

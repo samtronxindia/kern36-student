@@ -1,0 +1,33 @@
+CPUINFO(1)                      kern36 manual                       CPUINFO(1)
+
+NAME
+       cpuinfo - show the processor's vendor, model and some features
+
+SYNOPSIS
+       cpuinfo
+
+DESCRIPTION
+       cpuinfo executes the CPUID instruction, which works in user mode
+       without a system call, and prints the vendor string, the brand
+       string, the family, model and stepping numbers, and whether these
+       features are present: fpu, apic, x2apic, sse, sse2, sse3, avx and
+       hypervisor (the last one means the program runs in a virtual
+       machine). Arguments are ignored.
+
+EXAMPLES
+       Under QEMU with the default CPU model:
+
+           $ cpuinfo
+           vendor:   AuthenticAMD
+           model:    QEMU Virtual CPU version 2.5+
+           family 15 model 107 stepping 1
+           features: fpu apic sse sse2 sse3 hypervisor
+
+EXIT STATUS
+       0.
+
+DIFFERENCES FROM LINUX
+       There is no /proc/cpuinfo on kern36; this program replaces it.
+
+SEE ALSO
+       uname(1), memmap(1), lsacpi(1)

@@ -1,0 +1,2 @@
+rc=1
+error: macro "ADD" requires 2 arguments, but only 1 given

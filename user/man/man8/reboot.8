@@ -1,0 +1,57 @@
+REBOOT(8)                       kern36 manual                        REBOOT(8)
+
+NAME
+       reboot, halt, poweroff - restart or stop the system
+
+SYNOPSIS
+       reboot [-f]
+       halt [-f]
+       poweroff [-f]
+
+DESCRIPTION
+       These are one program with three names. Each asks init(8), process
+       1, to bring the system down cleanly, by sending it a signal: reboot
+       sends SIGTERM, halt sends SIGUSR1, poweroff sends SIGUSR2. init then
+       stops all processes, writes the disks and unmounts the file systems
+       before it restarts, halts or switches off the machine (see init(8)).
+       The program returns as soon as the signal is sent.
+
+       Only root may use them (or a user allowed by sudo.conf(5)). As a
+       safety net for students who run them on their own Linux computer,
+       they refuse to do anything unless uname(2) says the kernel is
+       kern36.
+
+       reboot restarts the machine; halt stops the processor ("proc:
+       system halted") and leaves the machine switched on; poweroff
+       switches it off through ACPI ("acpi: entering S5 (soft off)").
+
+OPTIONS
+       -f, --force
+              Do not ask init: sync the disks and call reboot(2) directly.
+              Processes are not stopped and the root file system is not
+              unmounted, so use this only if init cannot do its job.
+
+EXAMPLES
+           $ halt
+           halt: must be root
+           # poweroff
+           init: the system is going down for power off
+           vfs: unmounted ahci0
+           init: syncing disks
+           vfs: unmounted ahci1
+           proc: reboot(power off) by pid 1 (init)
+           proc: powering off
+           acpi: entering S5 (soft off)
+
+       (All lines after the first are console messages of init and the
+       kernel.)
+
+EXIT STATUS
+       0 if the request was sent; 1 otherwise.
+
+DIFFERENCES FROM LINUX
+       No -p, -w, -n or --no-wall; no shutdown(8) with a delay or a
+       message.
+
+SEE ALSO
+       init(8), sync(1), sudo(1)

@@ -1,0 +1,32 @@
+UPTIME(1)                       kern36 manual                        UPTIME(1)
+
+NAME
+       uptime - show how long the system has been running
+
+SYNOPSIS
+       uptime [-p]
+
+DESCRIPTION
+       uptime prints the current time (UTC), the time since boot, the number
+       of processes and the three load averages, all from sysinfo(2).
+       kern36 does not compute load averages, so they are always 0.00.
+
+OPTIONS
+       -p     Print only the time since boot, in words.
+
+EXAMPLES
+           $ uptime
+            04:26:50 up 0 min,  6 processes,  load average: 0.00, 0.00, 0.00
+           $ uptime -p
+           up 0 minutes
+
+EXIT STATUS
+       0; 2 for an unknown option or an argument (a usage message is
+       printed).
+
+DIFFERENCES FROM LINUX
+       The middle field counts processes, not logged-in users. There is no
+       -s.
+
+SEE ALSO
+       ps(1), free(1), date(1)

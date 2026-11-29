@@ -1,0 +1,1 @@
+Run-time state that must not survive a reboot (/etc/rc empties /var/run/sudo at boot).

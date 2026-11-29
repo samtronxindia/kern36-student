@@ -1,0 +1,31 @@
+USERDEL(8)                      kern36 manual                       USERDEL(8)
+
+NAME
+       userdel - delete a user account
+
+SYNOPSIS
+       userdel [-r] USER
+
+DESCRIPTION
+       userdel removes USER from /etc/passwd, /etc/shadow and the member
+       lists of /etc/group, and deletes the user's private group (the group
+       with the user's name and primary group ID, if it has no other
+       members). Only root may run it, and an account with user ID 0 cannot
+       be deleted. Processes of the user keep running: kill them first.
+       Files the user owns keep their (now nameless) user ID.
+
+OPTIONS
+       -r     Also remove the home directory, with "rm -rf", if it is a
+              directory below /home.
+
+EXAMPLES
+           # userdel -r alice
+
+EXIT STATUS
+       0 on success; 1 on failure; 2 for a usage error.
+
+FILES
+       /etc/passwd, /etc/shadow, /etc/group, /etc/.pwd.lock
+
+SEE ALSO
+       useradd(8), usermod(8), passwd(5)

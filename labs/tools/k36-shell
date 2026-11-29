@@ -1,0 +1,29 @@
+#!/bin/sh
+# k36-shell - a shell in the kern36 build container, with this tree mounted at /kern36.
+#
+#   labs/tools/k36-shell                 interactive shell
+#   labs/tools/k36-shell make grade LAB=1   run one command
+#
+# Builds the image (Dockerfile at the top of the tree) the first time. Files you create
+# in /kern36 belong to you on the host. `make run` opens no window inside the container:
+# use `make run-term` (the console in this terminal; Ctrl+A then X quits QEMU),
+# `make run-headless` or `make grade`. Set K36_DOCKER=podman to use
+# podman.
+set -e
+D=${K36_DOCKER:-docker}
+top=$(cd "$(dirname "$0")/../.." && pwd)
+image=${K36_IMAGE:-kern36-dev}
+# The image is x86-64; on an ARM Mac (or ARM Linux) run it emulated.
+platform=""
+case $(uname -m) in arm64|aarch64) platform="--platform linux/amd64" ;; esac
+if ! $D image inspect "$image" >/dev/null 2>&1; then
+    echo "k36-shell: building the $image image (once; several minutes)..." >&2
+    $D build $platform -t "$image" "$top"
+fi
+tty=""
+[ -t 0 ] && [ -t 1 ] && tty="-it"
+kvm=""
+[ -w /dev/kvm ] && kvm="--device /dev/kvm"
+[ $# -eq 0 ] && set -- bash
+exec $D run --rm $platform $tty $kvm -v "$top:/kern36" -w /kern36 -u "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e TERM="${TERM:-xterm}" "$image" "$@"

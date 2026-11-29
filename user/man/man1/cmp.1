@@ -1,0 +1,35 @@
+CMP(1)                          kern36 manual                           CMP(1)
+
+NAME
+       cmp - compare two files byte by byte
+
+SYNOPSIS
+       cmp [-s] FILE1 FILE2
+
+DESCRIPTION
+       cmp reads both files and reports the first byte where they differ, as
+       "FILE1 FILE2 differ: byte N, line M" on standard output. Bytes and
+       lines are counted from 1. If one file is a prefix of the other, cmp
+       prints "cmp: EOF on FILE after byte N, line M" on standard error. A
+       FILE named "-" is standard input.
+
+OPTIONS
+       -s, --quiet
+              Print nothing; only the exit status tells the result.
+
+EXAMPLES
+           $ printf 'a\nb\n' > m1; printf 'a\n' > m2
+           $ cmp m1 m2
+           cmp: EOF on m2 after byte 2, line 2
+           $ cmp /bin/true /bin/false
+           /bin/true /bin/false differ: byte 25, line 1
+
+EXIT STATUS
+       0 if the files are identical, 1 if they differ, 2 if a file cannot be
+       opened or the arguments are wrong.
+
+DIFFERENCES FROM LINUX
+       Only -s is implemented; there is no -l, -b, -i or -n.
+
+SEE ALSO
+       hexdump(1)

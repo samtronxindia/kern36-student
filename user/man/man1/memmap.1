@@ -1,0 +1,39 @@
+MEMMAP(1)                       kern36 manual                        MEMMAP(1)
+
+NAME
+       memmap - show the physical memory map and memory totals
+
+SYNOPSIS
+       memmap
+
+DESCRIPTION
+       memmap prints the kernel's memory totals and then the physical
+       memory map that the UEFI firmware handed to the boot loader, one
+       range per line: start and end address (inclusive, hexadecimal), size
+       in KiB and type. The types are usable (free RAM the kernel manages),
+       kernel (the kernel image), bootloader, efi-runtime (firmware code
+       that must stay), acpi-reclaim and acpi-nvs (ACPI tables and firmware
+       storage), reserved, mmio and framebuffer. Both lists come from the
+       k36_kinfo(2) system call (MEMINFO and MEMMAP). Arguments are
+       ignored.
+
+EXAMPLES
+       The first lines under QEMU with 512 MiB:
+
+           $ memmap
+           MemTotal: 517920 kB
+           MemFree: 500544 kB
+           MemUsed: 17376 kB
+
+           START              END                  SIZE (KiB)  TYPE
+           0000000000000000   000000000009ffff            640  usable
+           0000000000100000   00000000007fffff           7168  usable
+           0000000000800000   0000000000807fff             32  acpi-nvs
+           ...
+           000000001d953000   000000001dadafff           1568  kernel
+
+EXIT STATUS
+       0; 1 if the system call fails (for example on Linux).
+
+SEE ALSO
+       free(1), cpuinfo(1), k36_kinfo(2), boot(7)

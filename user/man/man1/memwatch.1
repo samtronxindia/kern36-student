@@ -1,0 +1,67 @@
+MEMWATCH(1)                     kern36 manual                      MEMWATCH(1)
+
+NAME
+       memwatch - physical memory over time: free and used frames, faults
+
+SYNOPSIS
+       memwatch [-b] [-p] [-d MS] [-n COUNT] [-t N]
+
+DESCRIPTION
+       Every interval (one second by default) memwatch asks the kernel
+       (k36_kinfo(2), K36_KINFO_VMSTAT) where the machine's 4 KiB page
+       frames are and shows:
+
+       u  frames mapped by user programs, and how many of them are shared
+          by more than one address space (copy-on-write after fork, or
+          MAP_SHARED);
+       p  frames holding the page tables of user programs;
+       k  the kernel heap (kmalloc), with how much of it is free;
+       K  the rest of the kernel: its code and data, kernel stacks, the
+          allocator's own tables;
+       .  free frames;
+
+       then the page faults per second (all, demand-zero, copy-on-write)
+       and the processes with the most resident pages: resident size,
+       page-table pages, number of regions and virtual size.
+
+       On a terminal the screen is redrawn with a bar of the whole memory
+       (one character per share of the frames). Otherwise, or with -b,
+       one line of numbers per interval, under a header:
+
+        TIME_S  FREE_KIB  USER_KIB   SHARED   PT_KIB KHEAP_KIB KERNEL_KIB
+            0.5    498592      1544        0      120      1348      16316
+       (followed by FAULTS/S, ZERO/S and COW/S, per second over the last
+       interval; 0 on the first line). Ctrl+C stops memwatch.
+
+OPTIONS
+       -b     Batch: one line per interval, no screen control.
+       -p     In batch mode, also one line per process each interval,
+              the largest resident size first.
+       -d MS  The interval in milliseconds (at least 100; default 1000).
+       -n COUNT
+              Stop after COUNT intervals.
+       -t N   On the screen, show the N largest processes (default 8).
+
+EXAMPLES
+       memwatch
+              The screen view, once a second.
+       memwatch -b -d 500 -n 10
+              Ten lines, half a second apart.
+       vm-demand-zero 3000 1 & memwatch -b -d 500 -n 8
+              Free memory going down and demand-zero faults per second
+              while a demonstration program (user/demo) touches 3000
+              pages, one per millisecond.
+
+EXIT STATUS
+       0, or 1 if the kernel does not provide the information, 2 for a
+       usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has vmstat(8), free(1) and the files /proc/meminfo and
+       /proc/vmstat, which report many more counters (page cache,
+       buffers, swap, slab caches). kern36 has no page cache and no swap,
+       so those numbers do not exist here.
+
+SEE ALSO
+       pagewatch(1), free(1), top(1), memhog(1), k36_kinfo(2);
+       docs/observe-vm.md in the kern36 source tree.

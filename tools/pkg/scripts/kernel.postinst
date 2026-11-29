@@ -1,0 +1,4 @@
+# kernel postinst: run by pkg as root after the new kernel is in place
+echo "kernel: installed $PKG_NAME into /boot/kernel.elf; the previous kernel is /boot/kernel.old."
+echo "kernel: reboot to start the new kernel."
+exit 0

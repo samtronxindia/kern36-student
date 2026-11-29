@@ -1,0 +1,2 @@
+rc=1
+missing-semi.c:3:5: error: expected ',' or ';' before 'return'

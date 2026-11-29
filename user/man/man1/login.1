@@ -1,0 +1,72 @@
+LOGIN(1)                        kern36 manual                         LOGIN(1)
+
+NAME
+       login - sign on at a virtual console
+
+SYNOPSIS
+       login [USER]
+       login -f USER
+
+DESCRIPTION
+       login is started by init(8) as root on each virtual console, from
+       the lines "tty1:respawn:/bin/login" ... "tty4:respawn:/bin/login" of
+       /etc/inittab. It is not meant to be typed at a shell prompt; when
+       you log out, init starts a new login on that console. You can be
+       logged in on several consoles at once, as the same user or as
+       different users; switch between them with Alt+F1 ... Alt+F4 (see
+       tty(7)).
+
+       login prints "HOSTNAME (TERMINAL) login: " (the name from
+       /etc/hostname and the console's name from ttyname(3), for example
+       "kern36 (tty2) login: "; just "HOSTNAME login: " if it has no
+       terminal name), reads a user name, then asks for the password with
+       echo off. It looks the
+       user up in /etc/passwd and checks the password against the $k36$
+       hash in /etc/shadow (PBKDF2-HMAC-SHA256, compared in constant time).
+       An unknown user name is checked against a dummy hash at the same
+       cost, so the delay does not reveal which names exist. An empty user
+       name is asked again without penalty.
+
+       After a wrong password login waits 2 seconds, prints "Login
+       incorrect" and writes a line naming the user and the terminal to the
+       kernel log. After three failures
+       it exits and init starts a fresh one.
+
+       On success login sets the supplementary groups (from /etc/group),
+       the group ID and the user ID, in that order, checks that they
+       really changed, builds a new environment containing only HOME, USER,
+       LOGNAME, SHELL, TERM and PATH (/sbin:/bin:/usr/bin for root,
+       /bin:/usr/bin:/sbin for others), changes to the home directory (or
+       to / with a message if it does not exist), and runs the user's
+       shell from /etc/passwd as a login shell (argv[0] "-sh"), which reads
+       /etc/profile and ~/.profile.
+
+       With USER, the first name is not asked for.
+
+OPTIONS
+       -f USER
+              Log in as USER without a password ("already authenticated").
+              Only root may use it. This is the autologin used by tests:
+              put "tty1:respawn:/bin/login -f root" in /etc/inittab.
+
+EXAMPLES
+       The first console after boot (the password is not shown):
+
+           kern36 (tty1) login: student
+           Password:
+
+           Welcome to kern36.
+           ...
+           tty1 student@kern36:~$
+
+EXIT STATUS
+       1 after three failed attempts or on end of input; 2 for a usage
+       error. On success login does not return: it becomes the shell.
+
+FILES
+       /etc/passwd, /etc/shadow, /etc/group, /etc/hostname, /etc/profile,
+       /etc/inittab
+
+SEE ALSO
+       su(1), passwd(1), sh(1), init(8), inittab(5), tty(7), passwd(5),
+       shadow(5), intro(7)

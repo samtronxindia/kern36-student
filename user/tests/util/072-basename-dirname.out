@@ -1,0 +1,9 @@
+libc.a
+libc
+lib
+/
+/usr/lib
+.
+/
+/
+[exit 0]

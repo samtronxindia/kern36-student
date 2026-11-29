@@ -1,0 +1,35 @@
+MV(1)                           kern36 manual                            MV(1)
+
+NAME
+       mv - move or rename files
+
+SYNOPSIS
+       mv [-fivn] SOURCE DEST
+       mv [-fivn] SOURCE... DIRECTORY
+
+DESCRIPTION
+       mv renames SOURCE to DEST with rename(2). If the last argument is an
+       existing directory, each SOURCE is moved into it under its own last
+       name component. An existing DEST file is replaced. A directory
+       cannot be moved into itself.
+
+       Within one file system the move only changes directory entries; the
+       data is not copied and the inode stays the same. When SOURCE and
+       DEST are on different file systems (for example / and /boot),
+       mv runs "cp -a SOURCE DEST" and then "rm -rf SOURCE".
+
+OPTIONS
+       -n     Do not replace an existing DEST (silently skip).
+       -v     Print "renamed 'SOURCE' -> 'DEST'" (or "copied ..." across file
+              systems).
+       -f, -i Accepted and ignored: mv never asks.
+
+EXAMPLES
+           $ mv -v b bb
+           renamed 'b' -> 'bb'
+
+EXIT STATUS
+       0 if every SOURCE was moved; 1 otherwise.
+
+SEE ALSO
+       cp(1), rm(1), ln(1)

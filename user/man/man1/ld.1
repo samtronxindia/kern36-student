@@ -1,0 +1,58 @@
+LD(1)                           kern36 manual                            LD(1)
+
+NAME
+       ld - the kern36 static linker
+
+SYNOPSIS
+       ld [-o OUT] [-e ENTRY] [-L DIR]... [-lNAME]... [--gc-sections] [-s]
+          FILE...
+
+DESCRIPTION
+       ld combines ELF64 relocatable objects (.o) and the members of static
+       libraries (.a) that are needed into one static executable, OUT
+       (a.out by default), loaded at address 0x400000 and starting at
+       _start. It resolves every symbol and applies the relocations. A
+       library member is used only if it defines a symbol that is still
+       undefined when the library is reached, so libraries go after the
+       objects that need them. It is the same code that cc(1) uses; cc
+       is the easier way to link, because it adds crt0.o and libk36c.a.
+
+OPTIONS
+       -o OUT The output file.
+       -e ENTRY, --entry=ENTRY
+              The entry point (default _start).
+       -L DIR, -LDIR
+              Also search DIR for libraries, before /usr/lib and /lib.
+       -lNAME, -l NAME
+              Link the library libNAME.a from the search path.
+       --gc-sections
+              Leave out sections that nothing refers to.
+              --no-gc-sections turns it off again.
+       -s, --strip-all
+              Write no symbol table.
+       -v, --verbose
+              Print what the linker does.
+       -Ttext-segment=ADDR
+              Load the program at ADDR instead of 0x400000.
+       --version
+              Print the version.
+
+       -static, -nostdlib, -no-pie, -N, --build-id=none, --no-relax and
+       --as-needed are accepted and ignored; -z and -m are ignored with
+       their argument.
+
+EXAMPLES
+           $ ld -o p3 /usr/lib/crt0.o main.o util.o /usr/lib/libk36c.a
+           $ ./p3
+           42
+
+EXIT STATUS
+       0 on success; 1 for undefined symbols, unreadable input or bad
+       options.
+
+DIFFERENCES FROM LINUX
+       Static linking only: no shared libraries, no dynamic linker, no
+       linker scripts.
+
+SEE ALSO
+       cc(1), as(1), ar(1), nm(1)

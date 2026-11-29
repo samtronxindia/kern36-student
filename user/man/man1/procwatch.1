@@ -1,0 +1,54 @@
+PROCWATCH(1)                    kern36 manual                     PROCWATCH(1)
+
+NAME
+       procwatch - watch the process tree change
+
+SYNOPSIS
+       procwatch [-b] [-s MS | -S] [-o FILE] [-d SECONDS] [-K] [-v]
+                 COMMAND [ARG...]
+       procwatch [options] -p PID | -a
+
+DESCRIPTION
+       procwatch runs COMMAND (or watches PID, or with -a the whole
+       system, root only) and every time a process is created (fork),
+       replaces its program (exec), exits, is collected by its parent
+       (wait) or loses its parent (an orphan), prints a sentence and the
+       process tree below it, with the state of every process:
+
+       [  0.010] pid 20 (proc-zombie) exited with 3; it is a zombie until
+                 its parent pid 19 (proc-zombie) collects it with wait
+         19 proc-zombie                  blocked: a timer (sleeping)
+         `- 20 proc-zombie               ZOMBIE (exited with 3): waits
+                                         for its parent to call wait
+
+       (each tree line is one line on the screen). The states are running
+       (on the CPU), ready (waiting for the CPU), blocked (and on what),
+       and ZOMBIE: the process has exited, but its parent has not called
+       wait yet, so the kernel keeps its pid and exit status. An orphan,
+       whose parent exited first, is shown under "1 init", which adopts
+       it. Signals are shown as sentences without a tree.
+
+       With -S the system is held after each of these events until a key
+       is pressed; the keys and -s work as in narrate(1).
+
+OPTIONS
+       -b     Batch: the sentences only, and the tree once at the end.
+       -s MS, -S, -o FILE, -d SECONDS, -K, -v, -p PID, -a
+              As in narrate(1).
+
+EXAMPLES
+       procwatch /usr/demo/proc-zombie
+              A child is a zombie for three seconds.
+       procwatch -S /usr/demo/proc-fork-bomb-limited 3
+              The tree doubles, one fork per key press.
+
+EXIT STATUS
+       The exit status of COMMAND; 0 with -p or -a; 1 if tracing could not
+       start; 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux has pstree, which draws the tree once; procwatch follows its
+       changes as they happen.
+
+SEE ALSO
+       narrate(1), schedwatch(1), ps(1), demo(1), k36_trace_ctl(2)

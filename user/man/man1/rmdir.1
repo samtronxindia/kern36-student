@@ -1,0 +1,34 @@
+RMDIR(1)                        kern36 manual                         RMDIR(1)
+
+NAME
+       rmdir - remove empty directories
+
+SYNOPSIS
+       rmdir [-pv] DIR...
+
+DESCRIPTION
+       rmdir removes each DIR, which must be empty. To remove a directory
+       and everything in it, use rm -r.
+
+OPTIONS
+       -p     After removing DIR, remove each parent directory named in the
+              path too ("rmdir -p a/b/c" removes a/b/c, a/b and a), stopping
+              at the first one that cannot be removed.
+       -v     Print a line for every directory removed.
+
+EXAMPLES
+           $ rmdir -pv b/c/d
+           rmdir: removing directory, 'b/c/d'
+           rmdir: removing directory, 'b/c'
+           rmdir: removing directory, 'b'
+           $ rmdir nope
+           rmdir: failed to remove 'nope': No such file or directory
+
+EXIT STATUS
+       0 if every directory was removed; 1 otherwise.
+
+DIFFERENCES FROM LINUX
+       There is no --ignore-fail-on-non-empty.
+
+SEE ALSO
+       mkdir(1), rm(1)

@@ -1,0 +1,45 @@
+CUT(1)                          kern36 manual                           CUT(1)
+
+NAME
+       cut - select fields or characters from each line
+
+SYNOPSIS
+       cut -f LIST [-d DELIM] [-s] [FILE...]
+       cut -c LIST [FILE...]
+       cut -b LIST [FILE...]
+
+DESCRIPTION
+       cut prints selected parts of each line of the FILEs (standard input
+       if none or "-"). LIST is a comma-separated list of numbers and
+       ranges, counted from 1: N, N-M, N- (to the end of the line) and -M
+       (from the start). The parts are printed in their order in the line,
+       whatever the order in LIST.
+
+OPTIONS
+       -f LIST
+              Select fields separated by DELIM (a tab by default). Selected
+              fields are printed separated by DELIM. A line that does not
+              contain DELIM is printed whole, unless -s is given.
+       -d DELIM
+              The field separator, a single character.
+       -s     With -f, skip lines that do not contain DELIM.
+       -c LIST, -b LIST
+              Select characters (bytes; there are no multibyte characters).
+       -n     Accepted and ignored.
+
+EXAMPLES
+           $ head -n 3 /etc/passwd | cut -d: -f1,3
+           root:0
+           student:1000
+           nobody:65534
+           $ echo abcdef | cut -c2-4,6
+           bcdf
+
+EXIT STATUS
+       0; 1 for a bad LIST or a FILE that cannot be read.
+
+DIFFERENCES FROM LINUX
+       No --complement, --output-delimiter or -z.
+
+SEE ALSO
+       tr(1), sort(1), grep(1)

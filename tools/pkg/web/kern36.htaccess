@@ -1,0 +1,29 @@
+# public_html/kern36/.htaccess - serve the kern36 package repositories to pkg (docs/updates.md
+# section 2.2). kern36 has no TLS: everything below this folder must be reachable over plain
+# http:// WITHOUT a redirect to https://. If a line here makes the server answer "500 Internal
+# Server Error", the host does not allow it in .htaccess: delete that line.
+
+# A RewriteEngine line here replaces, for this folder and below, the rewrite rules of the
+# parent folders - where "force HTTPS" rules usually live. (A redirect configured in the
+# hosting control panel or in a CDN cannot be undone here: turn it off there.)
+<IfModule mod_rewrite.c>
+RewriteEngine On
+</IfModule>
+
+# Packages and images are binary files: send them as they are, never compressed.
+AddType application/octet-stream .k36pkg .xz .img
+<IfModule mod_env.c>
+SetEnv no-gzip 1
+</IfModule>
+
+# No directory listings (the instructor folder's name must stay unknown).
+Options -Indexes
+
+<IfModule mod_headers.c>
+# The index must always be the current one, never a cached copy.
+<FilesMatch "^INDEX">
+Header set Cache-Control "no-cache, no-store, must-revalidate"
+</FilesMatch>
+# kern36 cannot follow an HSTS "upgrade to https" anyway; do not announce it here.
+Header unset Strict-Transport-Security
+</IfModule>

@@ -1,0 +1,15 @@
+foo(1)
+bar(8)
+baz(2)
+qux(5)
+zap(7)
+foo(8)
+bar(2)
+No manual entry for foo in section 5
+Try 'man -k foo' to search the manual, or 'man -l' to list it.
+1
+m/man1/foo.1
+m/man7/qux.7
+m
+m/man8/bar.8
+[exit 0]

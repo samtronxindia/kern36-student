@@ -1,0 +1,68 @@
+PASSWD(1)                       kern36 manual                        PASSWD(1)
+
+NAME
+       passwd - change a user's password, or lock an account
+
+SYNOPSIS
+       passwd [USER]
+       passwd -l USER
+       passwd -u USER
+
+DESCRIPTION
+       passwd changes the password of USER (default: yourself). A normal
+       user may change only their own password and must type the current
+       one first; root may set anyone's password without it. The new
+       password is typed twice with echo off. For normal users it must have
+       at least 6 characters and differ from the user name; an empty
+       password is refused for everybody.
+
+       The new hash ("$k36$", PBKDF2-HMAC-SHA256 with a new random salt)
+       replaces the old one in /etc/shadow, together with the day of the
+       change. The file is rewritten safely: passwd takes the lock
+       /etc/.pwd.lock, writes a complete new file, flushes it to disk and
+       renames it over the old one, so a crash leaves either the old or the
+       new file.
+
+       passwd is installed set-user-ID root, because /etc/shadow can be
+       read and written by root only.
+
+OPTIONS
+       -l USER
+              Lock USER's account (root only): a "!" is put in front of the
+              hash, so no password matches. The old password comes back
+              with -u.
+       -u USER
+              Unlock USER's account (root only).
+
+EXAMPLES
+           # passwd -l student
+           passwd: student locked by root
+           passwd: password for student locked
+           # passwd -u student
+           passwd: student unlocked by root
+           passwd: password for student unlocked
+
+       (The first line of each pair is the log message, which the kernel
+       prints on the console.) As student, with a new password "abc":
+
+           $ passwd
+           Changing password for student.
+           Current password:
+           New password:
+           Retype new password:
+           passwd: password too weak: at least 6 characters, not the user name
+
+EXIT STATUS
+       0 on success; 1 on any failure (wrong password, weak password,
+       not allowed); 2 for a usage error.
+
+FILES
+       /etc/shadow, /etc/passwd, /etc/.pwd.lock
+
+DIFFERENCES FROM LINUX
+       No password ageing options (-n, -x, -w, -i, -e), no -d, no -S.
+       The fields after the date of the last change are kept but never
+       enforced.
+
+SEE ALSO
+       login(1), su(1), useradd(8), shadow(5)

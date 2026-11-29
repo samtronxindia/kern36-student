@@ -1,0 +1,49 @@
+kern36 - a from-scratch x86_64 teaching operating system
+=========================================================
+
+kern36 boots through its own UEFI loader into its own kernel, mounts its root
+filesystem (K36FS, a journaling filesystem with its own on-disk format) and starts
+/sbin/init as process 1. init runs /etc/rc, then starts /bin/login on the console, which
+asks for a user name and password and starts that user's shell (and starts again when
+you log out). Everything you type is handled by ordinary
+user programs: the shell, ls, cat, grep and the rest are in /bin, built from user/ in
+the source tree with kern36's own C library.
+
+Getting around
+--------------
+  help                 the shell's builtin commands; 'help cd' for one
+  ls -l /              long listing (-a shows dot files, -h human sizes)
+  cd /etc; pwd         change and show the current directory
+  cat FILE, more FILE  print a file; page through it (space, enter, q, /text)
+  head, tail, wc       first lines, last lines, counts (-n N, -l ...)
+  grep -n WORD FILE    search; grep -r WORD DIR for a whole tree
+  ps -l, kill PID      processes; signals
+  edit FILE            line editor (h for help)    kilo FILE  full-screen editor
+  df -h, du -sh, free  disk and memory use
+  halt, reboot         stop the system (always use these before switching off)
+
+Users and permissions
+---------------------
+  Accounts: root (password "root") and student (password "student", in group wheel).
+  id, whoami, groups      who you are (uid, gid, supplementary groups)
+  ls -l, stat FILE        owner, group and mode (rwx for owner, group, others)
+  chmod 640 FILE          change the mode (also u+x,go-w); chown/chgrp change owners
+  su -, su -c CMD         become root (root's password) or another user
+  sudo CMD, sudo -i       run CMD / a shell as root with YOUR password (wheel members)
+  passwd                  change your password
+  The prompt ends in $ for a normal user and # for root. Details: /usr/share/doc/sudo.txt
+  and docs/security.md in the source tree.
+
+More in /usr/share/doc/shell.txt (the shell) and /usr/share/doc/commands.txt (all
+programs). /docs/numbers.txt is a long file to practise more, head, tail and grep on.
+
+Things to try
+-------------
+  ls /bin | wc -l                         count the programs
+  cat /docs/numbers.txt | grep 7 | sort -k3 | head -n 5
+  for i in 1 2 3; do echo "round $i"; done
+  spin 5 a & spin 5 b & wait              two CPU-bound processes sharing the CPU
+  napper 10 & spin 3                      an interactive process next to a busy one
+  forktest 5; pipetest; pipetest ls wc    fork, wait and pipes in action
+  crash; echo $?                          a process killed by SIGSEGV (status 139)
+  args one "two words" *                  what a program receives from the shell

@@ -1,0 +1,29 @@
+HOSTS(5)                        kern36 manual                         HOSTS(5)
+
+NAME
+       hosts - host names known without asking DNS
+
+SYNOPSIS
+       /etc/hosts
+
+DESCRIPTION
+       Each line holds an IPv4 address followed by one or more names for
+       it, separated by blanks; "#" starts a comment. The C library's
+       resolver (getaddrinfo(3), gethostbyname(3), and so the programs
+       ping, nc, fetch, host and pkg) looks here before it asks a DNS
+       server, and it uses only this file to turn an address back into a
+       name.
+
+EXAMPLES
+       The file installed with kern36:
+
+           127.0.0.1   localhost kern36
+           10.0.2.2    qemu-host
+
+       10.0.2.2 is the host computer as seen from QEMU's user network.
+
+FILES
+       /etc/hosts
+
+SEE ALSO
+       resolv.conf(5), host(1)

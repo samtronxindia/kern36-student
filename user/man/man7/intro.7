@@ -1,0 +1,76 @@
+INTRO(7)                        kern36 manual                         INTRO(7)
+
+NAME
+       intro - introduction to kern36 for its users
+
+DESCRIPTION
+       kern36 is a small but complete operating system for x86-64 PCs,
+       written from scratch for ECE 3600 (Operating Systems; the textbook
+       is OSTEP). It has its own UEFI boot loader, kernel, journaling file
+       system (K36FS), C library, shell, about a hundred commands, a C
+       compiler, a package manager and a TCP/IP stack. Only the ACPI
+       interpreter (ACPICA) is imported. It runs in QEMU and on real PCs.
+
+       Its system call interface is that of Linux on x86-64 (see
+       syscalls(2)), so its programs are ordinary static C programs, and
+       a kern36 program also runs on a Linux PC. That is also why its
+       commands look familiar; but every command is kern36's own program,
+       usually with fewer options than its GNU counterpart. Each page of
+       this manual describes the kern36 program and ends, where it
+       matters, with a section DIFFERENCES FROM LINUX.
+
+       Logging in
+       After the boot messages (see boot(7)) the console shows
+       "kern36 (tty1) login:". There are four consoles, each with its own
+       login: Alt+F1 ... Alt+F4 switch between them (see tty(7)). The
+       image has two accounts: root (password root), the administrator,
+       and student (password student), an ordinary user who may become
+       root with sudo(1). Log out with exit or Ctrl+D; stop
+       the machine with halt (as root, or "sudo halt"). In QEMU started
+       with "make run-term", Ctrl+A then X quits QEMU without a clean
+       shutdown; run sync(1) first.
+
+       Finding your way
+       ls /bin            the commands (ls /sbin: administration)
+       help               the shell's builtin commands
+       man NAME           a page of this manual
+       more /usr/share/doc/README
+                          a short guide; shell.txt, commands.txt and others
+                          are next to it
+
+       The manual's sections: 1 commands, 2 system calls, 5 file
+       formats, 7 overviews, 8 administration commands. Overview pages:
+       intro(7), hier(7) (the directory tree), boot(7), k36fs(7),
+       scheduling(7), signals(7), tty(7) and cmdline(7).
+
+       How it differs from Linux, for a user
+       - One CPU, one console, no graphical interface.
+       - No /proc or /sys: ps, lsblk, mount and memmap ask the kernel with
+         the kern36 system calls k36_procinfo(2) and k36_kinfo(2).
+       - The shell is kern36's own sh(1), not bash.
+       - Only static programs: no shared libraries.
+       - All times are UTC; there are no time zones or locales.
+       - Processes cannot be stopped and continued (no Ctrl+Z).
+       - Software comes as kern36 packages, installed with pkg(1).
+       - Programs you write on Linux run on kern36 when built with the
+         kern36 C library (user/tools/k36-cc in the source tree), or
+         compile them on kern36 itself with cc(1).
+
+EXAMPLES
+           kern36 (tty1) login: student
+           Password:
+           tty1 student@kern36:~$ uname -a
+           kern36 kern36 0.3 #1 Nov 23 2026 04:22:15 x86_64 kern36
+           tty1 student@kern36:~$ sudo id
+           [sudo] password for student:
+           sudo: student : PWD=/home/student ; USER=root ; COMMAND=/bin/id
+           uid=0(root) gid=0(root) groups=0(root)
+
+       (The "sudo:" line is sudo's log message, printed by the kernel.)
+
+FILES
+       /usr/share/doc/README, /usr/share/doc/commands.txt
+
+SEE ALSO
+       hier(7), boot(7), sh(1), login(1), sudo(1), pkg(1), syscalls(2),
+       man(1)

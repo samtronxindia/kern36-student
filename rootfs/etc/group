@@ -1,0 +1,6 @@
+root:x:0:root
+tty:x:5:
+wheel:x:10:student
+users:x:100:
+student:x:1000:
+nogroup:x:65534:

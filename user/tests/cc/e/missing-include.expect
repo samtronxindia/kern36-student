@@ -1,0 +1,2 @@
+rc=1
+missing-include.c:1:10: error: nosuch.h: No such file or directory

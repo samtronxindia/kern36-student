@@ -1,0 +1,384 @@
+SH(1)                           kern36 manual                            SH(1)
+
+NAME
+       sh - the kern36 shell, a command interpreter
+
+SYNOPSIS
+       sh [-eilnsuvx] [-o OPTION] [FILE [ARG...]]
+       sh [OPTIONS] -c COMMANDS [NAME [ARG...]]
+       sh [OPTIONS] -s [ARG...]
+
+DESCRIPTION
+       sh is kern36's own shell, written for the course. It reads commands
+       from a terminal, a file or a string, and runs them. Its language
+       follows the POSIX shell, so ordinary sh scripts work, with a few
+       extensions borrowed from bash. It is the login shell of every user
+       and runs /etc/rc at boot.
+
+       The shell reads its input one line at a time, and executes each
+       complete command before it reads the next. If a line ends inside a
+       construct (an "if" without "fi", an open quote, a trailing "|"), it
+       prints $PS2 ("> ") and reads more lines. So a script can define a
+       function and use it on the next line, and a syntax error near the
+       end of a script does not stop the commands before it.
+
+       How it is invoked:
+
+       sh                   interactive if standard input and standard error
+                            are terminals; otherwise it reads commands from
+                            standard input
+       sh FILE ARG...       run the script FILE; $0 is FILE, $1... the ARGs
+       sh -c COMMANDS NAME ARG...
+                            run the string COMMANDS; $0 is NAME, $1... the
+                            ARGs
+       sh -s ARG...         read commands from standard input, with ARGs as
+                            the positional parameters
+
+       A file with "#!/bin/sh" as its first line and execute permission is
+       run by the kernel like a program. An executable file without "#!"
+       that is not a program is run by the shell, in a child process, as a
+       script.
+
+       The language
+
+       Commands and lists
+              cmd ARG...    a simple command: a builtin, a function or a
+                            program found along $PATH
+              a | b         a pipeline: the output of a is the input of b;
+                            "! a | b" inverts the exit status
+              a ; b         a, then b
+              a & b         a in the background, then b
+              a && b        b only if a succeeded (exit status 0)
+              a || b        b only if a failed
+              ( LIST )      LIST in a subshell (a child process: changes
+                            to variables or the directory do not last)
+              { LIST; }     LIST in this shell, as one command
+              # TEXT        a comment, to the end of the line
+
+       Compound commands
+              if LIST; then LIST; [elif LIST; then LIST;] [else LIST;] fi
+              while LIST; do LIST; done
+              until LIST; do LIST; done
+              for NAME [in WORD...]; do LIST; done
+              case WORD in [(]PATTERN[|PATTERN]...) LIST;; ... esac
+              NAME() COMPOUND-COMMAND
+              function NAME [()] COMPOUND-COMMAND
+
+       Without "in WORD...", for loops over the positional parameters.
+       case patterns are shell wildcards. A function runs in the shell
+       process with its arguments as $1, $2, ...; "return N" leaves it, and
+       "local" makes variables local to it. Redirections may follow any
+       compound command.
+
+       Quoting
+              'TEXT'   everything literal, up to the next '
+              "TEXT"   $, `...` and \ keep their meaning; \ escapes only
+                       $ ` " \ and newline
+              \C       the character C literally; \ before a newline joins
+                       lines
+              ""       an empty argument
+
+       Parameters and variables
+       A variable is set with NAME=VALUE (no spaces around "="), and
+       exported to the environment of programs with "export NAME". An
+       assignment written before a command (NAME=VALUE cmd) applies to that
+       command only; before a special builtin (see below) it stays.
+
+              $NAME, ${NAME}     the value of a variable
+              $1 ... $9, ${10}   positional parameters
+              $#                 how many positional parameters there are
+              "$@"               all of them, each as a separate word
+              "$*"               all of them as one word, joined by the first
+                                 character of $IFS
+              $?                 the exit status of the last command
+              $$                 the process ID of the shell
+              $!                 the process ID of the last background job
+              $-                 the current option letters
+              $0                 the name of the shell or the script
+
+       Variables the shell sets or uses: HOME, PATH, PWD and OLDPWD (cd),
+       PS1, PS2 and PS4 (prompts), IFS (field splitting; default space, tab,
+       newline), OPTIND and OPTARG (getopts), PPID, SHLVL, ENV, HISTFILE,
+       REPLY (read).
+
+       Expansions, in this order
+       1. Tilde: ~ is $HOME, ~/dir below it, ~user that user's home.
+       2. Parameters:
+              ${N:-WORD}   WORD if N is unset or empty (${N-WORD}: unset)
+              ${N:=WORD}   the same, and assign WORD to N
+              ${N:+WORD}   WORD if N is set and not empty, else nothing
+              ${N:?MSG}    error (MSG) if N is unset or empty
+              ${#N}        the length of the value
+              ${N#PAT}     remove the shortest prefix matching PAT
+              ${N##PAT}    remove the longest prefix
+              ${N%PAT}     remove the shortest suffix
+              ${N%%PAT}    remove the longest suffix
+       3. Command substitution: $(COMMANDS) or `COMMANDS`, replaced by the
+          output of COMMANDS without its trailing newlines.
+       4. Arithmetic: $((EXPRESSION)), with integers and the C operators
+          (+ - * / % << >> < <= > >= == != & | ^ ~ ! && || ?: = += -= *=
+          /= %= <<= >>= &= ^= |= ++ --), parentheses, decimal, octal (010)
+          and hexadecimal (0x10) numbers. Variables may be named without $.
+       5. Field splitting: the results of unquoted expansions are split
+          into words at the characters of $IFS.
+       6. Pathname expansion: unquoted *, ? and [...] ([!...] and
+          [[:class:]] too) are replaced by the matching file names, sorted.
+          A name starting with "." matches only an explicit ".". A pattern
+          that matches nothing is left as it is.
+       7. Quote removal.
+
+       Redirections
+       N is an optional descriptor number (0 for <, 1 for >).
+
+              [N]< FILE      read from FILE
+              [N]> FILE      write to FILE (emptied first); >| is the same
+              [N]>> FILE     append to FILE
+              [N]<> FILE     open FILE for reading and writing
+              [N]>&M, [N]<&M make N a copy of descriptor M
+              [N]>&-, [N]<&- close N
+              &> FILE        standard output and standard error to FILE;
+                             &>> appends; ">& FILE" is the same as &>
+              [N]<< WORD     a here-document: the following lines up to a
+                             line WORD; $ and ` are expanded unless WORD is
+                             quoted
+              [N]<<- WORD    the same, with leading tabs removed
+
+       "exec" with redirections and no command makes them permanent for the
+       rest of the shell: exec 2>errors.log.
+
+       Exit status
+       The exit status of a command is 0 for success and 1-255 for failure.
+       A command killed by signal N has status 128+N; the shell then prints
+       the signal's description ("Segmentation fault") unless it was
+       SIGINT or SIGPIPE. A command that is not found has status 127, one
+       that cannot be run 126, and a syntax error gives 2.
+
+       Builtin commands
+
+       Special builtins (assignments written before them stay, and in a
+       script a failed redirection of one ends the shell): . : break
+       continue eval exec exit export readonly return set shift trap
+       unset.
+
+       . FILE [ARG...], source FILE [ARG...]
+              Run the commands of FILE in this shell (FILE is searched along
+              $PATH if it has no "/"). return ends it early.
+       : [ARG...], true
+              Do nothing, successfully.  false fails.
+       [ EXPR ], test EXPR
+              Evaluate a condition: -e -f -d -r -w -x -s -L -h -b -c -p -S -u
+              -g -O -G FILE; -n -z STRING; -t FD; S1 = S2, S1 == S2, S1 != S2,
+              S1 < S2, S1 > S2; N1 -eq -ne -lt -le -gt -ge N2; F1 -nt -ot -ef
+              F2; ! EXPR; EXPR -a EXPR; EXPR -o EXPR; ( EXPR ). Status 0 if
+              true, 1 if false, 2 for an error.
+       alias [NAME[=VALUE]...], unalias [-a] NAME...
+              Define, show or remove aliases. An alias replaces the first
+              word of a command.
+       break [N], continue [N]
+              Leave, or start the next iteration of, the Nth enclosing loop.
+       cd [DIR | -]
+              Change the directory (default $HOME; "-" is $OLDPWD, printed).
+       command [-v | -V] NAME [ARG...]
+              Run NAME as a builtin or program, ignoring functions; -v and
+              -V describe it instead.
+       echo [-neE] [ARG...]
+              Print the arguments, like echo(1).
+       eval [ARG...]
+              Run the arguments, joined by spaces, as a command.
+       exec [COMMAND [ARG...]]
+              Replace the shell by COMMAND, or apply redirections (above).
+       exit [N]
+              Leave the shell with status N (default: $?). The EXIT trap
+              runs first.
+       export [NAME[=VALUE]...], readonly NAME[=VALUE]...
+              Put variables in the environment of programs; make variables
+              unchangeable. export alone lists exported variables.
+       fg [%JOB], bg [%JOB]
+              Bring a job to the foreground and wait for it; let a job run
+              in the background.
+       getopts OPTSTRING NAME [ARG...]
+              Parse options in a script, one per call (OPTIND, OPTARG); a
+              leading ":" in OPTSTRING reports errors silently.
+       help [NAME]
+              List the builtins with a one-line description, or describe
+              one.
+       history [-c]
+              Show (or clear) the command history.
+       jobs   List the background jobs.
+       kill [-s SIGNAL | -SIGNAL] PID | %JOB ...
+              Send a signal (SIGTERM by default) to processes or jobs.
+              kill -l lists the signals.
+       local NAME[=VALUE]...
+              Make variables local to the running function.
+       printf FORMAT [ARG...]
+              Formatted output: %d %i %u %o %x %X %c %s %b %f %e %g and %%,
+              with flags, width and precision (also *), and \ escapes in
+              FORMAT. The format is reused while arguments remain.
+       pwd    Print the current directory.
+       read [-r] [-p PROMPT] [NAME...]
+              Read a line and split it at $IFS into the NAMEs (the last one
+              gets the rest; REPLY without NAMEs). Without -r, \ escapes the
+              next character and joins lines. Status 1 at end of input.
+       return [N]
+              Return from a function or a sourced file.
+       set [-efnuvx] [+efnuvx] [-o OPTION | +o OPTION] [--] [ARG...]
+              Change options (see OPTIONS); set the positional parameters
+              to ARGs. set alone lists the variables; set -o lists the
+              options. With -e, the shell exits when a command fails, except
+              in the condition of if, while or until, before && or ||, and
+              after !.
+       shift [N]
+              Drop the first N (default 1) positional parameters.
+       trap [ACTION] SIGNAL...
+              Run ACTION when SIGNAL arrives, or EXIT when the shell exits.
+              An empty ACTION ignores the signal; "-" restores the default.
+              trap alone lists the traps.
+       type [-a] [-p] NAME...
+              Tell whether each NAME is an alias, keyword, function,
+              builtin or program. (There is no builtin which: the program
+              /bin/which, with its -a option, is used.)
+       umask [-S] [MODE]
+              Show or set the file creation mask (octal MODE only).
+       unset [-f] [-v] NAME...
+              Remove variables (or, with -f, functions).
+       wait [PID | %JOB ...]
+              Wait for background jobs (all of them without arguments).
+
+       Interactive use
+
+       The prompt is $PS1. In it, \u is the user name, \h the host name
+       (the kernel's, as hostname(1) shows it), \w the current directory
+       (~ for $HOME), \W its last component, \$ a "#" for root and "$" for
+       others, \t the time, \j the number of jobs, \! the history number,
+       \n a newline, \e the escape character (for colours) and \l the
+       terminal's name (tty2: the virtual console, see tty(7)). /etc/profile
+       sets a coloured "tty2 user@host:directory" prompt.
+
+       Line editing keys:
+
+              Left, Right, Ctrl+B, Ctrl+F    move one character
+              Alt+B, Alt+F, Ctrl+Left/Right  move one word
+              Home, End, Ctrl+A, Ctrl+E      start, end of the line
+              Backspace, Delete              delete a character
+              Ctrl+U, Ctrl+K                 delete to the start, the end
+              Ctrl+W, Alt+D                  delete the word before, after
+              Ctrl+T                         swap two characters
+              Up, Down, Ctrl+P, Ctrl+N       the history (500 lines, kept
+                                             in $HISTFILE, default
+                                             ~/.sh_history)
+              Tab                            complete a command or a file
+                                             name; a second Tab lists the
+                                             choices
+              Ctrl+L                         clear the screen
+              Ctrl+C                         cancel the line ($? = 130)
+              Ctrl+D                         on an empty line: leave the
+                                             shell
+
+       Long lines scroll sideways instead of wrapping.
+
+       Job control. Every pipeline runs in its own process group, which
+       owns the terminal while it runs, so Ctrl+C sends SIGINT to the job
+       and not to the shell. "cmd &" starts a job in the background; the
+       shell prints its job number and process ID, and at the next prompt
+       reports finished jobs ("Done", "Exit N" or the signal). jobs lists
+       them; %N, %, %% and %+ name a job for fg, bg, kill and wait. The
+       shell itself ignores SIGQUIT and the stop signals.
+
+OPTIONS
+       -c     Read the commands from the first non-option argument.
+       -s     Read the commands from standard input.
+       -i     Interactive, even if the input is not a terminal.
+       -l, --login
+              A login shell (also when argv[0] starts with "-", as login(1)
+              starts it): run /etc/profile and then ~/.profile (each only
+              if it exists) before the script file or the first command.
+              With -c the profiles are not run.
+       -e, -o errexit
+              Exit when a command fails (see "set" below).
+       -u, -o nounset
+              Expanding an unset variable is an error.
+       -x, -o xtrace
+              Print each command, after expansion and preceded by $PS4
+              ("+ "), on standard error before running it.
+       -v, -o verbose
+              Print each input line as it is read.
+       -f, -o noglob
+              No pathname expansion.
+       -n, -o noexec
+              Read and check commands but do not run them.
+       -o monitor
+              Job control (on by default in an interactive shell).
+       --help, --version
+              Print a usage line, or "kern36 sh 0.3".
+
+       A "+" instead of "-" turns an option off. The same options can be
+       changed later with the set builtin.
+
+EXAMPLES
+           $ name=world
+           $ echo "hello, $name" 'not $name' \$name
+           hello, world not $name $name
+           $ f=report.txt; echo ${f%.txt}.pdf ${#f} ${undef:-default}
+           report.pdf 10 default
+           $ echo $((3 * (4 + 2))) $((1 << 10)) $((0x10 + 010))
+           18 1024 24
+           $ greet() { local who=${1:-nobody}; echo "hi $who"; return 3; }
+           $ greet bob; echo status=$?
+           hi bob
+           status=3
+           $ x=1; { x=2; }; (x=3); echo x=$x
+           x=2
+           $ type cd greet ls if
+           cd is a shell builtin
+           greet is a function
+           ls is /bin/ls
+           if is a shell keyword
+           $ sh -c 'echo $0 $1' name arg
+           name arg
+           $ sleep 1 & wait
+           [1] 18
+           $ sleep 30 &
+           [1] 19
+           $ jobs
+           [1]+  Running                 sleep 30
+           $ kill %1
+           $ (Enter)
+           [1]+  Terminated              sleep 30
+           $ sleep 20
+           ^C
+           $ echo $?
+           130
+           $ crash null; echo $?
+           crash: about to null
+           proc: pid 31 (crash) killed by SIGSEGV at rip 4010d8, addr 0
+           Segmentation fault
+           139
+
+EXIT STATUS
+       The exit status of the last command run, or the N of exit. A
+       syntax error in a script gives 2; a script that cannot be read 127
+       (not found) or 126.
+
+FILES
+       /etc/profile
+              Run by login shells (sets PATH, PS1, the umask and aliases,
+              shows /etc/motd).
+       ~/.profile
+              Run by login shells after /etc/profile.
+       $ENV   Run by interactive shells.
+       ~/.sh_history
+              The command history.
+       /usr/share/doc/shell.txt
+              A one-page summary.
+
+DIFFERENCES FROM LINUX
+       This is not bash. Not supported: arrays, [[ ... ]], brace expansion
+       ({a,b}), $'...' strings, history expansion (!!), select, ;& in case,
+       ulimit, times, set -C (noclobber), $RANDOM, $LINENO, $SECONDS, read
+       -t, -n and -s, and symbolic modes for umask. The kernel does not
+       implement stopping a process (SIGSTOP, SIGTSTP): Ctrl+Z does nothing
+       and fg and bg cannot resume a stopped job. Aliases are expanded in
+       scripts too.
+
+SEE ALSO
+       login(1), echo(1), kill(1), env(1), signals(7), tty(7), intro(7)

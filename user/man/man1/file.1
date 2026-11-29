@@ -1,0 +1,68 @@
+FILE(1)                         kern36 manual                          FILE(1)
+
+NAME
+       file - guess what kind of data a file contains
+
+SYNOPSIS
+       file [-b] [-L] [-h] FILE...
+
+DESCRIPTION
+       For each FILE, file prints the name, a colon and a description.
+       File names say nothing reliable about the contents, so file looks
+       at the file itself, in this order:
+
+       1.  Its type from lstat(2): directory, symbolic link (with its
+           target, "broken" if the target does not exist), character or
+           block device (with the major/minor numbers), FIFO, socket;
+           a regular file of size 0 is "empty".
+
+       2.  The first bytes, compared with the "magic numbers" of known
+           formats:
+
+           ELF        programs, object files, shared libraries and core
+                      dumps: 32 or 64 bit, LSB or MSB (byte order),
+                      type, machine, statically or dynamically linked
+                      (with the interpreter), stripped or not, with
+                      debug information; "(kern36 can run it)" for a
+                      static x86-64 executable
+           K36FS      a kern36 filesystem image: version, label, size,
+                      clean or not (the superblock, fs/k36fs/kfs_disk.h)
+           .k36pkg    a kern36 package: format, name, version, entries
+           ar         an ar archive, such as a static library (.a)
+           gzip, tar, Zip, PNG (with its size), PDF
+           GPT        a disk image with a GPT partition table
+           MBR, FAT   a DOS/MBR boot sector or a FAT boot sector
+
+       3.  Otherwise the content: a script if it starts with #! (named
+           after the interpreter, also through #!/usr/bin/env), ASCII or
+           UTF-8 text (noting CRLF line ends, escape sequences or no line
+           end at all, and "C source" if it contains #include), or "data"
+           for anything with other control bytes.
+
+       Only the first 64 KiB are examined (the whole file for ELF).
+
+OPTIONS
+       -b     brief: print only the description, not the file name
+
+       -L     follow symbolic links and describe what they point to
+
+       -h     do not follow symbolic links (the default)
+
+EXAMPLES
+       file /bin/sh /etc/passwd /dev/null /tmp
+       file -b /usr/lib/libk36c.a
+       file /var/cache/pkg/archives/*.k36pkg
+
+EXIT STATUS
+       0, or 1 if a FILE could not be examined, 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       There is no magic database (/usr/share/misc/magic) and no -m
+       option: the formats are built into the program
+       (user/bin/file.c), so the list is short. There are no MIME types
+       (-i), no -z (look inside compressed files), no -s (devices are not
+       read) and no -f (names from a file). GNU file exits with 0 even
+       when a file cannot be opened.
+
+SEE ALSO
+       ldd(1), readelf(1), hexdump(1), stat(1)

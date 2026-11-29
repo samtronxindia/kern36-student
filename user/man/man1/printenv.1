@@ -1,0 +1,27 @@
+PRINTENV(1)                     kern36 manual                      PRINTENV(1)
+
+NAME
+       printenv - print environment variables
+
+SYNOPSIS
+       printenv [NAME...]
+
+DESCRIPTION
+       Without arguments, printenv prints the whole environment, one
+       NAME=VALUE string per line. With arguments, it prints the value (only
+       the value) of each variable NAME that is set, one per line.
+
+       Only exported variables are in the environment. A shell variable set
+       with "x=1" is not visible until it is exported ("export x").
+
+EXAMPLES
+           $ printenv HOME NOPE
+           /root
+           $ echo $?
+           1
+
+EXIT STATUS
+       0 if every NAME was set (or none was given); 1 otherwise.
+
+SEE ALSO
+       env(1), args(1), sh(1)

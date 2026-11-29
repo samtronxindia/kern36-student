@@ -1,0 +1,362 @@
+### setup-note
+# Each case runs in an empty scratch directory with our programs first on PATH.
+echo ok
+### cat-basic
+printf 'a\nb\n' > f; printf 'no newline' > g; cat f g; echo; cat < f
+### cat-n
+printf 'one\n\ntwo\nthree' > f; cat -n f; echo; cat -b f
+### cat-multiple-dash
+printf 'x\n' > f; echo mid | cat f - f
+### cat-binary
+printf '\000\001\002\377abc' > b; cat b | wc -c
+### cat-missing
+cat nope 2>&1; echo $?
+### head-default
+seq 1 20 > f; head f
+### head-n
+seq 1 20 > f; head -n 3 f; head -5 f; head -n -17 f
+### head-c
+printf 'abcdefgh' > f; head -c 3 f; echo
+### head-multi
+seq 1 5 > a; seq 6 9 > b; head -n 2 a b
+### head-stdin
+seq 100 | head -n 2
+### tail-default
+seq 1 20 > f; tail f
+### tail-n
+seq 1 20 > f; tail -n 3 f; tail -2 f; tail -n +18 f
+### tail-c
+printf 'abcdefgh' > f; tail -c 3 f; echo
+### tail-nonewline
+printf 'a\nb\nc' > f; tail -n 2 f; echo
+### tail-stdin
+seq 1000 | tail -n 3
+### tail-large
+seq 1 200000 > big; tail -n 2 big
+### wc-basic
+printf 'one two\nthree\n' > f; wc f; wc -l f; wc -w f; wc -c f
+### wc-multi
+printf 'a\n' > a; printf 'b c\nd\n' > b; wc a b
+### wc-stdin
+printf 'x y z\n' | wc
+### wc-nonewline
+printf 'abc' | wc -l
+### sort-basic
+printf 'pear\napple\nfig\nBanana\n' | sort
+### sort-r
+printf 'b\na\nc\n' | sort -r
+### sort-n
+printf '10\n9\n-3\n100\n2.5\n2\nabc\n' | sort -n
+### sort-u
+printf 'b\na\nb\na\nc\n' | sort -u
+### sort-k
+printf 'x 3\ny 1\nz 2\n' | sort -k2
+### sort-k-n-t
+printf 'a:10\nb:9\nc:100\n' | sort -t: -k2 -n
+### sort-k-range
+printf 'a 2 z\nb 2 y\nc 1 x\n' | sort -k2,2 -k3
+### sort-nr
+printf '1\n3\n2\n' | sort -nr
+### sort-f
+printf 'b\nA\na\nB\n' | sort -f
+### sort-stable-ties
+printf 'b 1\na 1\nc 0\n' | sort -k2,2n
+### sort-large
+seq 1 5000 | sort | head -n 3; seq 1 5000 | sort -rn | head -n 2
+### sort-nonewline
+printf 'b\na' | sort
+### uniq-basic
+printf 'a\na\nb\na\n' | uniq
+### uniq-c
+printf 'a\na\nb\nc\nc\nc\n' | uniq -c
+### uniq-d-u
+printf 'a\na\nb\nc\nc\n' | uniq -d; printf 'a\na\nb\nc\nc\n' | uniq -u
+### cut-f
+printf 'a\tb\tc\n1\t2\t3\n' | cut -f 2
+### cut-d
+printf 'root:x:0:0\nuser:x:1000:1000\n' | cut -d: -f1,3
+### cut-ranges
+printf 'a,b,c,d,e\n' | cut -d, -f2-4; printf 'a,b,c,d,e\n' | cut -d, -f-2; printf 'a,b,c,d,e\n' | cut -d, -f4-
+### cut-c
+printf 'abcdefgh\n' | cut -c 2-4; printf 'abcdefgh\n' | cut -c 1,3,5
+### cut-s
+printf 'a:b\nnodelim\n' | cut -d: -f2; printf 'a:b\nnodelim\n' | cut -s -d: -f2
+### tr-basic
+echo hello | tr a-z A-Z; echo hello | tr el ip
+### tr-d-s
+echo 'aabbccdd' | tr -d b; echo 'aaabbbccc' | tr -s ab; echo 'a  b   c' | tr -s ' '
+### tr-classes
+echo 'Hello World 123' | tr '[:lower:]' '[:upper:]'; echo 'a1b2c3' | tr -d '[:digit:]'
+### tr-c
+echo 'abc123' | tr -c 'a-z\n' 'X'
+### tr-escapes
+printf 'a b c\n' | tr ' ' '\n'
+### tr-short-set2
+echo abcdef | tr a-f xy
+### grep-basic
+printf 'apple\nbanana\ncherry\n' > f; grep an f; grep -c a f; grep -v an f
+### grep-i-n
+printf 'Apple\napple\nAPPLE\nbanana\n' > f; grep -in apple f
+### grep-E
+printf 'cat\ndog\nbird\ncow\n' > f; grep -E 'c(a|o)[tw]' f; grep -E '^(dog|bird)$' f
+### grep-bre
+printf 'aaa\nab\nabab\nb\n' > f; grep 'a\{2,\}' f; grep '\(ab\)\{2\}' f; grep 'a*b' f
+### grep-anchors
+printf 'start end\nend start\nmiddle\n' > f; grep '^start' f; grep 'start$' f; grep -c '^' f
+### grep-dot-star-plus
+printf 'ac\nabc\nabbc\n' > f; grep -E 'ab+c' f; grep -E 'ab?c' f; grep 'a.c' f
+### grep-brackets
+printf 'a1\nb2\nC3\n_4\n' > f; grep '[[:upper:]]' f; grep '[^ab]' f; grep '[0-2]' f
+### grep-w-x
+printf 'cat\ncatalog\nthe cat sat\nconcat\n' > f; grep -w cat f; grep -x cat f
+### grep-o
+printf 'a1b22c333\nnone\n' > f; grep -oE '[0-9]+' f
+### grep-l-h-H
+printf 'x\n' > a; printf 'y\n' > b; printf 'x\n' > c; grep -l x a b c; grep -L x a b c; grep -H x a; grep -h x a c
+### grep-q-status
+printf 'x\n' > f; grep -q x f; echo $?; grep -q z f; echo $?; grep x nofile 2>/dev/null; echo $?
+### grep-r
+mkdir -p d/s; printf 'needle\n' > d/a; printf 'hay\n' > d/b; printf 'needle too\n' > d/s/c; grep -r needle d; grep -rl needle d
+### grep-F
+printf 'a.c\nabc\n' > f; grep -F a.c f; grep a.c f
+### grep-multi-e
+printf 'one\ntwo\nthree\n' > f; grep -e one -e three f
+### grep-stdin
+printf 'x1\ny2\nx3\n' | grep x
+### grep-empty-pattern
+printf 'a\n\nb\n' | grep -c ''
+### grep-backslash-w
+printf 'foo_bar baz\n!!!\n' | grep -o '\w\+'
+### grep-alternation-bre
+printf 'red\ngreen\nblue\n' | grep 'red\|blue'
+### grep-case-class
+printf 'ABC\nabc\n' | grep -i '[a]bc'
+### seq-basic
+seq 3; seq 2 5; seq 10 -3 1
+### seq-s-w
+seq -s, 1 5; seq -w 8 11
+### seq-decimal
+seq 0 0.25 1; seq 1.5 3
+### seq-negative
+seq -2 2
+### echo-util
+/bin/echo-not-there 2>/dev/null; echo a b; echo -n x; echo; echo -e 'a\tb'
+### basename-dirname
+basename /usr/lib/libc.a; basename /usr/lib/libc.a .a; basename /usr/lib/; basename /; dirname /usr/lib/libc.a; dirname file; dirname /usr/; dirname /
+### ls-1
+touch b a c; mkdir d; ls -1; ls
+### ls-a
+touch .h v; ls -a; ls -A
+### ls-d
+mkdir d; touch d/x; ls d; ls -d d
+### ls-F
+mkdir d; touch f; touch x; chmod +x x; ln -s f l; ls -F
+### ls-multi
+mkdir a b; touch a/1 b/2 c; ls a b c
+### ls-R
+mkdir -p a/b; touch a/f a/b/g; ls -R a
+### ls-r-S
+printf 1 > s1; printf 333 > s3; printf 22 > s2; ls -S; ls -r
+### ls-missing
+ls nope 2>/dev/null; echo $?
+### ls-long-shape
+touch f; ls -l f | cut -d' ' -f1,2; mkdir d; ls -ld d | cut -c1
+### ls-columns
+for i in $(seq 1 30); do touch file$i; done; COLUMNS=60 ls -C
+### mkdir-p
+mkdir -p a/b/c; mkdir -p a/b/c; echo $?; ls -R a; mkdir a 2>/dev/null; echo $?
+### rmdir-p
+mkdir -p a/b/c; rmdir -p a/b/c; ls
+### rm-basic
+touch f; rm f; ls; rm nope 2>/dev/null; echo $?; rm -f nope; echo $?
+### rm-r
+mkdir -p d/e; touch d/f d/e/g; rm -r d; ls; mkdir x; rm x 2>/dev/null; echo $?
+### rm-refuse-dot
+rm -rf . 2>/dev/null; echo $?
+### cp-basic
+printf 'data\n' > a; cp a b; cat b; mkdir d; cp a b d; ls d
+### cp-r
+mkdir -p s/t; printf 1 > s/x; printf 2 > s/t/y; cp -r s c; ls -R c; cat c/t/y; echo
+### cp-into-self
+mkdir s; cp -r s s/sub 2>/dev/null; echo $?
+### cp-dir-without-r
+mkdir s; cp s t 2>/dev/null; echo $?
+### cp-p
+printf x > a; chmod 640 a; cp -p a b; stat -c %a b
+### cp-large
+seq 1 100000 > big; cp big big2; cmp big big2 && echo same
+### mv-basic
+printf x > a; mv a b; ls; mkdir d; mv b d; ls d
+### mv-dir
+mkdir -p a/b; touch a/b/c; mv a z; ls -R z
+### mv-into-self
+mkdir a; mv a a/b 2>/dev/null; echo $?
+### ln-s-and-hard
+printf x > f; ln f h; ln -s f s; stat -c %h f; readlink_free=1 ls -l s | cut -d'>' -f2; cat s; echo
+### ln-into-dir
+printf x > f; mkdir d; ln -s ../f d; cat d/f; echo
+### touch-create
+touch a b; ls; touch -c nope; ls
+### stat-c
+printf hello > f; stat -c '%s %F %a' f; mkdir d; stat -c '%F' d; ln -s f l; stat -c '%F %N' l
+### chmod-modes
+touch f; chmod 600 f; stat -c %a f; chmod u+x,g+r f; stat -c %a f; chmod a-w f; stat -c %a f; chmod 755 f; stat -c %A f
+### du-s
+mkdir d; seq 1 1000 > d/f; du -s d | cut -f2
+### find-name
+mkdir -p a/b; touch a/x.c a/b/y.c a/b/z.h; find a -name '*.c' | sort; find a -type d | sort
+### find-type-f
+mkdir -p a/b; touch a/f a/b/g; ln -s f a/l; find a -type f | sort; find a -type l
+### find-maxdepth
+mkdir -p a/b/c; touch a/1 a/b/2 a/b/c/3; find a -maxdepth 1 | sort; find a -mindepth 2 -type f | sort
+### find-exec
+mkdir a; printf x > a/f; printf yy > a/g; find a -type f -exec wc -c {} \; | sort
+### find-not-or
+mkdir a; touch a/x.c a/y.h a/z.txt; find a -type f ! -name '*.c' | sort; find a \( -name '*.c' -o -name '*.h' \) | sort
+### find-exec-plus
+mkdir a; touch a/1 a/2; find a -type f -exec echo files: {} + | wc -w
+### find-empty
+mkdir -p a/e; touch a/z; printf x > a/n; find a -empty | sort
+### xargs-basic
+printf 'a b\nc\n' | xargs echo; printf '1 2 3 4 5\n' | xargs -n 2 echo
+### xargs-I
+printf 'x\ny\n' | xargs -I{} echo item {} end
+### xargs-quotes
+printf '"a b" c\n' | xargs -n 1 echo
+### xargs-0
+printf 'a b\000c\000' | xargs -0 -n 1 echo
+### xargs-status
+printf 'x\n' | xargs false; echo $?
+### tee-basic
+echo hi | tee a b; cat a b; echo more | tee -a a > /dev/null; cat a
+### hexdump-C
+printf 'Hello, world! 0123456789abcdef\n' | hexdump -C
+### hexdump-repeat
+printf '%064d' 0 | hexdump -C
+### hexdump-default
+printf 'ABCDE' | hexdump
+### date-formats
+date -d @0 '+%Y-%m-%d %H:%M:%S'; date -u -d @1795316645; date -d @86400 +%j-%a-%b
+### env-printenv
+env -i A=1 B=2 env | sort; FOO=bar printenv FOO; printenv NOPE_X; echo $?
+### which-util
+which sh | grep -c sh; which nonexistent_xyz; echo $?
+### true-false
+true; echo $?; false; echo $?
+### yes-head
+yes | head -n 3; yes abc | head -n 2
+### sleep-fraction
+sleep 0.1; echo $?; sleep 0.05 0.05; echo $?
+### id-whoami
+id -u; id -g
+### cmp-util
+printf abc > a; printf abd > b; cmp a b; echo $?; cmp a a; echo $?
+### pipeline-combo
+seq 1 1000 | grep 7 | sort -rn | uniq | head -n 3
+### pipeline-wordfreq
+printf 'the cat the dog the end cat\n' | tr ' ' '\n' | sort | uniq -c | sort -rn | head -n 2
+### paths-with-spaces
+mkdir 'my dir'; printf 'x\n' > 'my dir/a file'; ls 'my dir'; cat 'my dir/a file'; cp 'my dir/a file' 'copy of'; ls; rm -r 'my dir'; ls
+### large-cat-wc
+seq 1 300000 > big; cat big big | wc -l; wc -c < big
+### binary-roundtrip
+printf '\000\377\001x\n\000' > bin; cat bin > bin2; cmp bin bin2 && echo identical; head -c 3 bin | wc -c; tail -c 2 bin | hexdump -C
+### ldd-static
+# (cases from here on test kern36's own programs; expected output reviewed by hand)
+cp "$(command -v cat)" prog; ldd prog; echo $?; ldd prog prog; ldd -v prog
+### ldd-other
+D="${0%/*}/data"; printf 'hello\n' > t; ldd t; echo $?; ldd "$D/dyn.elf"; echo $?; ldd -v "$D/dyn.elf"; ldd "$D/elf32.bin"; ldd missing; echo $?; ldd; echo $?
+### file-types
+mkdir d; : > empty; printf 'plain text\n' > t; printf 'a\r\nb\r\n' > crlf; printf '#!/bin/sh\necho hi\n' > s.sh
+printf '#include <stdio.h>\nint main(void) { return 0; }\n' > c.c; printf '\001\002\003\000\377' > bin
+printf 'no newline' > nonl; printf 'caf\303\251\n' > utf; ln -s t link; ln -s nowhere broken
+file d empty t crlf s.sh c.c bin nonl utf link broken; file -L link; file -b t; echo $?
+### file-formats
+D="${0%/*}/data"; cp "$(command -v cat)" prog; file -b prog
+cp "$D/dyn.elf" "$D/elf32.bin" "$D/k36fs-super.img" .; file dyn.elf elf32.bin k36fs-super.img
+printf 'K36PKG\r\n\001\000\000\000\000\000\000\000\033\000\000\000\002\000\000\000\000\000\000\000\000\000\000\000Package: demo\nVersion: 1.0\n' > p.k36pkg
+printf '!<arch>\n' > lib.a; printf '\037\213\010\000' > z.gz; printf '%%PDF-1.4\n' > doc.pdf
+file p.k36pkg lib.a z.gz doc.pdf; file missing; echo $?; file; echo $?
+### readelf-basic
+cp "$(command -v cat)" prog; readelf -h prog | grep -E 'Magic|Class|Data|Type|Machine|Size of this'
+readelf -l prog | grep -c '^  LOAD'; readelf -l prog | grep -E 'What kern36|stack is|refused'
+readelf -s prog; readelf -S prog | grep -E '^  \[ 0\]|Key to'
+### readelf-errors
+D="${0%/*}/data"; printf 'text\n' > t; readelf -h t; echo $?; readelf t; echo $?; cp "$D/elf32.bin" e32; readelf -h e32; echo $?
+readelf -l "$D/dyn.elf"; readelf -d "$D/dyn.elf"
+### time-util
+time -p true 2>&1 | tr 0-9 NNNNNNNNNN; time true 2>&1 | tr 0-9 NNNNNNNNNN
+time sh -c 'exit 3' 2>/dev/null; echo $?; time nonexistent_cmd_x 2>&1 | head -n 1; time nonexistent_cmd_x 2>/dev/null; echo $?
+time 2>&1; echo $?; time -v false 2>&1 | head -n 1; time -p sh -c 'echo out; echo err >&2' 2>&1 | head -n 2
+### man-lookup
+mkdir -p m/man1 m/man2 m/man5 m/man7 m/man8
+for p in foo.1 foo.8 bar.8 bar.2 baz.2 baz.5 qux.5 qux.7 zap.7; do n=${p%.*}; s=${p#*.}
+  printf '%s(%s)\n\nNAME\n       %s - the %s page in section %s\n' "$n" "$s" "$n" "$n" "$s" > m/man$s/$p; done
+MANPATH=m; export MANPATH
+man foo | head -n 1; man bar | head -n 1; man baz | head -n 1; man qux | head -n 1; man zap | head -n 1
+man 8 foo | head -n 1; man -s 2 bar | head -n 1; man 5 foo; echo $?
+man -w foo; man -w 7 qux; man -w; MANPATH=x:m man -w bar
+### man-search
+mkdir -p m/man1 m/man8
+printf 'LS(1)\n\nNAME\n       ls - list directory contents\n\nDESCRIPTION\n       text\n' > m/man1/ls.1
+printf 'INIT(8)\n\nNAME\n       init - the first process\n' > m/man8/init.8
+printf 'REBOOT(8)\n\nNAME\n       reboot, halt, poweroff - stop the system\n' > m/man8/reboot.8
+MANPATH=m; export MANPATH
+man -k list; man -k PROCESS; man -k system; man -k nothingmatches; echo $?
+man -f ls; man -f init reboot; man -f lis; echo $?
+man -l; man -l -s 8; man -a | head -n 2; man ls; man ls | wc -l
+man halt | head -n 1; man -f poweroff; man -w 8 halt; man 1 halt; echo $?
+### man-missing
+mkdir -p m/man1; MANPATH=m; export MANPATH
+man nosuchpage_x; echo $?; man 3 nosuchpage_x; echo $?; man; echo $?; man -l; echo $?
+man true 2>&1 | tail -n 1
+### less-pipe
+seq 1 5 | less; printf 'a\tb\n' | less -N; less missing_file_x; echo $?; printf 'x\n' > f; less f f; less -Q f; echo $?
+### top-batch
+top -b -n 1 > out; echo $?; head -n 1 out | cut -c 1-6; head -n 2 out | tail -n 1 | cut -c 1-6
+head -n 3 out | tail -n 1 | cut -c 1-8; head -n 4 out | tail -n 1 | cut -c 1-8; head -n 6 out | tail -n 1
+top -b -n 0; echo $?; top -d x; echo $?
+### lspci-usage
+lspci -x; echo $?; lspci --help
+### crash-modes
+for m in segv null divide illegal abort; do sh -c "crash $m" > /dev/null 2>&1; echo "$m $?"; done
+### mkdir-mode
+umask 022; mkdir -m 777 a; mkdir -m 700 b; mkdir -p -m 750 p/q/r; mkdir -p -m 700 p/q; mkdir c
+ls -ld a b c p p/q p/q/r | cut -c1-10
+umask 077; mkdir d; mkdir -m 777 e; mkdir -p -m 770 f/g; ls -ld d e f f/g | cut -c1-10
+### kill-no-pid
+K=$(which kill)
+$K -9; echo "status $?"; $K; echo "status $?"; $K -s KILL; echo "status $?"
+$K -s 0 -- -0; echo "status $?"; $K -TERM -99999999 2>&1; echo "status $?"
+### host-hosts-line
+printf '127.0.0.1 localhost kern36 # two names\n10.0.0.1 other\n' > hosts
+K36_HOSTS=$PWD/hosts host localhost; K36_HOSTS=$PWD/hosts host kern36; K36_HOSTS=$PWD/hosts host other
+### hostname-set-get
+h=$(hostname); [ "$h" = "$(uname -n)" ] && echo same-as-uname
+hostname a b 2>&1; echo "status $?"; hostname -x 2>&1; echo "status $?"
+ok=0
+if [ "$(uname -s)" != kern36 ]; then ok=1
+elif [ "$(id -u)" = 0 ]; then
+    hostname k36-test1 && [ "$(hostname)" = k36-test1 ] && [ "$(uname -n)" = k36-test1 ] && ok=1
+    hostname "$h"
+else
+    hostname k36-test1 2> /dev/null || ok=1
+fi
+[ $ok = 1 ] && echo set-ok; [ "$(hostname)" = "$h" ] && echo name-restored
+### uptime-arp-usage
+uptime -x > /dev/null 2>&1; echo "status $?"; uptime foo > /dev/null 2>&1; echo "status $?"; uptime -p | cut -c1-3
+arp -z > /dev/null 2>&1; echo "status $?"; arp foo > /dev/null 2>&1; echo "status $?"
+### edit-eof-no-save
+printf 'orig\n' > f; printf 'a\nnew\n.\n' | edit f > /dev/null 2>&1; echo "status $?"; cat f
+printf 'p\n' | edit f > /dev/null; echo "status $?"
+printf 'a\nnew\n.\nwq\n' | edit f > /dev/null; cat f
+### sort-check-name
+printf 'a\nc\nb\n' > f; printf 'a\nb\n' > ok; sort -c f; echo "status $?"; sort -c < f; sort -c ok; echo "status $?"; sort -c ok f; echo "status $?"
+### netstat-owner-pid
+[ "$(uname -s)" = kern36 ] || { echo "owner is the live server"; echo "gone after kill: 0"; exit 0; }
+httpd -p 8081 -q > /dev/null; sleep 1
+pid=$(netstat -lnp | grep ':8081' | sed 's/.* //')
+live=$(ps | grep httpd | sed 's/^ *\([0-9]*\) .*/\1/')
+[ -n "$pid" ] && [ "$pid" = "$live" ] && echo "owner is the live server" || echo "wrong owner: [$pid] [$live]"
+kill $live; sleep 1
+echo "gone after kill: $(netstat -lnp | grep -c ':8081')"

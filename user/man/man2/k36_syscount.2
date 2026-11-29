@@ -1,0 +1,23 @@
+K36_SYSCOUNT(2)                 kern36 manual                  K36_SYSCOUNT(2)
+
+NAME
+       k36_syscount - count the caller's system calls (lab 3 stretch)
+
+SYNOPSIS
+       #include <k36_labs.h>
+
+       long k36_syscount(void);
+
+DESCRIPTION
+       k36_syscount (kern36 system call 1202) is the stretch part of lab 3
+       (labs/lab3/handout.md). It returns how many system calls the
+       calling process has made, this one included. A process starts
+       counting from 0 when it is created by fork, so a child's first call
+       returns 1. Until the stretch part is done, the call fails with
+       ENOSYS.
+
+RETURN VALUE
+       The count; -1 with errno ENOSYS if the call does not exist.
+
+SEE ALSO
+       syscount(1), k36_getprocname(2), syscalls(2)

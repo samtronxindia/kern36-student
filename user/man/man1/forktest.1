@@ -1,0 +1,32 @@
+FORKTEST(1)                     kern36 manual                      FORKTEST(1)
+
+NAME
+       forktest - demonstrate fork(2) and wait(2)
+
+SYNOPSIS
+       forktest [N]
+
+DESCRIPTION
+       forktest creates N child processes (default 5, at most 1000). Child i
+       adds i to its copy of a variable that starts at 100, prints its pid,
+       its parent's pid and the value, and exits with status i (modulo 256).
+       The parent waits for every child, adds up their exit statuses and
+       shows that its own copy of the variable is unchanged (OSTEP chapter
+       5). The order of the children's lines depends on the scheduler.
+
+EXAMPLES
+           $ forktest 3
+           parent 48: forking 3 children (value = 100)
+             child 0: pid 49, parent 48, value = 100, exiting with 0
+             child 1: pid 50, parent 48, value = 101, exiting with 1
+             child 2: pid 51, parent 48, value = 102, exiting with 2
+           parent 48: all children done, sum of exit statuses = 3, my
+           value is still 100
+
+       (The last line is one line on the screen.)
+
+EXIT STATUS
+       0; 1 if N is out of range or fork fails.
+
+SEE ALSO
+       pipetest(1), ps(1), syscalls(2)

@@ -1,0 +1,25 @@
+LAB6PIPE(1)                     kern36 manual                      LAB6PIPE(1)
+
+NAME
+       lab6pipe - test real pipes through your bounded buffer (lab 6)
+
+SYNOPSIS
+       lab6pipe
+
+DESCRIPTION
+       lab6pipe checks the stretch part of lab 6 (labs/lab6/handout.md)
+       with ordinary processes and pipe(2): 4 MiB through a pipe arrive
+       unchanged and end with end of file; writing without a reader gives
+       EPIPE and SIGPIPE; O_NONBLOCK reads and writes give EAGAIN; a blocked
+       read interrupted by a signal gives EINTR; 512-byte writes of 4
+       writers are never split or mixed. Run it in a kernel booted with
+       pipebuf=lab, or as "lab6test --pipebuf lab6pipe"; otherwise the
+       first check reports that your buffer is not in use and the others
+       test the kernel's own pipes. Each check prints a "LAB6PIPE ok" or
+       "LAB6PIPE FAIL" line.
+
+EXIT STATUS
+       0 if every check passed; 1 otherwise.
+
+SEE ALSO
+       lab6test(1), cmdline(7)

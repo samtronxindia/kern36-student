@@ -1,0 +1,42 @@
+HOSTNAME(1)                     kern36 manual                      HOSTNAME(1)
+
+NAME
+       hostname - show or set the name of the machine
+
+SYNOPSIS
+       hostname [NAME]
+
+DESCRIPTION
+       Without an argument, hostname prints the host name the kernel
+       reports: the node name of uname(2), the same text as uname -n and
+       the \h of the shell prompt. With an argument it sets the host name
+       with sethostname(2), which only root may do. NAME is at most 64
+       bytes. The new name is used at once by every program that asks and
+       is kept until the system is shut down; it is not written to any
+       file.
+
+       At boot, init(8) sets the name from the first line of /etc/hostname.
+       To change the name for good, edit that file (see hostname(5)) and
+       also run hostname NAME as root, or reboot.
+
+EXAMPLES
+           $ hostname
+           kern36
+           # hostname lab-pc
+           # uname -n
+           lab-pc
+
+EXIT STATUS
+       0 on success; 1 for a usage error, a name that is too long, or when
+       the kernel refuses (a user other than root gets "Operation not
+       permitted").
+
+FILES
+       /etc/hostname
+
+DIFFERENCES FROM LINUX
+       There are no options: no -f, -s, -i, -F and no domain name. A leading
+       "-" in NAME is taken as an option and is a usage error.
+
+SEE ALSO
+       hostname(5), uname(1), sh(1), login(1)

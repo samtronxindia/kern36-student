@@ -1,0 +1,77 @@
+SCHEDULING(7)                   kern36 manual                    SCHEDULING(7)
+
+NAME
+       scheduling - how kern36 shares the processor among processes
+
+DESCRIPTION
+       kern36 runs on one CPU. Many processes may be ready to run; the
+       scheduler decides which one runs, and for how long. As in OSTEP,
+       kern36 separates the mechanism from the policy:
+
+       The mechanism (kernel/sched/sched.c) saves and restores registers,
+       switches address spaces, puts processes to sleep and wakes them up,
+       and counts the 1 ms timer ticks. It never decides who runs next.
+
+       The policy is a small table of functions that the mechanism calls:
+       when a process becomes ready (new or woken), when the running
+       process gives up the CPU, is preempted or goes to sleep, when the
+       CPU needs a process to run, and at every timer tick (where the
+       policy may ask to preempt the running process).
+
+       The policies (choose one with sched= on the kernel command line,
+       see cmdline(7)):
+
+       default  A round robin with a 10 ms time slice: the ready processes
+                take turns, and a process whose slice ends goes to the back
+                of the queue if another one is ready. Used when sched= is
+                missing or unknown. It is not lab code, so the system always
+                boots.
+       fifo     Lab 4, part 1: processes run in the order in which they
+                became ready, each until it finishes or sleeps; nobody is
+                preempted (watch the convoy effect).
+       rr       Lab 4, part 2: round robin with a 10 ms slice.
+       mlfq     Lab 4, stretch: the multi-level feedback queue of OSTEP
+                chapter 8, with 3 queues, slices of 10, 20 and 40 ms, and a
+                priority boost every second.
+
+       In a student tree the lab policies are what the student wrote; if
+       one cannot run any process (still the starter code), the kernel
+       says so at boot and uses the default policy.
+
+       The boot log names the policy ("sched: policy default, tick 1000
+       Hz"), and ps -l shows each process's priority as the policy defines
+       it (the queue level for mlfq).
+
+       Watching the scheduler: workload(1) runs jobs and records which
+       process was on the CPU in every millisecond; schedviz(1) draws that
+       as a chart with response and turnaround times. spin(1) is a
+       CPU-bound process, napper(1) an interactive one.
+
+EXAMPLES
+       Under the default policy, three jobs take turns in 10 ms slices:
+
+           $ schedviz A:50 B:50 C:50
+           ...                                     (the chart)
+           job       arrive   first    done  response  turnaround
+           A              0       1     131         1         131
+           B              0      11     141        11         141
+           C              0      21     151        21         151
+           average response 11.0 turnaround 141.0
+
+       Booted with sched=fifo, the same kind of jobs run one after the
+       other:
+
+           $ schedviz A:30 B:30
+           ...                                     (the chart)
+           job       arrive   first    done  response  turnaround
+           A              0       1      31         1          31
+           B              0      31      61        31          61
+           average response 16.0 turnaround 46.0
+
+DIFFERENCES FROM LINUX
+       Linux has several CPUs and the Completely Fair Scheduler, with nice
+       values and real-time classes; kern36 has one CPU, one policy at a
+       time chosen at boot, and no nice(1) or sched_setscheduler(2).
+
+SEE ALSO
+       workload(1), schedviz(1), spin(1), napper(1), ps(1), cmdline(7)

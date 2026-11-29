@@ -1,0 +1,22 @@
+UPTIME_MS(1)                    kern36 manual                     UPTIME_MS(1)
+
+NAME
+       uptime_ms - print the time since boot in milliseconds (lab 3)
+
+SYNOPSIS
+       uptime_ms
+
+DESCRIPTION
+       uptime_ms calls k36_uptime_ms(2), the worked example of lab 3, and
+       prints how long the kernel has been running, measured in timer
+       ticks.
+
+EXAMPLES
+           $ uptime_ms
+           kern36 has been up for 2.284 seconds
+
+EXIT STATUS
+       0; 1 if the system call fails.
+
+SEE ALSO
+       k36_uptime_ms(2), uptime(1), getprocname(1)

@@ -1,0 +1,32 @@
+# /etc/rc - boot script, run once by init (/sbin/init) before the login shell starts.
+# It is an ordinary /bin/sh script: see /usr/share/doc/shell.txt.
+PATH=/bin:/sbin:/usr/bin
+export PATH
+
+# /tmp is for temporary files: empty it at every boot
+if [ -d /tmp ]; then
+    rm -rf /tmp/* /tmp/.[!.]* 2>/dev/null
+else
+    mkdir -p /tmp
+fi
+chmod 1777 /tmp 2>/dev/null
+
+# /boot: the EFI System Partition (FAT32), where the kernel and bootloader packages
+# install kernel.elf and EFI/BOOT/BOOTX64.EFI (see /usr/share/doc/pkg.txt)
+if [ -x /sbin/mountboot ]; then /sbin/mountboot >/dev/null; fi
+# a package transaction interrupted by a power cut is finished (or undone) now, before
+# anything runs with a mix of old and new files; a lock left by a crash is stale
+rm -f /var/lib/pkg/lock
+if [ -e /var/lib/pkg/journal ] && [ -x /bin/pkg ]; then /bin/pkg recover; fi
+
+# sudo's "recently authenticated" tickets must not survive a reboot
+rm -rf /var/run/sudo 2>/dev/null
+
+# Network (docs/network.md, /usr/share/doc/network.txt): ask DHCP for an address on the first
+# Ethernet card, if there is one. dhcp gives up after 10 seconds, so the boot never hangs
+# without a network; with a lease it stays in the background to renew it.
+if ifconfig eth0 >/dev/null 2>&1; then
+    dhcp -t 10 eth0 || echo "rc: no DHCP answer on eth0; configure it by hand (ifconfig, route)"
+fi
+
+echo "rc: kern36 $(uname -r) up; root filesystem $(df -h / | { read h; read fs size used avail rest; echo "$size, $avail free"; })"

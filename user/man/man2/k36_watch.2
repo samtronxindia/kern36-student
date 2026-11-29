@@ -1,0 +1,52 @@
+K36_WATCH(2)                    kern36 manual                     K36_WATCH(2)
+
+NAME
+       k36_watch - record what a group of processes did (lab grading)
+
+SYNOPSIS
+       #include <unistd.h>
+       #include "kernel/include/kernel/uapi_labs.h"
+
+       long syscall(K36_SYS_WATCH, int op, struct k36_watch_rec *buf,
+                    long max);
+
+       struct k36_watch_rec {
+           int32_t  pid, parent;
+           int32_t  end;            /* K36_WATCH_EXEC or K36_WATCH_EXIT */
+           uint16_t calls[4];       /* [K36_WATCH_PIPE], [_FORK], [_DUP] */
+           char     name[32];       /* the program of the image that ended */
+           char     next[32];       /* with K36_WATCH_EXEC: the new program */
+       };
+
+DESCRIPTION
+       k36_watch (kern36 system call 1220) is used by the lab grader to
+       check that a program such as pipe(1) really calls pipe() and fork()
+       itself instead of handing a command line to the shell. It has no C
+       library wrapper.
+
+       K36_WATCH_START (1)
+              Start a new watch session: the caller and every process
+              forked from it from now on, directly or not and also after
+              exec, are watched. Records of the previous session are
+              discarded. Returns 0.
+       K36_WATCH_READ (2)
+              Copy up to max records of the session into buf. Returns the
+              number of records the session produced; more than max, or
+              more than K36_WATCH_MAX (128), means that some were not
+              copied or were dropped.
+
+       A record is written when a watched process image ends: at a
+       successful execve (end = K36_WATCH_EXEC, next = the new program) or
+       at exit (K36_WATCH_EXIT). calls[] counts the system calls that image
+       made: pipe and pipe2, fork and vfork, and dup, dup2, dup3 and fcntl
+       F_DUPFD. The counts start at 0 for a forked child and after each
+       exec. parent is the process that forked it. Only one session exists
+       at a time, for the whole system, and any process may start or read
+       it.
+
+RETURN VALUE
+       As above; -1 with errno EINVAL for an unknown op or a negative max,
+       EFAULT for a bad buf, ENOSYS on Linux.
+
+SEE ALSO
+       pipe(1), tsh(1), syscalls(2)

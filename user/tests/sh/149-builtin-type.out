@@ -1,0 +1,4 @@
+cd is a shell builtin
+echo is a shell builtin
+1
+[exit 0]

@@ -1,0 +1,102 @@
+K36PKG(5)                       kern36 manual                        K36PKG(5)
+
+NAME
+       k36pkg - the kern36 package file and repository index formats
+
+SYNOPSIS
+       NAME_VERSION_ARCH.k36pkg, INDEX, INDEX.sig, /var/lib/pkg/status
+
+DESCRIPTION
+       A repository is a directory, on a disk or behind a web server, that
+       holds the .k36pkg files of pkg(1), an INDEX and its signature
+       INDEX.sig. All integers in the binary format are little-endian.
+
+       The package file
+       A 32-byte header: the magic "K36PKG\r\n" (8 bytes), the format
+       version 1 (4), flags 0 (4; packages are not compressed), the length
+       C of the control text (4), the number N of entries (4), and the total
+       file length, trailer included (8). Then C bytes of control text,
+       then N entries, then a trailer.
+
+       Each entry is a 64-byte header followed by its path, its symbolic
+       link target and its data:
+
+           0   4   "K36F"
+           4   1   type: d directory, f regular file, l symbolic link,
+                   s maintainer script
+           5   1   0
+           6   2   P, the length of the path
+           8   4   mode (permission bits, 07777 at most)
+           12  4   uid
+           16  4   gid
+           20  4   T, the length of the link target
+           24  8   S, the size of the data
+           32  32  SHA-256 of the data
+           64  P   the path: absolute and normalised ("/bin/sh"); for a
+                   script "postinst" or "prerm"
+               T   the link target
+               S   the data
+
+       Entries are sorted by path (scripts last). The trailer is
+       "K36END\0\0" followed by the SHA-256 of every byte before it. pkg
+       rejects a file with any inconsistency: wrong magic or sizes, a path
+       that is relative or contains ".", ".." or "//", a bad mode, entries
+       out of order, or a checksum that does not match.
+
+       Control fields
+       The control text is "Key: value" lines; a line starting with a space
+       continues the previous field.
+
+       Package        name: lower-case letters, digits, "+", ".", "-"
+       Version        [EPOCH:]UPSTREAM[-REVISION], compared as Debian
+                      does: 1.0~rc1 < 1.0 < 1.0-1 < 1.0a < 1.0.1 < 1.10
+       Architecture   x86_64 or all
+       Description    a summary line, then continuation lines
+       Depends        "a (>= 1.0), b | c (<< 2)": every item must hold;
+                      "|" separates alternatives; relations << <= = >= >>
+       Conflicts      packages that cannot be installed together with it
+       Provides       virtual names it stands for
+       Conffiles      configuration files (kept if changed locally)
+       Essential      yes: pkg remove refuses it
+       Backup-Files   PATH=BACKUP: keep the old PATH as BACKUP
+       Requires-Mount a directory where a file system must be mounted
+       Maintainer, Section, Installed-Size
+                      information
+
+       The index and its signature
+       INDEX starts with a header stanza (K36-Index: 1, Origin,
+       Architecture, Serial, Date, and optionally Valid-Until, all times
+       in seconds since 1970) and has one stanza per package: its control
+       fields plus Filename, Size and SHA256. Serial grows with every
+       publication; pkg refuses an index whose serial is lower than one it
+       has seen (a rollback), and one past its Valid-Until time.
+
+       INDEX.sig has three lines: "k36-signature 1", "key-id" followed by
+       the first 8 bytes of SHA-256 of the public key in hex, and
+       "ed25519" followed by the 64-byte Ed25519 signature in hex. The
+       signed message is the 8 bytes "K36SIG1\0" followed by INDEX exactly.
+       A public key file in /etc/pkg/keys holds one line,
+       "k36-ed25519-public HEX COMMENT".
+
+       The database
+       /var/lib/pkg/status has one stanza per installed package: its control
+       fields, Status (installed, or unconfigured while its post-install
+       script has not run), Reason (manual, or auto for a dependency) and
+       Files, one line per entry: TYPE MODE UID GID SIZE SHA256 PATH
+       [TARGET], with TYPE f (file), c (configuration file), d (directory)
+       or l (symbolic link).
+
+EXAMPLES
+       The start of a repository index:
+
+           K36-Index: 1
+           Origin: kern36
+           Architecture: x86_64
+           Serial: 1795407778
+           Date: 1795407778
+
+FILES
+       /var/lib/pkg/status, /var/lib/pkg/lists/, /etc/pkg/keys/
+
+SEE ALSO
+       pkg(1)

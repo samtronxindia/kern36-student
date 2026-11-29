@@ -1,0 +1,89 @@
+BOOT(7)                         kern36 manual                          BOOT(7)
+
+NAME
+       boot - what happens from power-on to the login prompt
+
+DESCRIPTION
+       1. Firmware. The PC's UEFI firmware (OVMF under QEMU) starts the boot
+       loader EFI/BOOT/BOOTX64.EFI from the EFI System Partition, a FAT32
+       volume. kern36's loader (boot/ in the source tree) is a UEFI
+       application written from scratch.
+
+       2. Loader. It prints "kern36 UEFI loader", reads \kernel.elf from
+       the same volume and checks it as an ELF64 executable, copies its
+       segments into one block of physical memory, reads the command line
+       from \kern36.cfg (see cmdline(7)), picks a graphics mode, finds the
+       ACPI tables, builds the first page tables (the kernel at
+       0xffffffff80000000 and all physical memory a second time at a fixed
+       offset), converts the firmware's memory map, leaves the firmware's
+       boot services and jumps to the kernel's entry point. Errors before
+       that point are shown in red as "FATAL: ..." and the loader returns
+       to the firmware.
+
+       3. Kernel start-up. kernel/main.c brings the machine up in order,
+       logging each step on the screen and the serial port: the serial port
+       and the text console, the memory map, the CPU tables (GDT, TSS, IDT),
+       the physical page allocator, the kernel page tables and heap, the
+       interrupt controllers (APIC, IOAPIC) and the 1000 Hz timer, PCI, the
+       ACPI interpreter, the keyboard, the block layer and the disk drivers
+       (AHCI, NVMe, USB storage), the network stack. Then it mounts the
+       root file system: the first disk with a K36FS superblock. Devfs is
+       mounted on /dev.
+
+       4. Processes. The scheduler starts with the policy named by sched=,
+       and the kernel starts /sbin/init (or the init= program) as process
+       1. The boot thread becomes the idle thread.
+
+       5. init and /etc/rc. init(8) reads /etc/inittab and runs /etc/rc,
+       which empties /tmp, mounts the EFI System Partition on /boot
+       (mountboot(8)), finishes an interrupted package transaction, removes
+       old sudo tickets, configures eth0 by DHCP if there is a network card
+       and prints "rc: kern36 VERSION up".
+
+       6. Login. init starts login(1) on the console; after a user name and
+       password, login starts that user's shell, which reads /etc/profile
+       (showing /etc/motd) and ~/.profile.
+
+       The whole boot log appears on the screen and on the serial port.
+       With "make run-headless" in the source tree it is written to
+       serial.log in the build directory.
+
+EXAMPLES
+       Lines from a boot under QEMU (most lines left out):
+
+           kern36 UEFI loader
+             read \kernel.elf: 5209888 bytes
+             cmdline: "" (no \kern36.cfg)
+           Exiting boot services and starting the kernel...
+           kern36 booting (x86_64)
+           memory: 505 MiB total, 490 MiB free
+           timer: ref HPET, LAPIC 1000.024 MHz, TSC 2100.120 MHz (not
+           invariant), 1000 Hz periodic tick, TSC-deadline absent (unused)
+           pci 00:1f.2 8086:2922 class 01.06.01 SATA AHCI controller (Intel)
+           acpi: ready in 71 ms: 8 tables, SCI IRQ 9, full hardware
+           block: ahci1: 64 MiB (131072 sectors), 512-byte sectors, model
+           "QEMU HARDDISK"
+           vfs: mounted ahci1 at / (k36fs, label 'k36-root'): 52904 KiB
+           free of 65536 KiB, 3710 free inodes
+           sched: policy default, tick 1000 Hz
+           proc: starting init '/sbin/init' as pid 1 (scheduler default)
+           init: kern36 init starting
+           vfs: mounted ahci0 at /boot (vfat, label 'KERN36'): 59396 KiB
+           free of 64508 KiB, 0 free inodes
+           rc: kern36 0.3 up; root filesystem 64M, 52M free
+
+           kern36 (tty1) login:
+
+       (Long lines are split here.)
+
+FILES
+       /boot/EFI/BOOT/BOOTX64.EFI, /boot/kernel.elf, /boot/kern36.cfg,
+       /sbin/init, /etc/inittab, /etc/rc
+
+DIFFERENCES FROM LINUX
+       There is no GRUB, no initial RAM disk and no systemd: the loader
+       starts the kernel directly, the kernel mounts its root itself, and
+       init runs one shell script.
+
+SEE ALSO
+       cmdline(7), init(8), inittab(5), login(1), mountboot(8), intro(7)

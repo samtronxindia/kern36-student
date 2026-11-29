@@ -1,0 +1,31 @@
+GROUPS(1)                       kern36 manual                        GROUPS(1)
+
+NAME
+       groups - print the groups a user belongs to
+
+SYNOPSIS
+       groups [USER...]
+
+DESCRIPTION
+       Without arguments, groups prints the names of the groups of the
+       running process: its effective group first, then its supplementary
+       groups. With USER arguments it prints "USER : GROUPS" for each, from
+       the user's primary group in /etc/passwd and the member lists in
+       /etc/group. A group without a name is printed as its number.
+
+       The two can differ: a user added to a group with usermod(8) gets the
+       new group only at the next login.
+
+EXAMPLES
+           $ groups student root
+           student : student wheel
+           root : root
+
+EXIT STATUS
+       0; 1 if a USER does not exist.
+
+FILES
+       /etc/passwd, /etc/group
+
+SEE ALSO
+       id(1), usermod(8), group(5)

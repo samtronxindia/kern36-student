@@ -1,0 +1,3 @@
+has-pid
+wait status 0
+[exit 0]

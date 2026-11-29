@@ -1,0 +1,95 @@
+MAN(1)                          kern36 manual                           MAN(1)
+
+NAME
+       man - show pages of the kern36 manual
+
+SYNOPSIS
+       man [SECTION] NAME...
+       man -s SECTION NAME...
+       man -a [NAME...]
+       man -k WORD...
+       man -f NAME...
+       man -w [NAME...]
+       man -l [-s SECTION]
+
+DESCRIPTION
+       man finds the page called NAME and shows it. The pages are text
+       files named man<S>/<name>.<S> under each directory of the manual
+       path; man(7) describes how the manual is organised and the format
+       of a page.
+
+       Without a SECTION, the sections are tried in the order 1, 8, 2, 5,
+       7 and then any other, and the first page found is shown; so
+       "man passwd" shows the command, and the file format would need
+       "man 5 passwd". A first argument that starts with a digit and is
+       followed by another argument is taken as the SECTION. If no file
+       has the name, a page that lists NAME on its NAME line is shown (a
+       page "reboot, halt, poweroff - ..." is found by "man halt").
+
+       When standard output is a terminal, section headings are shown in
+       bold and the page is sent through a pager: the command in
+       $MANPAGER if it is set, else the one in $PAGER, else less(1) if it
+       is on $PATH, else more(1). The pager command is run by /bin/sh -c,
+       so it may have options ("less -N"). PAGER=cat prints the page
+       directly. When standard output is not a terminal (a pipe or a
+       file) the page is printed as it is, without bold.
+
+       If there is no page, man says so; if a program of that name is in
+       /bin or /sbin it suggests trying its --help option.
+
+       The manual path is $MANPATH, a list of directories separated by
+       colons, or /usr/share/man if it is not set.
+
+OPTIONS
+       -s SECTION
+              look only in SECTION
+
+       -a     show every page called NAME, from all sections, one after
+              the other; without NAME, the same as -l
+
+       -k     search: list the pages whose name or NAME-line description
+              contains WORD, ignoring case, as "name (S) - description"
+
+       -f     list the pages called exactly NAME (as a file name or on
+              the NAME line), with their descriptions
+
+       -w     print the file name of the page instead of showing it;
+              without NAME, print the manual path
+
+       -l     list every page with its description, section by section;
+              with -s, only that section
+
+       -h, --help
+              print a summary of the usage
+
+EXAMPLES
+       man less              the page for less
+       man 7 man             the format of a manual page
+       man -k process        pages about processes
+       man -w top            /usr/share/man/man1/top.1
+       man ls | grep -- -l   search a page with grep (plain text)
+       PAGER=more man ps     use more instead of less
+
+EXIT STATUS
+       0 if every page asked for was found (or a search found something),
+       1 if a page was not found or a search found nothing, 2 for a usage
+       error.
+
+FILES
+       /usr/share/man/man1 ... /usr/share/man/man8
+              the installed pages
+
+DIFFERENCES FROM LINUX
+       The pages are plain text written for kern36, not troff sources, so
+       there is no formatting step, no -t or -H output, no cat pages and
+       no translations. There is no index database (mandb): -k and -f read
+       every page each time, and -K (full-text search) is not provided;
+       use grep -r WORD /usr/share/man instead. -l lists the manual (with
+       man-db, -l formats a local file), -a with no NAME lists it too,
+       and the exit status for a missing page is 1 (man-db uses 16).
+       "man NAME.SECTION" and "man 'NAME(SECTION)'" are not understood:
+       give the section as a separate argument. There is no
+       /etc/man_db.conf; the path comes only from $MANPATH.
+
+SEE ALSO
+       man(7), less(1), more(1)

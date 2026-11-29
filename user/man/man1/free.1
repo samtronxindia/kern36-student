@@ -1,0 +1,32 @@
+FREE(1)                         kern36 manual                          FREE(1)
+
+NAME
+       free - show memory use
+
+SYNOPSIS
+       free [-b | -k | -m | -g | -h]
+
+DESCRIPTION
+       free prints the total, used and free physical memory, and swap, from
+       sysinfo(2). "used" is total minus free minus buffers. kern36 has no
+       swap and reports no shared or cache memory, so those columns are 0,
+       and "available" equals "free".
+
+OPTIONS
+       -b     Bytes.
+       -k     KiB (the default).
+       -m     MiB.
+       -g     GiB.
+       -h     Human-readable sizes (K, M, G with powers of 1024).
+
+EXAMPLES
+           $ free -h | cut -c1-52
+                     total        used        free      shared
+           Mem:       506M         18M        489M           0
+           Swap:         0           0           0
+
+EXIT STATUS
+       0; 1 for a bad option.
+
+SEE ALSO
+       memmap(1), memhog(1), ps(1), uptime(1)

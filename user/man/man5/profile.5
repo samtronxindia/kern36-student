@@ -1,0 +1,34 @@
+PROFILE(5)                      kern36 manual                       PROFILE(5)
+
+NAME
+       profile - start-up files of login shells
+
+SYNOPSIS
+       /etc/profile, ~/.profile
+
+DESCRIPTION
+       A login shell (the shell login(1) starts, "su -", "sudo -i", or
+       sh -l) runs the commands of /etc/profile and then those of
+       ~/.profile in the user's home directory, before it shows the first
+       prompt. They are ordinary sh(1) scripts. /etc/profile is for every
+       user; ~/.profile for personal settings, which come later and so win.
+       An interactive shell also runs the file named by $ENV.
+
+       The /etc/profile installed with kern36 sets PATH to
+       /bin:/sbin:/usr/bin, HOME if unset, the coloured prompt PS1
+       (user@host:directory, then "$" or "#"), PS2, TERM (default linux)
+       and the umask 022, defines the aliases ll (ls -l), la (ls -A) and
+       l (ls -CF), and shows /etc/motd.
+
+EXAMPLES
+       Lines one might add to ~/.profile:
+
+           export EDITOR=vi
+           alias ..='cd ..'
+           PS1='\w\$ '
+
+FILES
+       /etc/profile, ~/.profile
+
+SEE ALSO
+       sh(1), login(1), motd(5)

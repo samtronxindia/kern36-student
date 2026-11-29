@@ -1,0 +1,185 @@
+PKG(1)                          kern36 manual                           PKG(1)
+
+NAME
+       pkg - install, upgrade and remove kern36 packages
+
+SYNOPSIS
+       pkg [-y] [-v] [--no-scripts] [--force-remove-essential] [--root DIR]
+           COMMAND [ARG...]
+
+DESCRIPTION
+       Everything on a kern36 system belongs to a package: the kernel, the
+       boot loader, the shell, the commands, the documentation. pkg
+       installs, upgrades and removes packages from repositories, and
+       checks a digital signature on everything it downloads. Commands that
+       change the system need root ("sudo pkg ..."); queries are open to
+       everyone. Options may come before or after COMMAND.
+
+       Changing the system
+       update
+              For every source in /etc/pkg/sources.list and
+              /etc/pkg/sources.list.d/*.list, fetch the repository's INDEX and
+              INDEX.sig, check the signature with the keys in /etc/pkg/keys,
+              check that the index is not older than one seen before (its
+              Serial) and not expired, and keep it.
+       upgrade
+              Install the newest version of every installed package that has
+              a newer one. A package named in /etc/pkg/hold keeps its
+              installed version; one line names it and gives the reason.
+       install NAME[=VERSION] | FILE.k36pkg ...
+              Install packages and the packages they depend on. An
+              argument ending in ".k36pkg" is a package file, installed
+              directly. A held package is refused (also by reinstall and
+              remove).
+       reinstall NAME...
+              Install the same version again (repairs damaged files).
+       remove NAME...
+              Remove packages, and the packages that depend on them.
+              Essential packages are refused, naming the one you typed
+              ("sh is essential ...") even when a package that depends on
+              it (init) would also have to go.
+       add-repo URL [KEYFILE | --trusted]
+              Add a source, in /etc/pkg/sources.list.d/, and install its
+              public key in /etc/pkg/keys/ as KEYID.pub; the source then
+              accepts only that key. Compare the key ID pkg prints with the
+              publisher's.
+       remove-repo URL
+              Remove a source added with add-repo.
+       clean  Empty the download cache.
+       recover, configure
+              Finish or undo a transaction that was interrupted, and run
+              post-install scripts that have not run yet. Every changing
+              command does this first; /etc/rc does it at boot.
+
+       Before changing anything, pkg shows what will be installed,
+       upgraded and removed and asks "Do you want to continue? [Y/n]".
+
+       Queries
+       list [--installed | --upgradable]
+              Every package known, with its version and state ("held" for
+              a package in /etc/pkg/hold).
+       search WORD...
+              Packages whose name or description contains the words.
+       info NAME...
+              The control fields of a package and its state.
+       files NAME
+              The files of an installed package.
+       owner PATH...
+              The package each file belongs to.
+       verify [NAME...]
+              Check every installed file (or those of NAME) against the
+              database: type, SHA-256, permissions, owner, symbolic link
+              target. Configuration files you changed are reported but are
+              not problems.
+       sources
+              The configured sources and whether they were fetched.
+
+       How changes are made safe
+       All changes of one command are one transaction. pkg plans every
+       step, writes the plan to /var/lib/pkg/journal, unpacks every new
+       file next to its final name (PATH.pkg-new) and checks it, then
+       writes "commit" to the journal, and only then renames the new files
+       over the old ones. After a crash or power cut, a journal without
+       "commit" is undone and one with "commit" is finished; so the system
+       is never left half-installed. A running program is not disturbed
+       when its file is replaced.
+
+       A configuration file you changed is kept on upgrade; the new
+       version is written next to it as FILE.pkgnew. The kernel package
+       keeps the previous kernel as /boot/kernel.old; a new kernel is used
+       after the next reboot. Packages that write to /boot need it mounted
+       (see mountboot(8)).
+
+OPTIONS
+       -y, --yes
+              Do not ask before changing the system.
+       -v, --verbose
+              Print more about what happens.
+       --no-scripts
+              Do not run the packages' post-install and pre-remove scripts.
+       --force-remove-essential
+              Allow removing essential packages (base-files, sh, init, ...).
+       --root DIR, --root=DIR
+              Work on the system tree at DIR instead of / (also on the
+              Linux build host).
+       -h, --help, help
+              Print a summary of the commands.
+       --version
+              Print pkg's version.
+
+       The environment variable PKG_HTTP_TIMEOUT sets the network timeout
+       in seconds (default 30).
+
+EXAMPLES
+           $ pkg owner /bin/ls /etc/passwd
+           coreutils: /bin/ls
+           base-files: /etc/passwd
+           $ pkg install editors
+           pkg: you must be root to change the system (are you root? try:
+           sudo pkg ...)
+           # pkg update
+           Get: http://10.0.2.2:8080 INDEX
+           Got: http://10.0.2.2:8080 (serial 1795407778, 16 packages,
+           signature OK)
+           All packages are up to date.
+           # pkg install -y editors
+           Reading package lists... Building dependency tree... done.
+           The following NEW packages will be installed (1):
+             editors 5.0-1
+           0 upgraded, 1 newly installed, 0 to remove.
+           Need to get 134.9 KiB of archives. After this operation, 134.4
+           KiB of disk space will be used.
+           Get: http://10.0.2.2:8080 editors 5.0-1 [138226 bytes]
+           Unpacking...
+           Installing...
+           # pkg verify sudo
+           sudo: /etc/sudo.conf: modified configuration file (that is
+           allowed)
+           pkg verify: 8 entries checked, 0 problems, 1 modified
+           configuration file
+
+       (Long lines are split here.) The repository was served from the
+       build host with "make packages O=build && cd build/repo && python3
+       -m http.server 8080"; under QEMU the host is 10.0.2.2.
+
+EXIT STATUS
+       0 on success; 1 on failure (a refused signature, a dependency that
+       cannot be met, an answer "n", a problem found by verify); 2 for a
+       usage error.
+
+FILES
+       /etc/pkg/sources.list, /etc/pkg/sources.list.d/*.list
+              The sources, one "repo URL [trusted=yes] [key=NAME]
+              [auth=NAME]" per line (see sources.list(5)).
+       /etc/pkg/keys/*.pub
+              The trusted public keys (Ed25519).
+       /etc/pkg/auth/NAME
+              A password for a source with auth=NAME: one line
+              "user:password", owned by root, mode 0600.
+       /etc/pkg/hold
+              Packages that upgrade, install, reinstall and remove leave
+              alone: a name per line, then the reason pkg prints. Disks
+              built by "make run" hold kernel, bootloader and lab-tools,
+              which were built from your own code.
+       /var/lib/pkg/status
+              The database of installed packages.
+       /var/lib/pkg/lists/
+              The verified indexes and the highest serial seen per source.
+       /var/lib/pkg/journal, /var/lib/pkg/lock
+              The transaction in progress, and the lock against two pkg
+              processes at once.
+       /var/cache/pkg/archives/
+              Downloaded packages.
+       /usr/share/doc/pkg.txt
+              A short guide.
+
+DIFFERENCES FROM LINUX
+       Like apt-get in spirit, not in detail. There is no HTTPS (packages
+       are signed, not encrypted; a password given with auth= crosses the
+       network readable by anyone watching), no compression, no
+       autoremove, no version pinning (only holds, like "apt-mark hold")
+       and no resumed downloads. The dependency solver is greedy: it may
+       report a failure where a full solver would find a solution.
+
+SEE ALSO
+       k36pkg(5), sudo(1), fetch(1), mountboot(8)

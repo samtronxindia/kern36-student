@@ -1,0 +1,19 @@
+CLEAR(1)                        kern36 manual                         CLEAR(1)
+
+NAME
+       clear - clear the terminal screen
+
+SYNOPSIS
+       clear
+
+DESCRIPTION
+       clear writes the ANSI escape sequences ESC [H (cursor home), ESC [2J
+       (erase the screen) and ESC [3J (erase the scroll-back) to standard
+       output. It does not look at $TERM. Arguments are ignored. In the
+       shell's line editor, Ctrl+L does the same for the current line.
+
+EXIT STATUS
+       0, or 1 if the write fails.
+
+SEE ALSO
+       tty(7), sh(1)

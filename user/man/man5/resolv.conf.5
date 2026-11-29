@@ -1,0 +1,40 @@
+RESOLV.CONF(5)                  kern36 manual                   RESOLV.CONF(5)
+
+NAME
+       resolv.conf - the DNS resolver's configuration
+
+SYNOPSIS
+       /etc/resolv.conf
+
+DESCRIPTION
+       The C library reads this file each time it must ask DNS for a name
+       that is neither a numeric address nor in /etc/hosts. dhcp(8)
+       rewrites it with what the DHCP server says. Lines that start with
+       "#" or ";" are comments. The keywords are:
+
+       nameserver ADDR
+              An IPv4 address of a DNS server. Up to 3 are used, in order.
+              Without any, 127.0.0.1 is tried.
+       search DOMAIN..., domain DOMAIN
+              Domains to append to a name with fewer than ndots dots (up to
+              6; the last such line counts).
+       options timeout:N attempts:N ndots:N
+              Wait N seconds for an answer (1-30, default 5), send each
+              query N times (1-5, default 2), and treat names with at least
+              N dots (default 1) as complete.
+
+       The resolver sends one A query over UDP and accepts only an answer
+       whose ID and question match. It follows CNAME chains. It does not
+       use TCP, IPv6, reverse (PTR) queries or a cache.
+
+EXAMPLES
+       As written by dhcp under QEMU:
+
+           # written by dhcp for eth0
+           nameserver 10.0.2.3
+
+FILES
+       /etc/resolv.conf
+
+SEE ALSO
+       hosts(5), dhcp(8), host(1)

@@ -1,0 +1,37 @@
+TOUCH(1)                        kern36 manual                         TOUCH(1)
+
+NAME
+       touch - change file times, or create empty files
+
+SYNOPSIS
+       touch [-cam] [-d @SECONDS] FILE...
+
+DESCRIPTION
+       touch sets the access and modification times of each FILE to the
+       current time with utimensat(2). A FILE that does not exist is
+       created empty (mode 0666 minus the umask).
+
+OPTIONS
+       -c     Do not create files that do not exist.
+       -a     Change only the access time.
+       -m     Change only the modification time.
+       -d @SECONDS
+              Use this time, in seconds since 1970-01-01 00:00 UTC, instead
+              of now. No other date form is accepted.
+
+EXAMPLES
+           $ touch -d @0 /tmp/x
+           $ ls -l /tmp/x
+           -rw-r--r-- 1 root root 0 Jan  1  1970 /tmp/x
+           $ touch -d 2020 /tmp/x
+           touch: only -d @SECONDS is supported
+
+EXIT STATUS
+       0; 1 if a FILE could not be created or changed.
+
+DIFFERENCES FROM LINUX
+       No -r FILE, -t STAMP or date strings for -d. Times before 1970 are
+       refused by the kernel.
+
+SEE ALSO
+       ls(1), stat(1), date(1)

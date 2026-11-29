@@ -1,0 +1,141 @@
+CC(1)                           kern36 manual                            CC(1)
+
+NAME
+       cc - the kern36 C compiler
+
+SYNOPSIS
+       cc [OPTIONS] FILE...
+
+DESCRIPTION
+       cc compiles C programs on kern36 itself. The preprocessor, the
+       compiler, the assembler and the linker all run inside the one cc
+       process, and the result is a static executable for kern36 that uses
+       the kern36 C library (libk36c). It is kern36's own compiler, written
+       for the course; docs/compiler.md in the source tree explains how it
+       works.
+
+       Each FILE is handled by its suffix: .c files are compiled, .s files
+       assembled, .S files preprocessed and then assembled, and .o and .a
+       files passed to the linker. Without -c, -S or -E everything is
+       linked with /usr/lib/crt0.o (the start-up code, _start) and
+       /usr/lib/libk36c.a into one program, a.out by default.
+
+       Error messages give FILE:LINE:COLUMN, the source line and a caret
+       under the problem. After a syntax error the compiler skips to the
+       next statement and goes on, reporting up to 20 errors.
+
+       The language is C11 without its optional parts: all integer types,
+       _Bool, float and double, pointers, arrays, structs, unions,
+       bit-fields, enums, typedef, function pointers, variadic functions,
+       structs passed and returned by value, all statements and operators,
+       designated and nested initializers, compound literals,
+       _Static_assert, _Alignof and _Alignas. Some GNU extensions are
+       accepted: __attribute__((packed, aligned)), statement expressions,
+       typeof, case ranges and __builtin_bswap, clz, ctz and popcount.
+       Not supported (an error is reported): long double, variable-length
+       arrays, _Generic, _Complex, _Atomic, _Thread_local, inline assembly
+       and K&R-style function definitions. The compiler does not optimise.
+
+       The macros __kern36__, __kcc__, __STDC__ and __STDC_VERSION__
+       (201112L) are predefined, so a program can tell that it is being
+       compiled on kern36.
+
+OPTIONS
+       -o FILE
+              The output file (default a.out; with -c NAME.o, with -S
+              NAME.s, with -E standard output).
+       -c     Compile and assemble only: make NAME.o.
+       -S     Compile only: write the assembly as NAME.s, with comments
+              that give the source line of each part.
+       -E     Preprocess only.
+       -I DIR Also search DIR for #include files (before /usr/include).
+              -iquote, -isystem and -idirafter DIR are accepted too.
+       -D NAME[=VALUE]
+              Define a macro.
+       -U NAME
+              Undefine a macro.
+       -L DIR Also search DIR for libraries.
+       -lNAME Link libNAME.a.
+       -Wall  More warnings (unused variables, "=" used as a condition,
+              ...).
+       -Wextra
+              Still more (comparisons of signed and unsigned values, ...).
+       -w     No warnings.
+       -Werror
+              Treat warnings as errors.
+       -v     Print each step and how long it took.
+       -s     Leave the symbol table out of the executable.
+       -e SYMBOL, -Wl,--entry=SYMBOL
+              Start the program at SYMBOL instead of _start.
+       -Wl,--gc-sections
+              Leave out functions and data that nothing uses.
+       -nostdlib
+              Do not link crt0.o and libk36c.a (you provide _start).
+       -nostartfiles
+              Do not link crt0.o.
+       -nostdinc
+              Do not search /usr/include.
+       --sysroot=DIR
+              Use DIR/usr/include and DIR/usr/lib (also $KCC_SYSROOT).
+       -fsyntax-only
+              Only check the program.
+       --dump-tokens
+              Print the tokens after preprocessing, one per line.
+       --dump-ast
+              Print the syntax tree with the type of every node.
+       --help, --version
+              Print a summary of the options, or the version.
+
+       Accepted and ignored, so that makefiles written for gcc work: -O...,
+       -g..., -std=..., -static, -pipe, -m..., -f..., other -W... options,
+       -no-pie, -ansi, -pedantic, and -MD, -MMD, -MP, -MF, -MT, -MQ.
+
+EXAMPLES
+           $ cp /usr/share/examples/hello.c .
+           $ cc -v hello.c -o hello; ./hello
+           cc: hello.c: preprocessed in 0.026s
+           cc: hello.c: parsed in 0.017s (512 KB of memory)
+           cc: hello.c: code generated in 0.009s (0 KB of assembly)
+           cc: hello.c: assembled in 0.008s (1136 bytes of object)
+           cc: linked hello in 0.028s
+           cc: total 0.121s
+           Hello, kern36!
+           $ cc -c util.c; cc main.c util.o -o prog; ./prog
+           42
+           $ cat bad.c
+           int main(void) { int x = 1 return x; }
+           $ cc bad.c
+           bad.c:1:28: error: expected ',' or ';' before 'return'
+               1 | int main(void) { int x = 1 return x; }
+                 |                            ^
+           $ cc --dump-ast util.c
+           function twice   <int (int)>
+             param x   <int>
+             body: block
+               return
+                 *   <int>
+                   num 2   <int>
+                   var x (local)   <int>
+
+EXIT STATUS
+       0 on success; 1 if anything failed.
+
+FILES
+       /usr/include
+              The C library's headers.
+       /usr/lib/crt0.o, /usr/lib/libk36c.a
+              The start-up code and the C library.
+       /usr/share/examples
+              Example programs (hello.c, list.c, sieve.c, structs.c,
+              float.c, pipe.c, tinysh.c) with a README.
+       /usr/share/doc/cc.txt
+              A short guide.
+
+DIFFERENCES FROM LINUX
+       This is not gcc: no optimisation, no shared libraries or dynamic
+       linking, no debugging information, no C++, and the language limits
+       above. The programs it makes run on kern36 (and, being static
+       Linux-ABI executables, on a Linux x86-64 machine too).
+
+SEE ALSO
+       as(1), ld(1), ar(1), nm(1), size(1)

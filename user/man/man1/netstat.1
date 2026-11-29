@@ -1,0 +1,65 @@
+NETSTAT(1)                      kern36 manual                       NETSTAT(1)
+
+NAME
+       netstat - show network connections, interfaces and statistics
+
+SYNOPSIS
+       netstat [-tuw] [-a | -l] [-n] [-p]
+       netstat -r
+       netstat -i
+       netstat -s
+
+DESCRIPTION
+       Without -r, -i or -s, netstat lists the TCP and UDP sockets of the
+       whole system: protocol, bytes waiting to be received and to be
+       acknowledged, local and remote address and port, and the TCP state
+       (LISTEN, SYN_SENT, ESTABLISHED, TIME_WAIT, ...). By default sockets
+       that only listen are not shown. The data comes from k36_netinfo(2).
+       Addresses are always numeric, so -n changes nothing.
+
+OPTIONS
+       -t     TCP sockets.
+       -u     UDP sockets.
+       -w     Raw sockets (used by ping).
+       -a     Listening and other sockets.
+       -l     Only listening sockets (and unconnected UDP sockets).
+       -p     Add the process ID of a process that holds the socket, or
+              "-" if none does.
+       -r     The routing table (runs "route -n").
+       -i     Packet and error counters per interface.
+       -s     Protocol counters (packets in and out, errors) and the number
+              of live kernel objects (sockets, TCP control blocks, packet
+              buffers, ARP entries), one per line.
+
+       Without -t, -u and -w, TCP and UDP are shown.
+
+EXAMPLES
+       With httpd(1) listening on port 8080:
+
+           $ netstat -l | cut -c1-66
+           Active Internet connections (only servers)
+           Proto  Recv-Q Send-Q Local Address          Foreign Address
+           tcp         0      0 0.0.0.0:8080           0.0.0.0:*
+           udp         0      0 0.0.0.0:68             0.0.0.0:*
+           $ netstat -i | cut -c1-64
+           Kernel Interface table
+           Iface       MTU      RX-OK   RX-ERR   RX-DRP      TX-OK   TX-ERR
+           lo        16384          0        0        0          0        0
+           eth0       1500          2        0        0          4        0
+
+EXIT STATUS
+       0; 1 if the system call fails (for example on Linux); 2 for a usage
+       error.
+
+DIFFERENCES FROM LINUX
+       -p shows one process that has the socket open now: the process
+       that created it if it still does, otherwise the first process
+       found that holds a descriptor for it (a server that forks into the
+       background, as httpd and dhcp do, shows the child). When several
+       processes share a socket only one is shown. "-" means that no
+       process holds the socket any more, which happens for a connection
+       that is closing. No -c, -e, -g, --unix (kern36 has no
+       AF_UNIX sockets) or name lookup.
+
+SEE ALSO
+       ifconfig(8), route(8), arp(1), nc(1), k36_netinfo(2)
