@@ -1,3 +1,4 @@
-0
-0
+id -u ok
+id -g ok
+id -un round trip ok
 [exit 0]

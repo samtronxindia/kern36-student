@@ -8,7 +8,8 @@ University. It boots on x86-64 in the QEMU emulator. The course projects are don
     git clone https://github.com/samtronxindia/kern36-student.git kern36
     cd kern36
 
-Then follow `docs/BUILDING.md` (Ubuntu 24.04, Windows 11 with WSL2, or macOS with Docker) and
+Then follow `docs/BUILDING.md`. Use Ubuntu 24.04: on Windows through WSL2, on a Mac in a UTM
+virtual machine (kern36 does not build natively on macOS). Then
 start with `labs/lab1/handout.md` (Project 1).
 
 ## Get a fix

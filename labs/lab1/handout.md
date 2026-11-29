@@ -48,13 +48,13 @@ changing anything by hand. Do not post your work anywhere public.
 
 ## Part 1: set up, build, boot (about 30-60 minutes the first time)
 
-1. Install the tools as described in `docs/BUILDING.md` (Ubuntu 24.04, Windows with WSL2,
-   or macOS with Docker). If you use the course container, `labs/tools/k36-shell` gives you a
-   shell with everything installed.
+1. Install the tools as described in `docs/BUILDING.md`. Use Ubuntu 24.04: on Windows through
+   WSL2 (section 2), on a Mac in a UTM virtual machine (section 3.0). kern36 does not build
+   natively on macOS.
 2. In the kern36 directory: `make` then `make run`. A QEMU window opens; the boot
    messages also scroll in your terminal (the serial console). After a few seconds kern36
    asks for a login: user `student` password `student`
-   (see `docs/security.md`). Without a window (WSL without WSLg, the container): `make run-term`.
+   (see `docs/security.md`). Without a window (WSL without WSLg, Ubuntu without a desktop): `make run-term`.
 3. Log out with `exit`; stop QEMU by closing the window (or `Ctrl+A` then `X` in `run-term`).
 
 ## Part 2: a guided tour (about 30 minutes)

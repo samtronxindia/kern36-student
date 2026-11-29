@@ -2,9 +2,10 @@
 
 kern36 builds on Linux with gcc, clang/lld (for the UEFI loader), GNU make, Python 3 and
 mtools, and runs in QEMU with the OVMF UEFI firmware. Ubuntu 24.04 is the reference
-system; on Windows use WSL2 (which is Ubuntu), on macOS use the Docker container or, on
-Apple Silicon, a native Homebrew build (section 3). The whole build takes about a minute;
-the tree with a build needs about 1 GB of disk.
+system. **For the course projects use Ubuntu 24.04 and nothing else:** on Windows through
+WSL2 (section 2), on a Mac in a UTM virtual machine (section 3.0). The student tree does not
+build natively on macOS. The whole build takes about a minute; the tree with a build needs
+about 1 GB of disk.
 
 kern36 is an x86-64 system: on a host whose own CPU is not x86-64 (Apple Silicon macOS,
 an arm64 Linux machine) the Makefiles need a *cross* compiler that targets x86-64 instead
@@ -20,7 +21,7 @@ tests execute kern36's own x86-64 binaries directly (`make -C user test`, `user/
 host.sh`): they print `SKIP: ...` and exit 0 on a non-x86-64 host instead of failing,
 since there is nothing to run them with short of an emulator.
 
-Contents: 1 Ubuntu 24.04 - 2 Windows 11 (WSL2) - 3 macOS - 4 the container - 5 make
+Contents: 1 Ubuntu 24.04 - 2 Windows 11 (WSL2) - 3 macOS (3.0 Ubuntu in UTM, for the course) - 4 the container - 5 make
 targets - 6 running the disk image (QEMU, UTM, real hardware; 6.1 updating kern36, the release image) - 7 debugging with gdb -
 8 troubleshooting.
 
@@ -73,12 +74,29 @@ noticeably slower than compiling, which runs at full native speed with the cross
 
 ## 3. macOS (Apple Silicon and Intel)
 
-kern36 is an x86-64 system built with GNU/Linux tools. Two ways to get them on a Mac:
-**Homebrew** (native, section 3.1: a real cross compiler, no virtualization for the build
-itself) or **Docker Desktop** with the course container (section 3.2, section 4: identical
-tools to Ubuntu, at the cost of running the whole build under emulation on Apple Silicon).
-Either way QEMU still emulates the x86-64 CPU to *run* kern36 (unavoidable: the Mac's own
-CPU, Intel or Apple Silicon, is never the one the kernel boots on).
+kern36 is an x86-64 system built with GNU/Linux tools. For the course projects, run Ubuntu
+24.04 in a virtual machine (section 3.0). Sections 3.1 (Homebrew, native) and 3.2 (Docker) are
+other ways to build the complete kern36 source; the student tree is not supported there
+(3.1 cannot link its prebuilt objects at all). Whichever way, QEMU still emulates the x86-64
+CPU to *run* kern36 (unavoidable: the Mac's own CPU, Intel or Apple Silicon, is never the one
+the kernel boots on).
+
+### 3.0 For the course projects: Ubuntu 24.04 in UTM
+
+1. Install UTM (mac.getutm.app, free).
+2. Download Ubuntu 24.04 LTS from ubuntu.com: the **ARM64** image on an Apple Silicon Mac
+   (M1 and later), the **AMD64** image on an Intel Mac. The desktop edition gives you a QEMU
+   window for kern36; the server edition works too, with `make run-term`.
+3. In UTM: *Create a New Virtual Machine* -> **Virtualize** (not Emulate) -> *Linux* -> choose
+   the image. Give it at least 4 GB of memory, 4 CPU cores and 25 GB of disk. Install Ubuntu.
+4. In Ubuntu's terminal follow section 1. On an Apple Silicon Mac that includes the line for
+   arm64 Ubuntu (the cross compiler).
+5. `git clone https://github.com/samtronxindia/kern36-student.git kern36 && cd kern36`, then
+   `make -j4 && make fsimage && make run` (or `make run-term` without a desktop).
+
+On an Apple Silicon Mac the kern36 inside QEMU is emulated in software, so boots and
+`make grade` take a few times longer than on an x86-64 machine; the grader's time limits
+have room for that.
 
 ### 3.1 Homebrew (native build, no container)
 
@@ -135,12 +153,8 @@ x86-64 CPU too: expect builds and boots 2-4 times slower than on an Intel machin
 grader's time limits have room for that. Edit the files with any Mac editor: the
 directory is shared with the container.
 
-Alternative: a Linux VM. **Intel Macs**: UTM, VirtualBox or Lima with Ubuntu 24.04
-(x86-64), then section 1 inside it. **Apple Silicon**: an ARM Ubuntu VM in UTM or Lima
-cannot run the x86-64 build tools natively; use Docker, or Lima with Rosetta
-(`limactl start --vm-type=vz --rosetta template://ubuntu-lts`) and run the container in it.
-These Mac paths were not tested by the course staff; the container was tested on x86-64
-Linux.
+For the course projects use a Ubuntu virtual machine instead (section 3.0). The container was
+tested on x86-64 Linux only.
 
 ## 4. The container (any system with Docker)
 

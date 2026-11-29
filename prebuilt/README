@@ -12,4 +12,6 @@ labs/labs.mk links it into the kernel. `make clean` never deletes this directory
   prebuilt/fs/k36fs/journal_recover.o  (from fs/k36fs/journal_recover.c)
   prebuilt/host/obj/lib/journal_recover.o  (from fs/k36fs/journal_recover.c)
   prebuilt/host/san/lib/journal_recover.o  (from fs/k36fs/journal_recover.c)
+  prebuilt/host-aarch64/obj/lib/journal_recover.o  (from fs/k36fs/journal_recover.c)
+  prebuilt/host-aarch64/san/lib/journal_recover.o  (from fs/k36fs/journal_recover.c)
   prebuilt/kernel/mm/vmm.o  (from kernel/mm/vmm.c)

@@ -250,7 +250,12 @@ if command -v setpriv >/dev/null; then
     out=$(setpriv --reuid=65534 --regid=65534 --clear-groups "$PKG" install x 2>&1)
     check "non-root install: 'are you root?'" sh -c "echo '$out' | grep -q 'are you root'"
     chmod 755 $W
-    check "non-root queries work" setpriv --reuid=65534 --regid=65534 --clear-groups "$PKG" --root $R list --installed
+    # the unprivileged user must be able to reach the build directory at all: on some machines
+    # (GitHub's runners: /home/runner is mode 750) a parent directory shuts it out, which says
+    # nothing about pkg
+    if setpriv --reuid=65534 --regid=65534 --clear-groups sh -c "[ -x '$PKG' ] && [ -r '$R/var/lib/pkg' ]" 2>/dev/null; then
+        check "non-root queries work" setpriv --reuid=65534 --regid=65534 --clear-groups "$PKG" --root $R list --installed
+    else skip "the build directory is not reachable by an unprivileged user: non-root queries"; fi
 else skip "setpriv not available: privilege tests"; fi
 sleep 30 & SP=$!
 echo $SP > $R/var/lib/pkg/lock

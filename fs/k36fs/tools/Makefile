@@ -18,8 +18,20 @@ LIB_SRC := $(sort $(wildcard $(LIBDIR)/*.c))
 LIB_OBJ := $(patsubst $(LIBDIR)/%.c,$(H)/obj/lib/%.o,$(LIB_SRC))
 LIB_SAN := $(patsubst $(LIBDIR)/%.c,$(H)/san/lib/%.o,$(LIB_SRC))
 # Student tree (labs/manifest.txt `prebuilt fs/k36fs/X.c`): a library source that is absent is
-# replaced by prebuilt/host/{obj,san}/lib/X.o, compiled from the instructor version.
-PREBUILT_HOST := $(abspath ../../../prebuilt/host)
+# replaced by prebuilt/host/{obj,san}/lib/X.o, compiled from the instructor version. Those are
+# objects for THIS machine, so there is one set per kind of machine students build on:
+# prebuilt/host (x86-64 Linux) and prebuilt/host-aarch64 (ARM64 Linux, e.g. Ubuntu in UTM on an
+# Apple Silicon Mac).
+K36_HOSTARCH := $(shell uname -m)
+PREBUILT_HOST := $(abspath ../../../prebuilt/host$(if $(filter x86_64 amd64,$(K36_HOSTARCH)),,-$(K36_HOSTARCH)))
+ifneq ($(wildcard ../../../prebuilt/host),)
+ifneq ($(shell uname -s),Linux)
+$(error The student tree builds on Ubuntu 24.04 only (WSL2 on Windows, UTM on a Mac), not on $(shell uname -s))
+endif
+ifeq ($(wildcard $(PREBUILT_HOST)),)
+$(error The student tree has no prebuilt objects for a $(K36_HOSTARCH) machine: use Ubuntu 24.04 on x86-64 or ARM64)
+endif
+endif
 LIB_OBJ += $(foreach o,$(wildcard $(PREBUILT_HOST)/obj/lib/*.o),$(if $(wildcard $(LIBDIR)/$(basename $(notdir $(o))).c),,$(o)))
 LIB_SAN += $(foreach o,$(wildcard $(PREBUILT_HOST)/san/lib/*.o),$(if $(wildcard $(LIBDIR)/$(basename $(notdir $(o))).c),,$(o)))
 TOOLS := $(H)/mkfs.k36fs $(H)/fsck.k36fs $(H)/k36fs-debug
