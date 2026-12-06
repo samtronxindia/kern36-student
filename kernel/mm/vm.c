@@ -103,6 +103,14 @@ void vm_init(void) {
 uint64_t vm_kernel_pml4(void) { return kernel_pml4; }
 
 static int is_live(const struct addr_space *as) { return (read_cr3() & PTE_ADDR) == as->pml4; }
+/* TLB shootdown, and why there is none: a changed or removed PTE must leave every TLB
+ * that may cache it. With several threads in one address space a multi-processor kernel
+ * would have to interrupt every CPU running one of them (an IPI) and wait. kern36 has ONE
+ * CPU, hence one TLB: if the address space is loaded, the thread changing it is the one on
+ * the CPU and invlpg here is enough; the other threads are not running, and when one of
+ * them is switched in, sched_switch keeps the same CR3 (as_switch) and finds the TLB
+ * already clean. If it is not loaded, its entries were flushed by the CR3 load that took
+ * it off the CPU. The same holds for copy-on-write breaks and munmap/mprotect. */
 static void flush(const struct addr_space *as, uint64_t va) {
     if (is_live(as)) { invlpg(va); vm_invlpg_count++; }
 }
@@ -128,6 +136,7 @@ struct addr_space *as_create(void) {
     memcpy(n + 256, k + 256, PAGE_SIZE / 2);
     as->pml4 = p;
     as->stack_max = USER_STACK_MAX;
+    as->users = 1;
     return as;
 }
 

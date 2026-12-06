@@ -1,5 +1,5 @@
 /* top - a full-screen process monitor that refreshes itself.
- *   top [-b] [-n COUNT] [-d SECONDS] [-o cpu|mem|pid|time]
+ *   top [-b] [-H] [-n COUNT] [-d SECONDS] [-o cpu|mem|pid|time]
  * Every few seconds (-d, default 3) it takes a sample of every process and prints a
  * summary (uptime, load average, process counts, how the CPU's time was split between
  * user code, the kernel and idling, memory) and a table sorted by %CPU: the share of one
@@ -13,9 +13,14 @@
  * sampling at each 1 ms timer tick (kernel/proc/acct.c). On Linux, where those calls do not
  * exist, top reads the same things from /proc, so it can be compared with Linux's top.
  *
+ * Threads: -H (or the key H) shows one line per THREAD instead of per process, as Linux's
+ * top -H: the PID column is then the thread's id (the main thread's is the process id),
+ * %CPU and TIME+ are the thread's own, memory is its process's (threads share it). From
+ * k36_kinfo(K36_KINFO_THREADS) on kern36, /proc/PID/task on Linux.
+ *
  * Keys: q quit, space refresh now, k kill a process (asks for the PID and signal),
  * s change the delay, P sort by %CPU, M sort by memory, N sort by PID, T sort by CPU time,
- * h help. -b (batch) prints COUNT samples (-n, default 1 with -b) as plain text, for
+ * H threads on/off, h help. -b (batch) prints COUNT samples (-n, default 1 with -b) as plain text, for
  * scripts and tests; it does not read the keyboard. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -55,6 +60,7 @@ struct sample {
 };
 
 static int linux_mode;          /* reading /proc instead of the kern36 calls */
+static int threads_mode;        /* -H: one line per thread */
 static enum { S_CPU, S_MEM, S_PID, S_TIME } sort_by = S_CPU;
 static int batch, iterations = -1;
 static long delay_ms = 3000;
@@ -88,7 +94,42 @@ static uint64_t kv(const char *text, const char *key) {
 }
 
 /* ---- kern36 ---- */
+/* -H: every thread, with its process's user and memory. */
+static void sample_kern36_threads(struct sample *s) {
+    static struct k36_procinfo pi[512];
+    int np = 0;
+    while (np < 512 && k36_procinfo(np, &pi[np]) == 0) np++;
+    char *txt = kinfo_text(K36_KINFO_THREADS);
+    if (!txt) return;
+    char *save, *ln;
+    for (ln = strtok_r(txt, "\n", &save); ln; ln = strtok_r(NULL, "\n", &save)) {
+        if (ln[0] == '#') continue;
+        char *c[8];
+        if (split_cols(ln, c, 8) < 8) continue;
+        struct task *t = add_task(s);
+        int tgid = atoi(c[0]);
+        t->pid = atoi(c[1]);
+        t->state = c[2][0];
+        t->prio = atoi(c[3]);
+        t->utime_ms = strtoull(c[4], NULL, 10);
+        t->stime_ms = strtoull(c[5], NULL, 10);
+        t->cpu_ms = t->utime_ms + t->stime_ms;
+        snprintf(t->name, sizeof t->name, "%s", c[7]);
+        for (int i = 0; i < np; i++) {
+            if (pi[i].pid != tgid) continue;
+            t->uid = pi[i].uid;
+            t->rss_kb = pi[i].rss_bytes / 1024;
+            t->vsz_kb = pi[i].vm_bytes / 1024;
+        }
+    }
+    free(txt);
+}
+
 static void sample_kern36(struct sample *s) {
+    if (threads_mode) {
+        sample_kern36_threads(s);
+        goto cpu;
+    }
     struct k36_procinfo p;
     for (int i = 0; k36_procinfo(i, &p) == 0; i++) {
         struct task *t = add_task(s);
@@ -118,6 +159,7 @@ static void sample_kern36(struct sample *s) {
         }
         free(ps);
     }
+cpu:;
     char *cs = kinfo_text(K36_KINFO_CPUSTAT);
     if (cs) {
         s->user_ms = kv(cs, "user_ms");
@@ -139,6 +181,38 @@ static char *slurp(const char *path, char *buf, size_t cap) {
     return buf;
 }
 
+/* One /proc/.../stat file (a process, or with -H a thread of process `pid`). */
+static void linux_stat(struct sample *s, const char *path, const char *pid, char *buf, size_t cap, long hz,
+                       long page_kb) {
+    if (!slurp(path, buf, cap)) return;
+    char *lp = strchr(buf, '('), *rp = strrchr(buf, ')');
+    if (!lp || !rp) return;
+    struct task *t = add_task(s);
+    t->pid = atoi(buf);
+    snprintf(t->name, sizeof t->name, "%.*s", (int)(rp - lp - 1 < 31 ? rp - lp - 1 : 31), lp + 1);
+    char *f = rp + 2;
+    t->state = *f;
+    /* fields after the state: 4 ppid ... 14 utime 15 stime ... 18 priority ... 23 vsize 24 rss */
+    char *fld[25] = { 0 };
+    int k = 3;
+    for (char *q = f; *q && k < 25;) {
+        while (*q == ' ') q++;
+        fld[k++] = q;
+        while (*q && *q != ' ') q++;
+    }
+    if (k < 25) { s->n--; return; }
+    t->utime_ms = strtoull(fld[14], NULL, 10) * 1000 / (unsigned long long)hz;
+    t->stime_ms = strtoull(fld[15], NULL, 10) * 1000 / (unsigned long long)hz;
+    t->cpu_ms = t->utime_ms + t->stime_ms;
+    t->prio = atoi(fld[18]);
+    t->vsz_kb = strtoull(fld[23], NULL, 10) / 1024;
+    t->rss_kb = strtoull(fld[24], NULL, 10) * (unsigned long long)page_kb;
+    struct stat st;
+    char dir[64];
+    snprintf(dir, sizeof dir, "/proc/%s", pid);
+    if (stat(dir, &st) == 0) t->uid = st.st_uid;
+}
+
 static void sample_linux(struct sample *s) {
     long hz = 100;              /* USER_HZ: the unit of /proc times on every Linux */
     long page_kb = 4;
@@ -157,34 +231,22 @@ static void sample_linux(struct sample *s) {
     struct dirent *e;
     while ((e = readdir(d))) {
         if (e->d_name[0] < '0' || e->d_name[0] > '9') continue;
-        char path[64];
-        snprintf(path, sizeof path, "/proc/%s/stat", e->d_name);
-        if (!slurp(path, buf, sizeof buf)) continue;
-        char *lp = strchr(buf, '('), *rp = strrchr(buf, ')');
-        if (!lp || !rp) continue;
-        struct task *t = add_task(s);
-        t->pid = atoi(buf);
-        snprintf(t->name, sizeof t->name, "%.*s", (int)(rp - lp - 1 < 31 ? rp - lp - 1 : 31), lp + 1);
-        char *f = rp + 2;
-        t->state = *f;
-        /* fields after the state: 4 ppid ... 14 utime 15 stime ... 18 priority ... 23 vsize 24 rss */
-        char *fld[25] = { 0 };
-        int k = 3;
-        for (char *q = f; *q && k < 25;) {
-            while (*q == ' ') q++;
-            fld[k++] = q;
-            while (*q && *q != ' ') q++;
+        char path[300];
+        if (!threads_mode) {
+            snprintf(path, sizeof path, "/proc/%s/stat", e->d_name);
+            linux_stat(s, path, e->d_name, buf, sizeof buf, hz, page_kb);
+            continue;
         }
-        if (k < 25) { s->n--; continue; }
-        t->utime_ms = strtoull(fld[14], NULL, 10) * 1000 / (unsigned long long)hz;
-        t->stime_ms = strtoull(fld[15], NULL, 10) * 1000 / (unsigned long long)hz;
-        t->cpu_ms = t->utime_ms + t->stime_ms;
-        t->prio = atoi(fld[18]);
-        t->vsz_kb = strtoull(fld[23], NULL, 10) / 1024;
-        t->rss_kb = strtoull(fld[24], NULL, 10) * (unsigned long long)page_kb;
-        struct stat st;
-        snprintf(path, sizeof path, "/proc/%s", e->d_name);
-        if (stat(path, &st) == 0) t->uid = st.st_uid;
+        snprintf(path, sizeof path, "/proc/%s/task", e->d_name);       /* -H: each thread */
+        DIR *td = opendir(path);
+        if (!td) continue;
+        struct dirent *te;
+        while ((te = readdir(td))) {
+            if (te->d_name[0] < '0' || te->d_name[0] > '9') continue;
+            snprintf(path, sizeof path, "/proc/%s/task/%s/stat", e->d_name, te->d_name);
+            linux_stat(s, path, e->d_name, buf, sizeof buf, hz, page_kb);
+        }
+        closedir(td);
     }
     closedir(d);
 }
@@ -284,7 +346,8 @@ static void frame(struct sample *cur, const struct sample *prev) {
         else if (st == 'D') dsk++;
         else slp++;
     }
-    out("Tasks: %3d total, %3d running, %3d sleeping, %3d uninterruptible, %3d zombie\n", cur->n, run, slp, dsk, zom);
+    out("%s: %3d total, %3d running, %3d sleeping, %3d uninterruptible, %3d zombie\n",
+        threads_mode ? "Threads" : "Tasks", cur->n, run, slp, dsk, zom);
     if (cur->have_cpu && prev->have_cpu) {
         uint64_t u = cur->user_ms - prev->user_ms, s = cur->sys_ms - prev->sys_ms, id = cur->idle_ms - prev->idle_ms;
         uint64_t tot = u + s + id;
@@ -379,6 +442,7 @@ static const char *help_lines[] = {
     "  k          kill a process           s       change the delay between updates",
     "  P          sort by %CPU (default)   M       sort by memory (RES)",
     "  N          sort by PID              T       sort by total CPU time",
+    "  H          threads: one line per thread on/off (PID is then the thread id)",
     "  h          this help",
     "",
     "%CPU: share of one CPU over the last interval.  RES: resident memory (KiB).",
@@ -389,15 +453,16 @@ static const char *help_lines[] = {
 };
 
 static void usage(FILE *f) {
-    fprintf(f, "usage: top [-b] [-n COUNT] [-d SECONDS] [-o cpu|mem|pid|time]\n");
+    fprintf(f, "usage: top [-b] [-H] [-n COUNT] [-d SECONDS] [-o cpu|mem|pid|time]\n");
 }
 
 int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "--help")) { usage(stdout); return 0; }
     int c;
-    while ((c = getopt(argc, argv, "bn:d:o:h")) != -1) {
+    while ((c = getopt(argc, argv, "bHn:d:o:h")) != -1) {
         switch (c) {
         case 'b': batch = 1; break;
+        case 'H': threads_mode = 1; break;
         case 'n': iterations = atoi(optarg); if (iterations < 1) errx(2, "-n: need a positive count"); break;
         case 'd': delay_ms = parse_secs(optarg); if (delay_ms < 0) errx(2, "-d: bad delay '%s'", optarg); break;
         case 'o':
@@ -474,6 +539,7 @@ int main(int argc, char **argv) {
         case 'M': sort_by = S_MEM; break;
         case 'N': sort_by = S_PID; break;
         case 'T': sort_by = S_TIME; break;
+        case 'H': threads_mode = !threads_mode; take(prev); break;
         case 's': case 'd': {
             char q[64];
             snprintf(q, sizeof q, "Delay between updates in seconds [%ld.%ld]: ", delay_ms / 1000, delay_ms % 1000 / 100);

@@ -6,7 +6,6 @@
 #include <sys/auxv.h>
 #include "internal.h"
 
-int errno;
 char **environ;
 const char *__progname = "";
 unsigned long __page_size = 4096;

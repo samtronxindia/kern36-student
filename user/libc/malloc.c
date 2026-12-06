@@ -44,8 +44,13 @@
  *   malloc_check() walks every arena and verifies all invariants. Setting the environment
  *   variable MALLOC_CHECK=1 makes every malloc/free run it, fills new memory with 0xAA and
  *   freed memory with 0xDD (so use-after-free shows up as 0xdddddddd...). malloc_stats()
- *   prints the heap's arenas and free list. Not thread-safe (kern36 processes have one
- *   thread).
+ *   prints the heap's arenas and free list.
+ *
+ * THREADS
+ *   With threads (libc/pthread.c), one lock (__malloc_lock) around each public entry point
+ *   serializes the threads: simple and enough for a teaching allocator. A program that
+ *   never creates a thread takes no lock (one test of __libc_threaded), so its heap, its
+ *   timing and what mallocwatch shows are exactly as before.
  *
  * TRACING (mallocwatch(1), docs/observe-vm.md)
  *   MALLOC_TRACE=FD in the environment (read once, with MALLOC_CHECK) makes malloc, free
@@ -58,6 +63,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <errno.h>
+#include "internal.h"
 #include <unistd.h>
 #include <sys/mman.h>
 #include <stdarg.h>
@@ -500,34 +506,40 @@ static size_t block_of(void *p) {
 /* The public entry points (the wrappers only matter for the valgrind build and tracing). */
 void *malloc(size_t n) {
     VG_ENTER();
+    __libc_lock(&__malloc_lock);
     void *p = malloc_impl(n);
     if (TRACING) {
         tput("op %d malloc %zu %#lx %zu\n", (int)getpid(), n, (unsigned long)p, block_of(p));
         mtrace_end();
     }
+    __libc_unlock(&__malloc_lock);
     VG_LEAVE();
     return p;
 }
 
 void free(void *p) {
     VG_ENTER();
+    __libc_lock(&__malloc_lock);
     size_t was = TRACING && p ? block_of(p) : 0;
     free_impl(p);
     if (TRACING && p) {
         tput("op %d free %#lx %zu\n", (int)getpid(), (unsigned long)p, was);
         mtrace_end();
     }
+    __libc_unlock(&__malloc_lock);
     VG_LEAVE();
 }
 
 void *realloc(void *p, size_t n) {
     VG_ENTER();
+    __libc_lock(&__malloc_lock);
     void *q = realloc_impl(p, n);     /* (calls malloc_impl/free_impl: one record in all) */
     if (TRACING) {
         tput("op %d realloc %#lx %zu %#lx %zu\n", (int)getpid(), (unsigned long)p, n, (unsigned long)q,
              block_of(q));
         mtrace_end();
     }
+    __libc_unlock(&__malloc_lock);
     VG_LEAVE();
     return q;
 }
@@ -538,7 +550,15 @@ void *reallocarray(void *p, size_t count, size_t size) {
 }
 
 /* ---- consistency checking ------------------------------------------------------------ */
+static int malloc_check_locked(void);
 int malloc_check(void) {
+    __libc_lock(&__malloc_lock);
+    int r = malloc_check_locked();
+    __libc_unlock(&__malloc_lock);
+    return r;
+}
+
+static int malloc_check_locked(void) {
     size_t free_blocks = 0, listed = 0;
     for (int a = 0; a < narenas; a++) {
         struct block *b = first_block(a);
@@ -589,6 +609,7 @@ int malloc_check(void) {
 }
 
 void malloc_stats(void) {
+    __libc_lock(&__malloc_lock);
     size_t total = 0, in_use = 0, nfree = 0, free_bytes = 0, largest = 0;
     for (int a = 0; a < narenas; a++) {
         total += (size_t)(arenas[a].end - arenas[a].start);
@@ -601,4 +622,5 @@ void malloc_stats(void) {
     fprintf(stderr, "heap: %d arena(s), %zu bytes; in use %zu; free %zu in %zu block(s), "
             "largest %zu; mmapped %zu bytes in %zu block(s)\n", narenas, total, in_use,
             free_bytes, nfree, largest, mmapped_bytes, mmapped_count);
+    __libc_unlock(&__malloc_lock);
 }

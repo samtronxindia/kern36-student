@@ -84,6 +84,15 @@ uint64_t trace_cv_wait(struct condvar *cv, struct mutex *m);  /* m released, abo
 void trace_cv_woke(struct condvar *cv, struct mutex *m, uint64_t t0, int result);
 void trace_cv_signal(struct condvar *cv, int broadcast);   /* before the wake-up */
 
+/* Futexes (kernel/proc/thread.c): a thread sleeps on / wakes from / wakes others of a
+ * futex word. wait returns the time the wait began (0 = not recorded), woke takes it back.
+ * hint = K36_FUTEX_HINT_* (0: unknown). IF=0. */
+uint64_t trace_futex_wait(uint64_t uaddr, uint32_t val, uint64_t timeout_ns, uint8_t hint,
+                          unsigned nwait);
+void trace_futex_woke(uint64_t uaddr, uint64_t t0, int result, uint8_t hint);
+void trace_futex_wake(uint64_t uaddr, int nwoken, int first, unsigned before, uint8_t hint,
+                      int moved);
+
 /* Pipes (kernel/ipc/pipe.c). snapshot of the pipe in *pi, see struct trace_pipe_info. */
 struct trace_pipe_info { uint64_t id; uint32_t count, size, readers, writers; };
 uint64_t trace_pipe_block(const struct trace_pipe_info *pi, int side, long want);
@@ -127,6 +136,9 @@ void trace_proc_orphan(struct proc *child, struct proc *old_parent);  /* do_exit
 void trace_proc_reap(struct proc *parent, struct proc *zombie);        /* wait4 */
 void trace_proc_signal(struct proc *target, int sig, int sender, int result, int fault);
 void trace_proc_sigact(struct proc *p, int sig, int action, uint64_t handler);
+void trace_thread_create(struct proc *creator, struct proc *t);       /* clone(CLONE_THREAD) */
+void trace_thread_exit(struct proc *p, int wait_status);  /* a thread ends, others go on */
+void trace_thread_gone(struct proc *p);   /* a thread ends: its tracing session too */
 /* A blocking path about to sleep says what it waits for (K36TR_WAIT_*), for the
  * SCHED_STOP event of the sleep that follows. Process context. */
 void trace_wait_hint(int what, long arg);

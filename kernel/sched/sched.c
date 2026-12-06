@@ -426,7 +426,10 @@ int sleep_until(struct wait_queue *wq, int intr, uint64_t deadline_ns) {
         irq_restore(f);
         return r;
     }
-    if (intr && signal_pending()) { irq_restore(f); return -EINTR; }
+    if (intr && (intr == WQ_KILLABLE ? signal_kill_pending() : signal_pending())) {
+        irq_restore(f);
+        return -EINTR;
+    }
     if (deadline_ns && timer_ns() >= deadline_ns) { irq_restore(f); return -ETIMEDOUT; }
     p->state = P_SLEEPING;
     p->sleep_intr = intr;
@@ -447,7 +450,7 @@ int sleep_until(struct wait_queue *wq, int intr, uint64_t deadline_ns) {
     p->wake_at_ns = 0;
     int r = 0;
     if (p->timed_out) r = -ETIMEDOUT;
-    else if (intr && signal_pending()) r = -EINTR;
+    else if (intr && (intr == WQ_KILLABLE ? signal_kill_pending() : signal_pending())) r = -EINTR;
     irq_restore(f);
     return r;
 }
@@ -480,6 +483,31 @@ void wq_wake_one(struct wait_queue *wq) {
         p->wq_next = NULL;
         p->wq = NULL;
         sched_make_runnable(p);
+    }
+    irq_restore(f);
+}
+
+/* Wake one particular sleeper of wq (futexes wake only the threads waiting on one word;
+ * see kernel/proc/thread.c). irq-safe. */
+void wq_wake_this(struct wait_queue *wq, struct proc *p) {
+    uint64_t f = irq_save();
+    if (p->state == P_SLEEPING && p->wq == wq) {
+        wq_unlink(wq, p);
+        p->wq = NULL;
+        sched_make_runnable(p);
+    }
+    irq_restore(f);
+}
+
+/* Move a sleeper from one queue to the tail of another without waking it (FUTEX_REQUEUE). */
+void wq_move(struct wait_queue *from, struct wait_queue *to, struct proc *p) {
+    uint64_t f = irq_save();
+    if (p->state == P_SLEEPING && p->wq == from) {
+        wq_unlink(from, p);
+        p->wq_next = NULL;
+        if (to->tail) to->tail->wq_next = p; else to->head = p;
+        to->tail = p;
+        p->wq = to;
     }
     irq_restore(f);
 }

@@ -104,6 +104,8 @@ struct io_ctx {
     struct tty *ctty;           /* controlling terminal (tty1..tty4), NULL if none */
     char *cwd_cache;            /* getcwd() result, valid while cwd_gen == vfs_ns_gen */
     uint64_t cwd_gen;
+    int users;                  /* processes/threads sharing it: the threads of one process
+                                 * (clone with CLONE_FILES|CLONE_FS, io_proc_share) */
 };
 /* The context of the running process, or the kernel-global context (kernel shell, boot,
  * processes the process core created without I/O state). Never NULL. */

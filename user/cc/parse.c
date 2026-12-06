@@ -501,7 +501,7 @@ static Type *declspec(Token **rest, Token *tok, VarAttr *attr) {
             else if (equal(tok, "extern")) attr->is_extern = 1;
             else if (equal(tok, "_Thread_local")) {
                 attr->is_thread_local = 1;
-                error_tok(tok, "_Thread_local is not supported (kern36 has no threads)");
+                error_tok(tok, "_Thread_local is not supported by this compiler (use pthread_getspecific)");
             } else if (equal(tok, "_Noreturn")) attr->is_noreturn = 1;
             else if (equal(tok, "register")) attr->is_register = 1;
             else if (equal(tok, "auto")) ;

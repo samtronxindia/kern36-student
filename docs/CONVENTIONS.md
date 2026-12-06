@@ -48,7 +48,8 @@ Only write inside paths you own. Do not run `git` commands that write (the integ
 
 - `make fsimage O=...` builds the host tools and a K36FS image from `rootfs/`; once
   `$(O)/k36fs.img` exists, `make run-headless` attaches it as a second disk (AHCI by default,
-  `DISK_BUS=nvme` for NVMe). The kernel has no threads or scheduler: all I/O is synchronous.
+  `DISK_BUS=nvme` for NVMe). At milestone 2 the kernel had no threads or scheduler: all I/O
+  is synchronous (disk I/O still is: polled).
 - The kernel build compiles `fs/k36fs/*.c` with `-DKFS_KERNEL` (and `-mgeneral-regs-only`:
   no floating point anywhere in the library).
 

@@ -114,7 +114,7 @@ int fd_set_cloexec(int fd, int on) {
 
 static struct io_ctx *ctx_new(void) {
     struct io_ctx *c = kzalloc(sizeof *c);
-    if (c) c->umask = 022;
+    if (c) { c->umask = 022; c->users = 1; }
     return c;
 }
 
@@ -172,9 +172,20 @@ void io_proc_exec(void *state) {
     }
 }
 
+/* Threads share one context: the table, cwd and umask are the process's, not a thread's.
+ * Safe without a lock for the same reason as the rest of this file: nothing here sleeps,
+ * and a system call that sleeps holds a reference on its struct file (fd_get), not a
+ * pointer into the table, so another thread may close or dup meanwhile. */
+void *io_proc_share(void *state) {
+    struct io_ctx *c = state;
+    if (c && c != &kernel_ctx) c->users++;
+    return state;
+}
+
 void io_proc_exit(void *state) {
     struct io_ctx *c = state;
     if (!c || c == &kernel_ctx) return;
+    if (--c->users > 0) return;     /* another thread of the process still uses it */
     for (int i = 0; i < c->fdt.cap; i++) {
         struct file *f = c->fdt.fds[i].file;
         if (!f) continue;

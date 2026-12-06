@@ -11,7 +11,10 @@
  *    send signals, but must not sleep or touch the filesystem.
  *  - Therefore data shared only between processes needs no lock unless the code can sleep
  *    while the data is inconsistent; data shared with an interrupt handler is protected with
- *    irq_save()/irq_restore(). Disk I/O is polled and does not sleep. */
+ *    irq_save()/irq_restore(). Disk I/O is polled and does not sleep.
+ *  - User threads (kernel/proc/thread.c) change nothing here: each thread is a struct proc,
+ *    and "a process" above means a thread when a process has several; the state its
+ *    threads share in the kernel follows the same rules. */
 #ifndef KERNEL_PROC_H
 #define KERNEL_PROC_H
 #include <stddef.h>
@@ -28,6 +31,7 @@ void userspace_start(const struct boot_info *bi);
 
 struct proc *proc_current(void);          /* NULL before the scheduler runs */
 int proc_pid(const struct proc *p);
+int proc_tgid(const struct proc *p);       /* the PROCESS id (getpid) of a thread */
 int proc_pgid(const struct proc *p);
 int proc_sid(const struct proc *p);
 const char *proc_name(const struct proc *p);
@@ -58,10 +62,14 @@ void *proc_io_state(struct proc *p);
 
 /* Signals (Linux numbers). Safe from interrupt context. Return 0 or -ESRCH. */
 int signal_send(int pid, int sig);
+/* To the calling THREAD (a signal its own action caused: SIGPIPE from write/send), not
+ * routed to some other thread of the process as signal_send does (POSIX, Linux). */
+int signal_send_current(int sig);
 int signal_send_pgrp(int pgid, int sig);
 /* Nonzero if the current process has an unblocked signal waiting; blocking calls that were
  * woken for this reason return -EINTR. */
 int signal_pending(void);
+int signal_kill_pending(void);              /* SIGKILL is pending for the current thread */
 
 /* Grading support (kernel/proc/watch.c). proc_watch_count(K36_WATCH_PIPE / _FORK / _DUP,
  * <kernel/uapi_labs.h>) counts one call of the current process if it is watched by the

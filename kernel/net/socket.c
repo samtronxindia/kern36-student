@@ -111,7 +111,7 @@ struct sock *sock_alloc(int type, int protocol) {
     sk->rcvbuf = type == SOCK_STREAM ? TCP_DEFAULT_SOCKBUF : UDP_DEFAULT_RCVBUF;
     sk->sndbuf = type == SOCK_STREAM ? TCP_DEFAULT_SOCKBUF : UDP_DEFAULT_RCVBUF;
     struct proc *cur = proc_current();
-    sk->owner_pid = cur ? proc_pid(cur) : 0;
+    sk->owner_pid = cur ? proc_tgid(cur) : 0;      /* the process, not the thread */
     sk->next = socks;
     socks = sk;
     nsocks++;
@@ -211,9 +211,14 @@ int sock_is_socket_file(struct file *f) { return f->ops == &sock_fops; }
  * created it, but descriptors are inherited and passed on (a daemon forks and its parent
  * exits), so: the creator while it still holds a descriptor for the socket, else the first
  * live process (lowest slot) that does, else 0, which netstat prints as "-". Walks every
- * descriptor table, which is fine for a text dump a human asks for. */
+ * descriptor table, which is fine for a text dump a human asks for. Processes are looked at
+ * through their leader (pids are process ids): it keeps the process's descriptor table, also
+ * as a ZOMBIE anchor while other threads run after main ended; a zombie whose threads have
+ * all ended holds nothing. */
 static int holds_sock(struct proc *p, const struct sock *sk) {
-    return p->state != P_ZOMBIE && io_proc_holds(proc_io_state(p), &sock_fops, sk);
+    if (p != p->leader) return 0;               /* threads share the leader's descriptors */
+    if (p->state == P_ZOMBIE && !p->nthreads) return 0;
+    return io_proc_holds(proc_io_state(p), &sock_fops, sk);
 }
 
 int sock_owner_pid(const struct sock *sk) {
@@ -222,7 +227,7 @@ int sock_owner_pid(const struct sock *sk) {
     for (int i = 0; i < NPROC; i++) {
         struct proc *p = proc_table[i];
         if (p && p->state != P_UNUSED && p->state != P_EMBRYO && p->state != P_DEAD && holds_sock(p, sk))
-            return p->pid;
+            return p->tgid;
     }
     return 0;
 }
@@ -263,8 +268,7 @@ static int is_nonblock(struct file *f, int flags) {
 
 static void sigpipe(int flags) {
     if (flags & MSG_NOSIGNAL) return;
-    struct proc *cur = proc_current();
-    if (cur) signal_send(proc_pid(cur), K_SIGPIPE);
+    signal_send_current(K_SIGPIPE);         /* the sending thread's (POSIX) */
 }
 
 /* ---- addresses ---------------------------------------------------------------------------- */

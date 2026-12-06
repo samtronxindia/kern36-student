@@ -1,7 +1,7 @@
 LOCKWATCH(1)                    kern36 manual                     LOCKWATCH(1)
 
 NAME
-       lockwatch - watch kernel locks, condition variables and pipes
+       lockwatch - watch locks, condition variables, pipes and threads
 
 SYNOPSIS
        lockwatch [-v] [-q] [-s MS | -S] [-o FILE] [-d SECONDS] [-K]
@@ -22,6 +22,24 @@ DESCRIPTION
        sleep here, "pipe 3 not_full": writers sleep here), so ordinary
        pipe traffic is where locks and condition variables show. Locks
        that the kernel does not name appear as "lock 0xADDRESS".
+
+       Threads (pthreads(7)): a pthread mutex, condition variable or
+       semaphore lives in the program's memory and costs no system call
+       while nobody waits. lockwatch sees a thread that must wait for one
+       (it sleeps in the kernel on a futex) and the thread that wakes it:
+
+       [ 0.017] thread-race(37:39) must WAIT for mutex counter_lock:
+                another thread holds it
+       [ 0.017] thread-race(37:38) releases mutex counter_lock and wakes
+                thread-race(39) (1 waiting)
+
+       37:39 is process 37, thread 39 (the main thread is just 37). When
+       lockwatch runs COMMAND itself it names the objects after the
+       program's variables (counter_lock) if the file has a symbol table;
+       otherwise it prints their addresses. Programs built with another C
+       library show "futex 0xADDRESS". The summary then has a table of
+       these objects: threads that slept on each, threads woken, time-outs
+       and the longest sleep.
 
        One line per event, starting with the time since boot:
 
@@ -95,6 +113,10 @@ EXAMPLES
        sudo lockwatch -a -q lab6test counter
               Summary of the lab 6 counter threads' lock (instructor
               build: lab6_counter_lock).
+       lockwatch /usr/demo/thread-race -l -n 300000
+              Two pthreads contending for one mutex.
+       lockwatch -s 300 /usr/demo/thread-prodcons -m onecv -n 50
+              The one-condition-variable bug, in slow motion.
 
 EXIT STATUS
        With COMMAND: the exit status of COMMAND, or 128 plus the signal
@@ -104,10 +126,11 @@ EXIT STATUS
 DIFFERENCES FROM LINUX
        Linux has no such program; the nearest are strace -f (the system calls
        only), perf lock and the lockdep statistics, which count kernel
-       locks per call site on many CPUs. lockwatch sees only kern36's own
-       mutexes and condition variables, not user-level locks: kern36 has no
-       futexes and no threads.
+       locks per call site on many CPUs. lockwatch sees the kernel's own
+       mutexes and condition variables, and user-level locks only when a
+       thread has to sleep on one (futex); spin locks are invisible.
 
 SEE ALSO
        iowatch(1), strace(1), ktrace(1), k36_trace_ctl(2),
-       k36_trace_read(2); docs/observe-iosync.md in the kern36 source tree.
+       k36_trace_read(2), pthreads(7); docs/observe-iosync.md in the kern36
+       source tree.

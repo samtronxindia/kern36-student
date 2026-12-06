@@ -45,7 +45,7 @@ testing is done.
 
 ## The C library (libk36c)
 
-Thread-unsafe (kern36 processes have one thread), "C" locale only, UTC only.
+POSIX threads (`<pthread.h>`, `<semaphore.h>`, below), "C" locale only, UTC only.
 
 | File | What |
 |---|---|
@@ -60,6 +60,7 @@ Thread-unsafe (kern36 processes have one thread), "C" locale only, UTC only.
 | `signal.c`, `setjmp.S`, `sigsetjmp.c` | sigaction with the `rt_sigreturn` restorer, sigprocmask, sigset ops; setjmp/longjmp |
 | `time.c`, `termios.c`, `dirent.c` | gmtime/timegm/strftime; termios over TCGETS/TCSETS; opendir/readdir over getdents64 |
 | `getopt.c`, `err.c`, `pwd.c`, `fnmatch.c`, `math.c`, `misc.c` | getopt(_long), err/warn, /etc/passwd, /etc/group and /etc/shadow (`getpw*`, `getgr*`, `getspnam`, `getgrouplist`, `initgroups`, `fget*ent`), wildcard matching, a small math.h, libgen, gethostname, sysconf, `k36_is_kern36` |
+| `pthread.c`, `clone.S`, `semaphore.c` | threads: `pthread_create/join/exit/detach/self/equal/kill/sigmask`, attributes (detach state, stack size), mutexes (normal, recursive, errorcheck; trylock, timedlock), condition variables (wait, timedwait on CLOCK_REALTIME or CLOCK_MONOTONIC, signal, broadcast), `pthread_once`, thread-specific data (64 keys), `sched_yield`; `<semaphore.h>`: `sem_init/wait/trywait/timedwait/post/getvalue/destroy`; per-thread `errno`; the C library's own lock |
 | `sha256.c`, `crypt.c` (milestone 4) | SHA-256, HMAC-SHA256, PBKDF2 (`<sha256.h>`); `$k36$` password hashes `crypt`, `crypt_make`, `crypt_verify` (constant time) and `getpass_tty` (`<crypt.h>`); see docs/security.md |
 
 **How a program starts.** The kernel's `execve` loads the ELF and builds the Linux start-up
@@ -75,6 +76,51 @@ streams, and makes the `exit_group` system call.
 RSI, RDX, R10, R8, R9, `syscall`, result in RAX, RCX/R11 clobbered. A result in
 -4095..-1 is stored negated in `errno` and the wrapper returns -1. Only system calls from
 `kernel/include/kernel/syscall_list.h` are used (verified with strace, see Testing).
+
+**Threads.** `pthread_create` maps a stack with `mmap` (256 KiB by default, a `PROT_NONE`
+guard page at the bottom, the thread control block `struct __pthread` at the top) and calls
+`clone` (`clone.S`) with the flags musl uses: the kernel makes a thread of the same process
+(shared memory, descriptors, handlers; docs/process.md "Threads"), sets its FS base to the
+control block (`%fs:0` points to itself, so `pthread_self` and `errno` are one instruction
+away) and writes its id into `t->tid`. When the thread ends, the kernel writes 0 there and
+wakes a futex waiter: `pthread_join` sleeps on that word, then unmaps the stack. A detached
+thread frees its own stack on the way out (`__unmapself`: munmap and exit without touching
+the stack in between). Locks are futex words: a mutex is 0 (free), 1 (locked) or 2 (locked,
+maybe waiters); lock = one compare-and-swap 0 -> 1, and only if that fails the thread
+sleeps in `FUTEX_WAIT`; unlock = exchange with 0 and `FUTEX_WAKE` only if the old value
+was 2 (Drepper, "Futexes Are Tricky"). An uncontended lock/unlock makes no system call. A
+condition variable is a sequence word: wait reads it, unlocks the mutex and sleeps while
+the word is unchanged, so a signal between the unlock and the sleep is never lost; signal
+and broadcast increment it and wake one or all, but only if a waiter is registered
+(Mesa semantics: re-check the condition in a `while`). A woken waiter stops touching the
+condition variable before it takes the mutex back, and `pthread_cond_destroy` waits for the
+woken ones to get that far, so a program may destroy and free one right after a broadcast
+(POSIX allows it). A semaphore's value is its futex
+word. `pthread_once` and the C library's own recursive lock work the same way. Every futex
+call passes a hint (mutex, condition variable, semaphore, join) in its unused last argument
+for lockwatch; Linux ignores it, so these programs also run on a Linux host.
+
+**One thread costs nothing.** Until the first `pthread_create` a program has one thread,
+FS base 0 (so `%fs:0` must not be read: `__pthread_self` is a `volatile` asm that the
+compiler cannot move above the `__libc_threaded` test), `errno` is a static int and
+`__libc_threaded` is 0: malloc and stdio take no
+locks, `fork` is the plain system call. The first `pthread_create` gives the main thread a
+control block (`arch_prctl(ARCH_SET_FS)`) and moves `errno` into it. So a program that never
+creates a thread makes the same system calls, has the same heap and shows the same
+`mallocwatch` output as before.
+
+**Thread safety.** `errno` is per thread (`#define errno (*__errno_location())`). `malloc`,
+`free`, `realloc`, `calloc`, `malloc_check` and `malloc_stats` hold one lock (simple and
+enough for a teaching allocator). stdio has one recursive lock per stream, taken by every
+public function (a `printf` from one thread is never mixed into another's line, and a thread
+blocked reading stdin does not hold up writers of stdout), plus one for the list of open
+streams; flushing other streams (before a read, at exit) only takes the streams that are
+free. `fork` in a threaded program takes the malloc and stdio locks first and releases them
+in both processes, so the child can use malloc and printf; it does not wait for a stream
+whose owner is blocked in `read` (another thread in `fgets(stdin)`: that may never end),
+whose fields stay as they were before the read. The last thread to call `pthread_exit`
+ends the process with `exit(0)`, which flushes stdio. Not thread-safe: `strtok`,
+`getpw*`/`getgr*` (static buffers, as POSIX allows), `getopt`, `rand`, `setenv`.
 
 **stdio.** A FILE is a descriptor plus one buffer used for reading or writing at a time.
 stdout is line-buffered on a terminal (decided at first use), fully buffered otherwise;
@@ -304,6 +350,10 @@ Host (`make -C user O=... test`):
   errors. Leak check: the shell leaks only the body of a function that redefines itself
   while running (deliberate).
 
+Threads: the C library's pthreads and semaphores are tested together with the kernel by
+`kernel/tests/threads/run.sh` (docs/process.md, "Verification"); the test programs also run
+on a Linux host, which is how they were developed.
+
 Milestone 4 additions: `libc_test` checks SHA-256/HMAC/PBKDF2 against the FIPS and RFC
 vectors, the `$k36$` hash format (default hashes, fresh salts, locked and malformed fields)
 and the account-file parsers (3277 checks with floating point, 503 without). `start.c` keeps
@@ -323,9 +373,14 @@ checks: line editing keys, history, Tab completion, Ctrl+C on a foreground job (
 
 ## Limitations
 
-- libc: no threads, no locales/wide characters, no time zones (UTC), `strtod` not always
-  correctly rounded, `%a` prints decimal, long double is formatted via double, `vfork` is
-  `fork`, `system()` and `popen`-style helpers minimal (no `popen`).
+- libc: no locales/wide characters, no time zones (UTC), `strtod` not always correctly
+  rounded, `%a` prints decimal, long double is formatted via double, `vfork` is `fork`,
+  `system()` and `popen`-style helpers minimal (no `popen`).
+- threads: no cancellation (`pthread_cancel`), no read-write locks, spin locks, barriers,
+  robust, priority-inheritance or process-shared mutexes (process-shared semaphores work),
+  no `pthread_atfork`, `pthread_attr_setstack`, scheduling attributes or named semaphores;
+  `__thread`/`_Thread_local` variables are not supported by kern36's C library or its
+  compiler (musl-built programs have them); one malloc lock for all threads.
 - Shell: no `select`, arrays, `[[ ]]`, brace expansion `{a,b}`, `$'...'`, history
   expansion (`!!`), `ulimit`, `times`, `;&` in case; aliases expand in scripts (POSIX) and
   a multi-line command that uses an alias may see it expanded twice after a continuation

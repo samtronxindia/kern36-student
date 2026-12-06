@@ -1,5 +1,6 @@
 /* sys.c - thin wrappers: one C function per system call, converting -errno to errno. */
 #include <unistd.h>
+#include <sched.h>
 #include <fcntl.h>
 #include <errno.h>
 #include <stdarg.h>
@@ -86,7 +87,10 @@ int dup(int fd) { return (int)__sys_ret(__sc1(SYS_dup, fd)); }
 int dup2(int fd, int newfd) { return (int)__sys_ret(__sc2(SYS_dup2, fd, newfd)); }
 int dup3(int fd, int newfd, int flags) { return (int)__sys_ret(__sc3(SYS_dup3, fd, newfd, flags)); }
 
-pid_t fork(void) { return (pid_t)__sys_ret(__sc0(SYS_fork)); }
+pid_t fork(void) {
+    if (__libc_threaded && __libc_fork_hook) return __libc_fork_hook();  /* pthread.c */
+    return (pid_t)__sys_ret(__sc0(SYS_fork));
+}
 /* vfork() is fork(): a C wrapper cannot return into a shared stack safely, and copying is
  * cheap enough for kern36's small programs. */
 pid_t vfork(void) { return fork(); }
@@ -100,6 +104,7 @@ pid_t waitpid(pid_t pid, int *status, int options) { return wait4(pid, status, o
 pid_t wait(int *status) { return wait4(-1, status, 0, 0); }
 
 pid_t getpid(void) { return (pid_t)__sc0(SYS_getpid); }
+int sched_yield(void) { return (int)__sys_ret(__sc0(SYS_sched_yield)); }   /* <sched.h> */
 pid_t getppid(void) { return (pid_t)__sc0(SYS_getppid); }
 pid_t gettid(void) { return (pid_t)__sc0(SYS_gettid); }
 pid_t getpgrp(void) { return (pid_t)__sys_ret(__sc0(SYS_getpgrp)); }

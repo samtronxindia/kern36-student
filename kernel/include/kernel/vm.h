@@ -45,6 +45,8 @@ struct addr_space {
     uint64_t brk_start, brk;    /* heap: [brk_start, brk) */
     uint64_t stack_max;         /* RLIMIT_STACK */
     uint64_t rss_pages;         /* resident pages mapped (shared ones counted in each) */
+    int users;                  /* threads using it (1 per process; as_create sets 1, the
+                                 * process core counts clone(CLONE_VM) and frees at 0) */
 };
 
 /* Access types for vm_fault. */

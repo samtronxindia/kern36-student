@@ -92,6 +92,8 @@ DESCRIPTION
        Allocation  alloc-coalesce, alloc-fragmentation (mallocwatch)
        Locks       sync-race, sync-prodcons, sync-pipe-eof, sync-deadlock
                    (lockwatch)
+       Threads     thread-race, thread-prodcons, thread-sem,
+                   thread-deadlock (lockwatch, ps -L, top -H)
        Disk        io-sequential, io-random, io-fsync (iowatch, iowatch -j)
 
 EXAMPLES
@@ -124,8 +126,8 @@ DIFFERENCES FROM LINUX
        but do not hold the traced program after each one, and show the
        events as records rather than as sentences. kern36's viewers use a
        single trace session at a time (strace, ktrace and the viewers
-       exclude one another) and know only kern36's own mechanisms: one CPU,
-       no threads, no swapping.
+       exclude one another) and know only kern36's own mechanisms: one CPU
+       (threads take turns on it, see pthreads(7)), no swapping.
 
 SEE ALSO
        narrate(1), schedwatch(1), procwatch(1), pagewatch(1), memwatch(1),

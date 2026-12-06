@@ -53,36 +53,45 @@ DESCRIPTION
         47 recvmsg             48 shutdown            49 bind
         50 listen              51 getsockname         52 getpeername
         53 socketpair          54 setsockopt          55 getsockopt
-        57 fork                58 vfork               59 execve
-        60 exit                61 wait4               62 kill
-        63 uname               72 fcntl               74 fsync
-        75 fdatasync           76 truncate            77 ftruncate
-        79 getcwd              80 chdir               81 fchdir
-        82 rename              83 mkdir               84 rmdir
-        85 creat               86 link                87 unlink
-        88 symlink             89 readlink            90 chmod
-        91 fchmod              92 chown               93 fchown
-        94 lchown              95 umask               96 gettimeofday
-        97 getrlimit           99 sysinfo            102 getuid
-       104 getgid             105 setuid             106 setgid
-       107 geteuid            108 getegid            109 setpgid
-       110 getppid            111 getpgrp            112 setsid
-       113 setreuid           114 setregid           115 getgroups
-       116 setgroups          117 setresuid          118 getresuid
-       119 setresgid          120 getresgid          121 getpgid
-       124 getsid             137 statfs             138 fstatfs
-       158 arch_prctl         162 sync               164 settimeofday
-       165 mount              166 umount2            169 reboot
-       170 sethostname        186 gettid             200 tkill
-       201 time               217 getdents64         218 set_tid_address
+        56 clone               57 fork                58 vfork
+        59 execve              60 exit                61 wait4
+        62 kill                63 uname               72 fcntl
+        74 fsync               75 fdatasync           76 truncate
+        77 ftruncate           79 getcwd              80 chdir
+        81 fchdir              82 rename              83 mkdir
+        84 rmdir               85 creat               86 link
+        87 unlink              88 symlink             89 readlink
+        90 chmod               91 fchmod              92 chown
+        93 fchown              94 lchown              95 umask
+        96 gettimeofday        97 getrlimit           99 sysinfo
+       102 getuid             104 getgid             105 setuid
+       106 setgid             107 geteuid            108 getegid
+       109 setpgid            110 getppid            111 getpgrp
+       112 setsid             113 setreuid           114 setregid
+       115 getgroups          116 setgroups          117 setresuid
+       118 getresuid          119 setresgid          120 getresgid
+       121 getpgid            124 getsid             137 statfs
+       138 fstatfs            158 arch_prctl         162 sync
+       164 settimeofday       165 mount              166 umount2
+       169 reboot             170 sethostname        186 gettid
+       200 tkill              201 time               202 futex
+       204 sched_getaffinity  217 getdents64         218 set_tid_address
        227 clock_settime      228 clock_gettime      230 clock_nanosleep
        231 exit_group         234 tgkill             257 openat
        258 mkdirat            260 fchownat           262 newfstatat
        263 unlinkat           264 renameat           265 linkat
        266 symlinkat          267 readlinkat         268 fchmodat
-       269 faccessat          280 utimensat          288 accept4
-       292 dup3               293 pipe2              302 prlimit64
-       318 getrandom
+       269 faccessat          273 set_robust_list    280 utimensat
+       288 accept4            292 dup3               293 pipe2
+       302 prlimit64          318 getrandom
+
+       Threads (see pthreads(7)): clone creates a thread of the calling
+       process (CLONE_THREAD with the flags a pthread library passes) or,
+       with CLONE_VM|CLONE_VFORK, a vfork child; futex puts a thread to
+       sleep on a word in memory and wakes it (FUTEX_WAIT, FUTEX_WAKE,
+       FUTEX_REQUEUE and the bitset variants); exit ends one thread and
+       exit_group the whole process; tkill and tgkill signal one thread;
+       getpid is the process, gettid the thread.
 
        The kern36 extensions have numbers from 1000 up:
 
@@ -139,4 +148,5 @@ DIFFERENCES FROM LINUX
        with ENOSYS.
 
 SEE ALSO
-       k36_procinfo(2), k36_kinfo(2), k36_netinfo(2), signals(7), intro(7)
+       k36_procinfo(2), k36_kinfo(2), k36_netinfo(2), pthreads(7), signals(7),
+       intro(7)

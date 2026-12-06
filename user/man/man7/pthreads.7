@@ -1,0 +1,108 @@
+PTHREADS(7)                     kern36 manual                      PTHREADS(7)
+
+NAME
+       pthreads - POSIX threads in kern36
+
+SYNOPSIS
+       #include <pthread.h>
+       #include <semaphore.h>
+
+DESCRIPTION
+       A process can have several threads: they run the same program in
+       the same memory, with the same open files, each with its own
+       registers and stack (OSTEP chapter 26). kern36 has one CPU, so the
+       threads take turns on it, time-sliced by the scheduling policy just
+       as processes are: to the scheduler every thread is a job of its
+       own.
+
+       The kernel side (docs/process.md, "Threads"): pthread_create calls
+       clone(2) with CLONE_THREAD, which makes a new thread of the calling
+       process; getpid returns the process id in every thread and gettid
+       the thread's own id (the main thread's equals the process id).
+       Threads share the address space, the descriptor table, the working
+       directory, the credentials and the signal handlers; each has its own
+       signal mask. exit_group (what exit(3) and returning from main do) or
+       a fatal signal in any thread ends all threads; pthread_exit ends one
+       thread, and the process ends when its last thread does: the last
+       pthread_exit acts as exit(0), so buffered output is not lost. fork
+       in a thread copies only that thread; exec ends all the other
+       threads.
+
+       The C library side (docs/userland.md): pthread_create,
+       pthread_join, pthread_exit, pthread_detach, pthread_self,
+       pthread_equal, pthread_kill, pthread_sigmask, attributes (detach
+       state, stack size; 256 KiB stacks by default), mutexes (normal,
+       recursive, errorcheck; lock, trylock, timedlock, unlock),
+       PTHREAD_MUTEX_INITIALIZER, condition variables (wait, timedwait,
+       signal, broadcast; CLOCK_REALTIME or CLOCK_MONOTONIC),
+       PTHREAD_COND_INITIALIZER, pthread_once, thread-specific data
+       (pthread_key_create, pthread_getspecific, pthread_setspecific),
+       sched_yield, and the semaphores of <semaphore.h>: sem_init, sem_wait,
+       sem_trywait, sem_timedwait, sem_post, sem_getvalue, sem_destroy.
+       errno is per thread; malloc and stdio may be called from any
+       thread.
+
+       Locks are futexes: a word in memory changed with one atomic
+       instruction while nobody has to wait. Only a thread that must wait
+       makes a system call (futex FUTEX_WAIT: "sleep if the word still
+       holds this value"), and so does the thread that has to wake it
+       (FUTEX_WAKE). That is why an uncontended pthread_mutex_lock costs no
+       system call, and why lockwatch(1) sees exactly the moments a thread
+       waits for another.
+
+       Condition variables have Mesa semantics (OSTEP 30.1): a signalled
+       thread is only made ready; by the time it runs, another thread may
+       have changed the state again. Always wait in a while loop that
+       re-checks the condition.
+
+       Watching threads: ps -L and top -H list them (the main thread has
+       TID = PID), lockwatch shows "name(PID:TID) must WAIT for mutex ...",
+       narrate -k thread,futex tells when threads are created, end, sleep
+       and wake. The demos thread-race, thread-prodcons, thread-sem and
+       thread-deadlock in /usr/demo are the book's programs.
+
+       Programs built with musl-gcc -static -pthread on a Linux PC run on
+       kern36 too, __thread variables included.
+
+EXAMPLES
+           #include <pthread.h>
+           #include <stdio.h>
+
+           static long counter;
+           static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+
+           static void *worker(void *arg) {
+               for (int i = 0; i < 100000; i++) {
+                   pthread_mutex_lock(&lock);
+                   counter++;
+                   pthread_mutex_unlock(&lock);
+               }
+               return NULL;
+           }
+
+           int main(void) {
+               pthread_t a, b;
+               pthread_create(&a, NULL, worker, NULL);
+               pthread_create(&b, NULL, worker, NULL);
+               pthread_join(a, NULL);
+               pthread_join(b, NULL);
+               printf("%ld\n", counter);       /* always 200000 */
+               return 0;
+           }
+
+DIFFERENCES FROM LINUX
+       One CPU: threads never run at the same time, they are interleaved
+       by the timer (a race still loses updates; under sched=fifo, which
+       never preempts, a spinning thread keeps the CPU for good). Not
+       supported: pthread_cancel and cancellation points, read-write
+       locks, spin locks, barriers, robust, priority-inheritance and
+       process-shared mutexes (process-shared semaphores work),
+       pthread_atfork, pthread_attr_setstack, scheduling attributes, named
+       semaphores (sem_open), and __thread variables in programs built
+       with kern36's own C library and compiler. A signal sent to the
+       process goes to one thread that does not block it; if all block
+       it, it waits in the main thread.
+
+SEE ALSO
+       lockwatch(1), ps(1), top(1), narrate(1), syscalls(2), signals(7),
+       scheduling(7), observing(7)

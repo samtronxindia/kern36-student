@@ -24,6 +24,10 @@ struct wait_queue { struct proc *head, *tail; };
  * and another process may have consumed what you waited for.
  * Before the scheduler runs (proc_current() == NULL) it halts until the next interrupt. */
 int wq_sleep(struct wait_queue *wq, int interruptible);
+/* interruptible == WQ_KILLABLE: only SIGKILL ends the sleep early (-EINTR), so that a
+ * process asleep for something that may never come can still be killed; other signals
+ * stay pending. ps and the load count it as uninterruptible ('D'), as Linux does. */
+#define WQ_KILLABLE 2
 /* As wq_sleep, also returning -ETIMEDOUT after timeout_ms. */
 int wq_sleep_timeout(struct wait_queue *wq, int interruptible, uint64_t timeout_ms);
 void wq_wake_one(struct wait_queue *wq);  /* safe from interrupt context */

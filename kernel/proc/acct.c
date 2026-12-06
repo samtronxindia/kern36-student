@@ -27,7 +27,12 @@
  * The load average is Linux's: every 5 seconds count the "active" processes (runnable or
  * in an uninterruptible sleep) and fold the count into three exponentially decaying
  * averages with time constants of 1, 5 and 15 minutes, in 11-bit fixed point. Kernel
- * threads count only while runnable (several of them sleep uninterruptibly for good). */
+ * threads count only while runnable (several of them sleep uninterruptibly for good).
+ *
+ * Threads: ticks are charged to the THREAD that was running (each struct proc, see
+ * thread.c); a process's time is the sum over its threads plus those that have ended
+ * (thread_group_times). The load average counts threads, as Linux does. CPUSTAT and
+ * PROCSTAT describe processes; K36_KINFO_THREADS lists every thread (ps -L, top -H). */
 #include <kernel/io.h>
 #include <kernel/kinfo.h>
 #include <kernel/mm.h>
@@ -55,7 +60,7 @@ static uint64_t calc_load(uint64_t load, uint64_t exp, uint64_t active) {
 static int is_active(const struct proc *p) {
     if (p == sched_idle()) return 0;
     if (p->state == P_RUNNABLE) return 1;
-    return p->state == P_SLEEPING && !p->sleep_intr && !p->kthread;
+    return p->state == P_SLEEPING && p->sleep_intr != 1 && !p->kthread;   /* 0, or killable */
 }
 
 static void update_load(void) {
@@ -111,20 +116,29 @@ static void aprintf(struct atext *t, const char *fmt, ...) {
 
 static uint64_t ms(uint64_t ticks) { return ticks * 1000 / TIMER_HZ; }
 
+/* A process for the listings: a leader that has not been freed. */
+static int listed(const struct proc *p) {
+    return p && p != sched_idle() && p == p->leader && p->state != P_UNUSED &&
+           p->state != P_EMBRYO && p->state != P_DEAD;
+}
+
 static void cpustat(struct atext *t) {
     uint64_t f = irq_save();
     uint64_t u = cpu_ticks_user, s = cpu_ticks_system, i = cpu_ticks_idle, la[3];
     for (int k = 0; k < 3; k++) la[k] = avenrun[k];
     irq_restore(f);
-    int total = 0, running = 0, sleeping = 0, zombie = 0, kthreads = 0;
+    int total = 0, running = 0, sleeping = 0, zombie = 0, kthreads = 0, threads = 0;
     for (int k = 0; k < NPROC; k++) {
         struct proc *p = proc_table[k];
-        if (!p || p == sched_idle() || p->state == P_UNUSED || p->state == P_EMBRYO || p->state == P_DEAD) continue;
+        if (p && p != sched_idle() && thread_alive(p) && !p->kthread) threads++;
+        if (!listed(p)) continue;
+        int intr;
+        char st = thread_group_state(p, &intr);
         total++;
         if (p->kthread) kthreads++;
-        if (p->state == P_RUNNABLE) running++;
-        else if (p->state == P_SLEEPING) sleeping++;
-        else if (p->state == P_ZOMBIE) zombie++;
+        if (st == 'R') running++;
+        else if (st == 'S') sleeping++;
+        else if (st == 'Z') zombie++;
     }
     /* load as hundredths: 2048 = 1.00 */
     aprintf(t, "user_ms %lu\nsystem_ms %lu\nidle_ms %lu\nuptime_ms %lu\nhz %d\n", ms(u), ms(s), ms(i),
@@ -133,23 +147,43 @@ static void cpustat(struct atext *t) {
             (la[1] * 100 + FIXED_1 / 2) >> FSHIFT, (la[2] * 100 + FIXED_1 / 2) >> FSHIFT);
     aprintf(t, "tasks %d\nrunning %d\nsleeping %d\nzombie %d\nkthreads %d\n", total, running, sleeping,
             zombie, kthreads);
+    aprintf(t, "threads %d\n", threads);    /* user threads alive, all processes together */
 }
 
 static void procstat(struct atext *t) {
     aprintf(t, "# PID STATE UTIME_MS STIME_MS CUTIME_MS CSTIME_MS RSS_KB VSZ_KB KTHREAD NAME\n");
     for (int k = 0; k < NPROC; k++) {
         struct proc *p = proc_table[k];
-        if (!p || p == sched_idle() || p->state == P_UNUSED || p->state == P_EMBRYO || p->state == P_DEAD) continue;
+        if (!listed(p)) continue;
         /* A kernel thread waiting uninterruptibly for work is 'I' (idle), as on Linux:
          * it is not stuck, and it does not count in the load average. */
-        char st = p->state == P_ZOMBIE ? 'Z' : p->state == P_RUNNABLE ? 'R' : p->sleep_intr ? 'S' :
-                  p->kthread ? 'I' : 'D';
-        uint64_t f = irq_save();
-        uint64_t u = p->uticks, s = p->sticks;
-        irq_restore(f);
+        int intr;
+        char st = thread_group_state(p, &intr);
+        if (st == 'S' && !intr) st = p->kthread ? 'I' : 'D';
+        uint64_t ticks, u, s;
+        thread_group_times(p, &ticks, &u, &s);
         aprintf(t, "%d %c %lu %lu %lu %lu %lu %lu %d %s\n", p->pid, st, ms(u), ms(s), ms(p->cuticks),
                 ms(p->csticks), p->as ? (unsigned long)(p->as->rss_pages * PAGE_SIZE / 1024) : 0UL,
                 p->as ? (unsigned long)(vm_bytes(p->as) / 1024) : 0UL, p->kthread ? 1 : 0, p->name[0] ? p->name : "-");
+    }
+}
+
+/* K36_KINFO_THREADS: one line per thread of every user process (kernel threads are not
+ * listed: each is its own process in PROCSTAT). */
+static void threadstat(struct atext *t) {
+    aprintf(t, "# PID TID STATE PRIO UTIME_MS STIME_MS NTHREADS NAME\n");
+    for (int k = 0; k < NPROC; k++) {
+        struct proc *L = proc_table[k], *p;
+        if (!listed(L) || L->kthread) continue;
+        for_each_thread(L, p) {
+            char st = p->state == P_ZOMBIE ? 'Z' : p->state == P_RUNNABLE ? 'R' : p->sleep_intr == 1 ? 'S' : 'D';
+            uint64_t f = irq_save();
+            uint64_t u = p->uticks, s = p->sticks;
+            irq_restore(f);
+            aprintf(t, "%d %d %c %d %lu %lu %d %s\n", L->pid, p->pid, st,
+                    p->state == P_ZOMBIE ? 0 : sched_current_policy()->priority(p), ms(u), ms(s),
+                    L->nthreads, p->name[0] ? p->name : "-");
+        }
     }
 }
 
@@ -157,6 +191,7 @@ char *proc_kinfo_text(int what, size_t *len) {
     struct atext t = { 0, 0, 0, 0 };
     if (what == K36_KINFO_CPUSTAT) cpustat(&t);
     else if (what == K36_KINFO_PROCSTAT) procstat(&t);
+    else if (what == K36_KINFO_THREADS) threadstat(&t);
     if (t.oom || !t.buf) { kfree(t.buf); *len = 0; return NULL; }
     *len = t.len;
     return t.buf;

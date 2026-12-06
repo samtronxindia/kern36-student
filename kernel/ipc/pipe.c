@@ -109,8 +109,7 @@ static int64_t pipe_write(struct file *f, struct io_buf *b, uint64_t *off) {
     }
     if (broken) {
         if (__builtin_expect(trace_on, 0)) { pipe_info(p, &pi); trace_pipe_epipe(&pi); }
-        struct proc *cur = proc_current();
-        if (cur) signal_send(proc_pid(cur), K_SIGPIPE);
+        signal_send_current(K_SIGPIPE);     /* the writing thread's (POSIX) */
     }
     if (r > 0) io_poll_wake();          /* readers polling for POLLIN */
     return r;

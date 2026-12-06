@@ -5,6 +5,7 @@ NAME
 
 SYNOPSIS
        ps [-eAa] [-f | -l | -u]
+       ps -L
 
 DESCRIPTION
        ps lists every process in the system, one line each, in process
@@ -15,6 +16,9 @@ DESCRIPTION
        and the command name. A zombie (a process that has exited but whose
        parent has not waited for it yet) is shown with "<defunct>". The
        idle thread (pid 0) is not listed.
+
+       A process with several threads is one line; -L lists every thread
+       instead (pthreads(7)).
 
        ps always lists all processes; -e, -A and -a are accepted for
        habit's sake.
@@ -29,6 +33,11 @@ OPTIONS
               defines it, virtual memory size and resident memory in KiB,
               terminal, CPU time, command.
        -u     The default columns with the user name first.
+       -L     One line per thread (k36_kinfo(2), K36_KINFO_THREADS): PID
+              (the process), LWP (the thread's own id, gettid; the main
+              thread's is the PID), S its state, PRI its scheduling
+              priority, NLWP the number of threads of its process,
+              terminal, the thread's CPU time, command.
 
        The user is the real user ID of the process.
 
@@ -60,6 +69,14 @@ EXAMPLES
            root        16     0     0     0 0 00:00 ?        00:00:00 acpid
            root         9     0     0     0 0 00:00 ?        00:00:00 netd
            root        40    15    40    15 0 00:00 tty1     00:00:00 ps
+           $ /usr/demo/thread-race -n 20000000 & sleep 1; ps -L
+             PID   LWP S PRI NLWP TTY          TIME CMD
+               1     1 S   0    1 tty1     00:00:00 init
+              15    15 S   0    1 tty1     00:00:00 sh
+              52    52 S   0    3 tty1     00:00:00 thread-race
+              52    54 R   0    3 tty1     00:00:00 thread-race
+              52    55 R   0    3 tty1     00:00:00 thread-race
+              56    56 R   0    1 tty1     00:00:00 ps
 
 EXIT STATUS
        0; 1 for a bad option or on a kernel without k36_procinfo (Linux).
@@ -70,4 +87,4 @@ DIFFERENCES FROM LINUX
        and the daemons it starts (Linux: "?", they have none).
 
 SEE ALSO
-       kill(1), top(1), k36_procinfo(2), scheduling(7)
+       kill(1), top(1), k36_procinfo(2), pthreads(7), scheduling(7)

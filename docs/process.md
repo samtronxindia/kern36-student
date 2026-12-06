@@ -10,6 +10,7 @@ Design notes for an operating-systems student. Vocabulary follows OSTEP. Files:
 | user memory access | `kernel/mm/uaccess.c` |
 | VM observability: trace events of faults and address-space changes, K36_KINFO_VMSTAT | `kernel/mm/vm_trace.c`, `kernel/mm/vmstat.c` (docs/observe-vm.md) |
 | processes, fork/exit/wait, PID 1 | `kernel/proc/proc.c` |
+| threads: clone, futex, thread groups (see "Threads") | `kernel/proc/thread.c` |
 | exec, ELF loader, initial stack, `#!` | `kernel/proc/exec.c` |
 | signals, user-mode exceptions | `kernel/proc/signal.c` |
 | scheduler mechanism, sleep/wake, locks, kthreads | `kernel/sched/sched.c` |
@@ -18,7 +19,7 @@ Design notes for an operating-systems student. Vocabulary follows OSTEP. Files:
 | CPU time accounting (user/system/idle), load average | `kernel/proc/acct.c` (see "CPU time accounting") |
 | credentials (milestone 4) | `kernel/proc/cred.c`; permission checks in `kernel/fs/perm.c` (docs/security.md) |
 | internal header | `kernel/include/kernel/proc_internal.h` (`struct proc`) |
-| tests | `kernel/tests/proc/` (`run.sh`), `kernel/sched/selftest.c` (`proctest=kthread`) |
+| tests | `kernel/tests/proc/` (`run.sh`), `kernel/tests/threads/` (`run.sh`), `kernel/sched/selftest.c` (`proctest=kthread`) |
 
 Kernel command line: `init=/path` (PID 1; default `/sbin/init`, then `/bin/init`, then `/bin/sh`;
 if none starts, the built-in kernel shell runs), `sched=default|rr|fifo|mlfq` (default `default`: a round robin in `policy_default.c` that is not lab code, see labs/lab4),
@@ -213,12 +214,14 @@ fails half-way" case cannot occur in this design.
 
 ## exit and wait
 
-`exit`/`exit_group` (identical: one thread per process): `io_proc_exit`, destroy the address
-space (CR3 switches to the kernel tables first), give the children to init (PID 1; if any is
-already a zombie, init is woken), store the wait status, become a ZOMBIE, send SIGCHLD to
-the parent (default action: ignore), wake the parent's `child_wq`, switch away forever. The
-zombie keeps only its `struct proc` and kernel stack; `wait4` frees them. If the parent has
-SIGCHLD set to SIG_IGN (or SA_NOCLDWAIT) the child is freed immediately instead (POSIX).
+`exit_group` ends the process, `exit` only the calling thread (see "Threads"; in a process
+with one thread they are the same). When the last thread of a process ends:
+`io_proc_exit`, destroy the address space (CR3 switches to the kernel tables first), give the
+children to init (PID 1; if any is already a zombie, init is woken), store the wait status,
+become a ZOMBIE, send SIGCHLD to the parent (default action: ignore), wake the parent's
+`child_wq`, switch away forever. The zombie keeps only its `struct proc` and kernel stack;
+`wait4` frees them. If the parent has SIGCHLD set to SIG_IGN (or SA_NOCLDWAIT) the child is
+freed immediately instead (POSIX).
 Kernel threads and such children become DEAD and are freed by `sched_finish_switch`, i.e.
 by the next process to run, because a process cannot free the stack it is running on.
 
@@ -228,6 +231,150 @@ bit); `rusage` gets `ru_utime`/`ru_stime` of the child plus the children it wait
 rest is zero), and those times are added to the waiter's own children totals; -ECHILD without
 matching children; -EINTR when a signal arrives.
 If PID 1 exits, the kernel logs it, unmounts/syncs the root filesystem and powers off.
+
+## Threads
+
+A process may have several threads (POSIX threads, OSTEP chapters 26-31). They take turns on
+the one CPU, time-sliced by the scheduling policy; kern36 is still a one-CPU kernel.
+
+**Design: a thread is a `struct proc`.** `clone(CLONE_THREAD)` creates a new `struct proc`
+exactly as fork does (table slot, id, 32 KiB kernel stack, interrupt frame) but makes it
+share the caller's address space and I/O state instead of copying them. The scheduler, the
+three lab 4 policies, wait queues, sleeping, time slices and CPU accounting already work on
+`struct proc`s, so they schedule threads without a single change: to `sched=rr` a process
+with four threads is four jobs. What makes several `struct proc`s one process
+(`kernel/include/kernel/proc_internal.h`):
+
+| Field | Meaning |
+|---|---|
+| `pid` | the THREAD's id (`gettid`); the scheduler, the trace and lockwatch show it |
+| `tgid` | the PROCESS id (`getpid`): the `pid` of the group leader |
+| `leader` | the leader: the main thread (the one that called exec) |
+| `as`, `io` | the same objects in every thread, reference counted (`addr_space.users`, `io_ctx.users`) |
+| `cred`, `sigact`, `rlim`, `pgid`, `sid`, `parent`, `name` | a COPY in every thread; the system calls that change them (set*id, sigaction, prlimit, setpgid, setsid) copy the change to all threads (`thread_group_sync`). One CPU and no kernel preemption: nobody sees a half-copied set |
+| own per thread | registers (its interrupt frame), kernel stack, FPU state, `fs_base` (the thread pointer: TLS, errno), signal mask and pending signals, CPU times, `clear_child_tid` |
+| leader only | `nthreads` (threads not yet ended), `group_exit`/`group_status`, `thread_wq`, `dead_*ticks` (CPU time of ended threads) |
+
+Everything that is about the PROCESS uses the leader: `wait4` waits for leaders, `kill(pid)`
+finds the leader, `k36_procinfo` (ps) lists leaders, the trace's PROC_EXIT is the leader's.
+
+**System calls** (Linux x86-64 numbers and semantics, `kernel/proc/thread.c`):
+
+- `clone(flags, newsp, parent_tid, child_tid, tls)` (56). A thread needs `CLONE_VM |
+  CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_THREAD`; optional `CLONE_SYSVSEM`,
+  `CLONE_SETTLS` (FS base = tls), `CLONE_PARENT_SETTID`, `CLONE_CHILD_SETTID`,
+  `CLONE_CHILD_CLEARTID`, `CLONE_DETACHED` (ignored, as on Linux): exactly the set musl and
+  glibc pass. The new thread returns from the same `syscall` with RAX = 0 and RSP = newsp.
+  Without `CLONE_THREAD`: a plain fork (glibc's flags), or with `CLONE_VM|CLONE_VFORK` a real
+  vfork: the child runs in the parent's memory and the parent sleeps until the child calls
+  exec or exits (musl's `posix_spawn` and `system` use it). The sleep is killable, as on
+  Linux: other signals stay pending (a handler must not run on the stack the child is
+  using), SIGKILL ends it (also the one a group exit or another thread's exec sends); the
+  child then goes on alone in that memory, which it holds a reference on. Anything else is `-EINVAL`
+  (`CLONE_VM` alone, namespaces, `CLONE_PARENT`, ...).
+- `futex(uaddr, op, val, timeout, uaddr2, val3)` (202): `FUTEX_WAIT` (relative timeout),
+  `FUTEX_WAKE`, `FUTEX_WAIT_BITSET`/`FUTEX_WAKE_BITSET` (absolute timeout, CLOCK_MONOTONIC or
+  with `FUTEX_CLOCK_REALTIME` the wall clock), `FUTEX_REQUEUE`, `FUTEX_CMP_REQUEUE`, with or
+  without `FUTEX_PRIVATE_FLAG`; others (PI, `FUTEX_WAKE_OP`) give `-ENOSYS`. See below.
+- `set_tid_address(addr)` (218): at thread exit the kernel writes 0 at `addr` and does
+  `FUTEX_WAKE(addr, 1)` (Linux `mm_release`); `pthread_join` sleeps on that word.
+- `gettid` (186), `exit` (60): one thread; `exit_group` (231): the whole process.
+- `tgkill(tgid, tid, sig)` (234), `tkill(tid, sig)` (200): to one thread.
+- `set_robust_list` (273): stored, never walked; `sched_getaffinity` (204): CPU 0.
+
+**Semantics.**
+
+- *getpid in a thread*: the process id, the same in every thread; `gettid` differs (the
+  main thread's is the process id). `getppid` is the process's parent.
+- *fork from a threaded process*: only the calling thread is copied (POSIX). The child is a
+  new process with one thread holding the caller's registers, in a copy-on-write copy of the
+  WHOLE address space (the other threads' stacks and any lock they held at that moment
+  included: until it calls exec the child should only make async-signal-safe calls; kern36's
+  C library releases its own malloc and stdio locks for it). Its parent is the caller's
+  process, so any thread can wait for it.
+- *exec*: after the new image has been built (so a failing exec changes nothing), every
+  other thread is sent SIGKILL and the caller waits until they have all ended; then the
+  caller is the process's only thread. If it was not the leader it takes over the leader's
+  pid, parent and children, and the old leader's `struct proc` is freed (Linux `de_thread`).
+- *exit_group or a fatal signal*: the whole process ends. The first thread to do it records
+  the wait status (`group_status`; `exit(3)` -> 3 << 8, SIGSEGV -> 11, which the shell shows
+  as 139) and sends SIGKILL to the others; each ends at its next return towards user mode (an
+  interruptible sleep is cut short at once, an uninterruptible one finishes first); the last
+  one does the process's exit with that status.
+- *exit of one thread*: the thread gives back its references and is freed. If it is the
+  leader (main called `pthread_exit`) it stays as a ZOMBIE that is the process's anchor (its
+  pid, its parent, `kill`, `ps`) until the last thread ends; the process's status is then
+  the last thread's, as on Linux. kern36's C library counts its threads: the last one to
+  call `pthread_exit` ends the process as if by `exit(0)` (POSIX), so stdio buffers are
+  flushed and atexit functions run; also when main calls `pthread_exit` without ever having
+  created a thread.
+- *signals*: handlers are the process's; the mask and the pending set are per thread. A
+  signal to the PROCESS (`kill`, Ctrl+C, SIGCHLD) goes to one thread: the one it was
+  addressed to if that one is alive and does not block it, else the first live thread that
+  does not, else the leader if it is alive, else any live thread (where it stays pending; a
+  pending signal is lost if its thread ends: a simplification, Linux keeps a shared pending
+  set). So `kill(pid)` still works after main has called `pthread_exit`: the pid names the
+  leader's ZOMBIE anchor and the signal goes to a thread that runs. `tgkill`/`tkill`, CPU
+  faults and SIGPIPE (from `write`/`send`) go to the one thread concerned. A signal whose action is to terminate ends every thread; a handler runs on
+  the stack of the thread that took the signal.
+- *wait*: the parent sees the process, never its threads: `wait4` reports a child once its
+  last thread has ended, and its `rusage` includes the CPU time of all its threads.
+- *address space and descriptor table lifetime*: each thread holds one reference on the
+  address space and one on the I/O state (descriptor table, cwd, umask, controlling
+  terminal: `CLONE_FILES` and `CLONE_FS` together; one without the other is refused). The
+  leader keeps its references while it is a ZOMBIE anchor; the last reference frees the
+  object. A system call that sleeps holds a reference on its `struct file` (`fd_get`), not a
+  pointer into the table, so another thread may close or dup meanwhile.
+- *copy-on-write and page faults*: the page tables are the process's, so a fault resolved
+  for one thread (demand-zero, stack growth, a COW copy) is resolved for all of them; COW
+  counts references per address space, not per thread, so after a fork a page is copied at
+  most once per process. Faults are handled without preemption, so two threads cannot
+  resolve the same fault at the same time (the second finds the page present).
+- *TLB*: threads of one process have the same CR3, so switching between them does not
+  reload CR3 and does not flush the TLB (cheaper than a process switch). When a thread
+  unmaps or changes memory, `invlpg` on the one CPU is all that is needed: the other
+  threads are not running, and they will run on this same, already clean TLB. A
+  multi-processor kernel must interrupt every CPU running the process (a TLB shootdown);
+  `kernel/mm/vm.c` explains it next to `flush()`.
+- *the kernel concurrency model is unchanged*: one CPU, kernel code is not preempted. A
+  thread inside the kernel is ordinary process context; data the threads of a process share
+  in the kernel (the thread-group fields above) need no lock for the same reason as before.
+
+**Futexes.** A futex is a 32-bit word in user memory that threads use as a lock, condition
+variable or semaphore. Taking a free lock is one atomic instruction in user space; only a
+thread that must wait calls `futex(addr, FUTEX_WAIT, val)`: "sleep, but only if `*addr`
+still equals val" (else `-EAGAIN`: something changed, try again), and the thread that
+changes the word calls `FUTEX_WAKE(addr, n)`. The kernel reads the word and puts the thread
+on a wait queue with no other thread able to run in between (no kernel preemption, one CPU,
+interrupt handlers never touch user memory): that is what makes check-and-sleep atomic, which
+a multi-processor kernel needs a lock for. Sleepers are kept in 64 hashed wait queues with
+their key: (address space, address) for private memory, (physical page, offset) for a
+`MAP_SHARED` page, whatever the private flag, so a private waiter and a shared waker always
+meet and process-shared semaphores work. `FUTEX_WAIT` is interruptible (`-EINTR`); timeouts
+have the scheduler's 1 ms resolution. kern36's C library passes a hint in the unused last
+argument of `FUTEX_WAIT`/`FUTEX_WAKE` saying what the word is (mutex, condition variable,
+semaphore, join), which lockwatch prints; Linux ignores it.
+
+**Scheduling.** Every thread is a job of its own for the policy: under RR each thread gets
+10 ms slices, so a process with four busy threads gets four times the CPU share of a
+one-thread process (as on Linux without group scheduling); under MLFQ each thread has its
+own level and allotment. Under FIFO a thread that spins without blocking never gives the
+CPU back, not even to the other threads of its process (the convoy effect): a thread that
+waits for another one with a busy loop hangs; pthread primitives sleep instead.
+
+**Observability.** `ps -L` and `top -H` list threads (`k36_kinfo(K36_KINFO_THREADS)`: pid,
+tid, state, priority, times, number of threads); `ps`, `top` and `k36_procinfo` keep one
+line per process (CPU time summed over its threads). Trace events: a thread is created or
+ends (kind 31, `narrate -k thread`), a thread sleeps on / wakes from / wakes others of a
+futex (kinds 8-10, shown by `lockwatch` and `narrate -k futex`), and SCHED_STOP says "waiting
+for another thread (futex ...)" (`K36TR_WAIT_FUTEX`). docs/observe-iosync.md shows them.
+
+**Limits and costs.** Threads count against the process table: 288 slots, at most 256 user
+threads and processes together (`clone`/`fork` -> `-EAGAIN`); each thread costs a `struct
+proc`, a 32 KiB kernel stack and (with kern36's libc) a 256 KiB stack mapping, demand-paged.
+Not implemented: robust and priority-inheritance futexes, `CLONE_VM` without
+`CLONE_VFORK`, thread-local `CLOCK_*` timers, per-thread `rusage`, cancellation (a C library
+matter), a shared pending-signal set (see "signals" above).
 
 ## CPU time accounting
 
@@ -257,7 +404,7 @@ children's, RSS, VSZ), formats in `kernel/include/kernel/kinfo.h`. `cpu_ticks` a
 `sched_switch()` (always entered with interrupts disabled):
 1. ask the policy for the next process (`pick_next`), or the idle thread;
 2. save the FPU state of `prev`; load `next`'s CR3 (its PML4; the kernel PML4 for kernel
-   threads), set TSS.RSP0 and `syscall_kstack_top` to `next`'s kernel stack top, load its FS
+   threads; not reloaded, so no TLB flush, between two threads of one process), set TSS.RSP0 and `syscall_kstack_top` to `next`'s kernel stack top, load its FS
    and GS base MSRs, restore its FPU state;
 3. `switch_context(&prev->ctx_rsp, next->ctx_rsp)` (uentry.S): push RBP, RBX, R12-R15 on prev's
    kernel stack, save RSP, load next's RSP, pop next's six registers, `ret`. Caller-saved
@@ -310,6 +457,8 @@ Linux numbers, `struct sigaction`/`sigcontext`/`ucontext`/`siginfo` layouts.
   the kernel's own signals are not checked),
   `tkill`, `tgkill`: set a bit in `sig_pending`, remember the sender, and wake the target if it
   sleeps interruptibly and the signal is not blocked. Ignored signals are discarded at once.
+  In a process with several threads a process-directed signal goes to one of its threads
+  and `tkill`/`tgkill` to the one named (see "Threads").
   Safe from interrupt handlers (the tty sends SIGINT this way).
 - Delivery in `user_return_work`: lowest-numbered deliverable signal first. SIGKILL is
   unblockable and uncatchable (`rt_sigaction` on it -> -EINVAL).
@@ -362,16 +511,17 @@ self or a child, same session, not a session leader, target group in the same se
 credentials (milestone 4, `kernel/proc/cred.c`, rules in docs/security.md): `getuid geteuid
 getgid getegid setuid setgid setreuid setregid setresuid setresgid getresuid getresgid
 getgroups setgroups` with Linux semantics (real, effective, saved ids, 16 supplementary
-groups, inherited by fork), `settimeofday`/`clock_settime` (root only; CLOCK_REALTIME),
-`set_tid_address` (stored), `arch_prctl` (ARCH_SET/GET_FS/GS), `brk`, `mmap` (anonymous
+groups, inherited by fork; with threads they are the process's, see "Threads"),
+`settimeofday`/`clock_settime` (root only; CLOCK_REALTIME), `set_tid_address` (see "Threads"),
+`arch_prctl` (ARCH_SET/GET_FS/GS, per thread), `brk`, `mmap` (anonymous
 private or shared, MAP_FIXED, MAP_FIXED_NOREPLACE, hints; file mappings -> -ENODEV),
 `munmap`, `mprotect`, `madvise` (MADV_DONTNEED drops private anonymous pages; everything else
 returns 0), `uname` ("kern36", node name from `sethostname`, "0.3", "x86_64"), `sethostname`
 (170, root only, at most 64 bytes; `init` sets it from `/etc/hostname`), `sysinfo` (uptime,
 total/free RAM, process count; load averages from `kernel/proc/acct.c`), `time`,
 `gettimeofday`, `clock_gettime` (REALTIME = CMOS RTC at first
-use + timer_ns via `vfs_now_ns`; MONOTONIC/RAW/COARSE/BOOTTIME = timer_ns; PROCESS/THREAD
-CPUTIME = ticks), `nanosleep`, `clock_nanosleep` (relative and TIMER_ABSTIME), `sched_yield`,
+use + timer_ns via `vfs_now_ns`; MONOTONIC/RAW/COARSE/BOOTTIME = timer_ns; THREAD_CPUTIME =
+the thread's ticks, PROCESS_CPUTIME = all its threads' ticks), `nanosleep`, `clock_nanosleep` (relative and TIMER_ABSTIME), `sched_yield`,
 `pause`, `getrlimit`/`prlimit64` (per-process values inherited across fork and exec; another
 process's limits only for root or a caller with all the same ids, milestone 4;
 RLIMIT_STACK is enforced at the next exec, the others are stored and reported only; defaults:
@@ -407,7 +557,7 @@ fall back to it when `write(1)` fails. Remove the define once nothing needs it.
 
 | Limit | Value |
 |---|---|
-| process table | 288 slots; 256 user processes (fork -> -EAGAIN) |
+| process table | 288 slots; 256 user processes and threads together (fork/clone -> -EAGAIN) |
 | kernel stack | 32 KiB + guard page |
 | argv+envp | 256 KiB, 8192 strings |
 | ELF | ET_EXEC only, 64 program headers, 1 GiB per segment |
@@ -469,6 +619,33 @@ child, prints `PROCTEST PASS/FAIL name`, reaps orphans and powers off. All 16 te
 - `m_hello`, `m_proc` (musl-gcc -static): TLS via ARCH_SET_FS, set_tid_address, malloc (brk and
   mmap), stdio, printf of doubles, errno; fork/execve/waitpid, sigaction with musl's restorer,
   raise, sigprocmask, kill, nanosleep, setpgid, getrlimit.
+- Threads: `kernel/tests/threads/run.sh [policy]` builds test programs against kern36's own
+  C library (and two with musl), boots with `init=/ttest/init_<policy>` and checks 29 tests
+  under `rr` (28 under `mlfq`: the `cc` test runs under `rr` only; 23 under `fifo`, which
+  never preempts: the tests whose threads spin are left out): create/join of 1, 2, 8, 64 threads, return values, nested creation, detached
+  threads; per-thread errno; the counter race losing updates without a lock (`rr`, `mlfq`;
+  none lost under `fifo`) and never with a mutex; mutex contention with recursive,
+  errorcheck, trylock and timedlock; condition variables (signal, broadcast of 8, a lost
+  signal, timedwait timing, monotonic clock); semaphores (lock, ordering, trywait,
+  timedwait, process-shared across fork); producer/consumer (2 x 50000 items, 3
+  consumers); exit vs exit_group, a SIGSEGV in one thread (`$?` = 139 in the shell, `th_segv`),
+  SIGTERM to the process with threads asleep everywhere, main's pthread_exit; fork and exec
+  in a threaded process; a thread blocked in read on a pipe; 10000 create/join cycles and
+  2000 detached threads with free memory identical before and after; malloc/realloc/free
+  from 4 threads with `MALLOC_CHECK=1`; signals and threads; clone/futex with hostile
+  arguments, requeue, a futex in shared memory; musl's threads (`mt_pthread`: TLS,
+  errno, mutex, condition variables with requeue, semaphores, detach) and musl's
+  `posix_spawn`/`system` (`mt_spawn`, vfork); `ps -L`. Regression tests for bugs found in
+  review: pthread functions before any thread exists, and a condition variable destroyed
+  and reused right after a broadcast (`th_nothread`); output of a program whose main ends
+  with `pthread_exit` while stdout is a pipe (`th_mainexit`); fork while another thread
+  waits in `fgets(stdin)` (`th_forkstdin`); handled, fatal and process-group signals to a
+  process whose main thread has ended, with one and with two threads left
+  (`th_sigleader`); SIGPIPE to the writing thread (`th_sigpipe`); a tracing session whose
+  owner thread ends, whose process exits, or whose process execs from another thread, each
+  followed by a new session (`th_tracesess`); SIGKILL and another thread's exec while a
+  thread waits for its vfork child, and a handled signal that must not end that wait
+  (`th_vfork`).
 - `proctest=kthread` (kernel/sched/selftest.c): tick hooks, mutex_trylock, wq_sleep_timeout,
   sched_sleep_ms, a mutex+condvar bounded buffer between two kernel threads, two
   KTHREAD_PREEMPTIBLE spinners that both progress while a sleeper still wakes (RR, MLFQ;
@@ -482,11 +659,22 @@ child, prints `PROCTEST PASS/FAIL name`, reaps orphans and powers off. All 16 te
   not raise it). ACPI S5 power-off uses a DSDT byte-pattern search, fine for QEMU/OVMF but
   not guaranteed for every firmware; the laptop may need a real AML interpreter.
 - One CPU only; the syscall stack-switch global and the static signal FXSAVE buffer would need
-  per-CPU data on SMP.
-- No threads (`clone` is not implemented; `vfork` is a plain fork, so musl's `posix_spawn` and
-  `system()` fail with ENOSYS), no futexes (clear_child_tid is stored but never written), no
-  file-backed mmap, no swap, no SA_RESTART, no job-control stop, no sigaltstack, no core dumps.
+  per-CPU data on SMP, and threads would then need TLB shootdowns and a lock around the
+  futex check-and-sleep (see "Threads").
+- Threads: see the end of "Threads" for what is not implemented. The `vfork` system call
+  (58) is still a plain fork; `clone(CLONE_VM|CLONE_VFORK)` is the real one. No file-backed
+  mmap, no swap, no SA_RESTART, no job-control stop, no sigaltstack, no core dumps.
 - `wait4` fills only the CPU times of `rusage`; there is no `getrusage` or `times`.
+- An exec in a multi-threaded process waits, uninterruptibly, for the other threads to end;
+  a thread stuck for ever in an uninterruptible kernel sleep would stall it. The vfork wait
+  was one (a vfork child that never execs or exits); it is now killable. The remaining
+  uninterruptible sleeps in the process core are short (a kernel mutex, a timed device
+  wait); a lab 6 bounded buffer that waits with `cv_wait` instead of `cv_wait_intr` (its
+  stretch (b)) would add one: a thread blocked in a pipe read would stall the exec.
+- RLIMIT_NPROC is reported but not enforced per user: `fork` and `clone` only enforce the
+  system-wide limit of 256 user tasks (`NPROC_USER`). Every thread is a task and uses a slot,
+  so one user's process with many threads (or a thread bomb) can fill the whole table, and
+  then every user's `fork` and `pthread_create` fail with EAGAIN until threads end.
 - PIDs are recycled after 32767 only, but a long-running system could in theory reuse a pid
   that a stale `kill` targets (as on Linux).
 - The "no overcommit" rule is per request (an mmap/brk growth larger than currently free RAM is

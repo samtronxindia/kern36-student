@@ -43,14 +43,17 @@ static void add_record(struct proc *p, int end, const char *next) {
     irq_restore(f);
 }
 
-/* fork: the child is watched in the parent's session, with its own (zero) counts. */
+/* fork: the child is watched in the parent's session, with its own (zero) counts. The
+ * counts are the PROCESS's: a call made by any of its threads is counted in its leader.
+ * A new thread (clone, thread.c) only joins the session. */
 void watch_fork(struct proc *parent, struct proc *child) {
+    struct proc *pl = parent->leader;
     child->watch_session = parent->watch_session;
-    child->watch_parent = parent->pid;
+    child->watch_parent = parent->tgid;
     memset(child->watch_calls, 0, sizeof child->watch_calls);
     child->labflags = parent->labflags;
-    if (parent->watch_session && parent->watch_calls[K36_WATCH_FORK] < 0xFFFF)
-        parent->watch_calls[K36_WATCH_FORK]++;
+    if (pl->watch_session && pl->watch_calls[K36_WATCH_FORK] < 0xFFFF)
+        pl->watch_calls[K36_WATCH_FORK]++;
 }
 
 /* A successful execve, before p->name changes to the new program `newname`. */
@@ -65,7 +68,7 @@ void watch_exit(struct proc *p) {
 }
 
 void proc_watch_count(int what) {
-    struct proc *p = cur_proc;
+    struct proc *p = cur_proc ? cur_proc->leader : NULL;
     if (p && p->watch_session && what >= 0 && what < K36_WATCH_NCALLS && p->watch_calls[what] < 0xFFFF)
         p->watch_calls[what]++;
 }

@@ -14,7 +14,12 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'user', 'tools'))
 import k36serial   # noqa: E402
 
 PROMPT = r'[$#] $'
-REFERENCE = 309          # measured on main a0c9026 (docs/tracing.md says 313 for an older tree)
+# 309 measured on main a0c9026 (docs/tracing.md says 313 for an older tree) and on e917192.
+# 322 since the threads change added clone, futex, sched_getaffinity and set_robust_list to
+# the system call table: the binary search for getpid (kernel/syscall/table.c) takes 8
+# steps instead of 7 (13 instructions). The same tree without those four entries measures
+# 310 (309 + the rounding of the timer interrupt's share): the hooks themselves cost nothing.
+REFERENCE = 322
 
 
 def measure(odir):

@@ -10,7 +10,14 @@
  *
  * Not implemented: stop/continue (SIGSTOP, SIGTSTP, SIGTTIN, SIGTTOU are ignored, SIGCONT
  * does nothing), sigaltstack, SA_RESTART (interrupted system calls return -EINTR), queued
- * real-time signals (each signal number is pending at most once), core dumps. */
+ * real-time signals (each signal number is pending at most once), core dumps.
+ *
+ * Threads (thread.c): handlers are the process's (every thread holds a copy, changed
+ * together), the mask and the pending set are each thread's own. A signal sent to a
+ * PROCESS (kill, the terminal's Ctrl+C, SIGCHLD) is given to ONE of its threads: the one it
+ * was addressed to if that one does not block it, else the first that does not, else (all
+ * block it) the leader, where it stays pending. tgkill/tkill and CPU faults go to one
+ * thread. A signal whose action is to terminate ends the whole process (do_exit). */
 #define K36_TRACE_KERNEL
 #include "../../user/include/k36_trace.h"     /* K36TR_SIG* for the trace hooks */
 #include <kernel/core.h>
@@ -57,7 +64,32 @@ static int ignored(struct proc *p, int sig) {
 
 /* ---- sending ----------------------------------------------------------------------------- */
 
+/* Which thread of p's process gets a process-directed signal (see the top of the file). */
+static struct proc *sig_route(struct proc *p, int sig) {
+    struct proc *L = p->leader, *t;
+    /* One thread: nothing to choose, unless that thread is not the leader. A leader that
+     * ended (main called pthread_exit) is a ZOMBIE anchor while one other thread lives on:
+     * then nthreads is 1 too, and the signal must go to that thread, not be dropped. */
+    if (L->nthreads <= 1 && p == L && thread_alive(p)) return p;
+    uint64_t bit = SIGBIT(sig);
+    if (thread_alive(p) && (!(p->sig_blocked & bit) || sig == SIGKILL)) return p;
+    for_each_thread(L, t)
+        if (thread_alive(t) && (!(t->sig_blocked & bit) || sig == SIGKILL)) return t;
+    if (thread_alive(L)) return L;
+    for_each_thread(L, t) if (thread_alive(t)) return t;
+    return p;
+}
+
 int sig_post(struct proc *p, int sig, int sender) {
+    if (!p || p->kthread) return -ESRCH;
+    if (sig < 1 || sig > NSIG) return -EINVAL;
+    uint64_t f = irq_save();
+    int r = sig_post_thread(sig_route(p, sig), sig, sender);
+    irq_restore(f);
+    return r;
+}
+
+int sig_post_thread(struct proc *p, int sig, int sender) {
     if (!p || p->kthread) return -ESRCH;
     if (sig < 1 || sig > NSIG) return -EINVAL;
     uint64_t f = irq_save();
@@ -75,7 +107,9 @@ int sig_post(struct proc *p, int sig, int sender) {
     p->sig_pending |= bit;
     p->sig_sender[sig] = sender;
     p->sig_sender_uid[sig] = 0;              /* the kernel; sys_kill fills in the sender's */
-    if ((!(p->sig_blocked & bit) || sig == SIGKILL) && p->state == P_SLEEPING && p->sleep_intr)
+    if (p->state == P_SLEEPING &&
+        ((p->sleep_intr == 1 && (!(p->sig_blocked & bit) || sig == SIGKILL)) ||
+         (p->sleep_intr == WQ_KILLABLE && sig == SIGKILL)))
         proc_wake_sleeper(p);
     irq_restore(f);
     return 0;
@@ -87,12 +121,19 @@ int signal_send(int pid, int sig) {
     return sig ? sig_post(p, sig, 0) : 0;
 }
 
+int signal_send_current(int sig) {
+    struct proc *p = cur_proc;
+    if (!p || p->kthread) return -ESRCH;
+    return sig_post_thread(p, sig, 0);
+}
+
 static int send_group(int pgid, int sig, int sender) {
     int found = 0;
     uint64_t f = irq_save();
     for (int i = 0; i < NPROC; i++) {
         struct proc *p = proc_table[i];
-        if (!p || p->kthread || p->pgid != pgid || p->state == P_EMBRYO || p->state == P_DEAD) continue;
+        if (!p || p->kthread || p != p->leader || p->pgid != pgid || p->state == P_EMBRYO ||
+            p->state == P_DEAD) continue;
         found = 1;
         if (sig) sig_post(p, sig, sender);
     }
@@ -101,6 +142,11 @@ static int send_group(int pgid, int sig, int sender) {
 }
 
 int signal_send_pgrp(int pgid, int sig) { return send_group(pgid, sig, 0); }
+
+int signal_kill_pending(void) {
+    struct proc *p = cur_proc;
+    return p && !p->kthread && (p->sig_pending & SIGBIT(SIGKILL)) != 0;
+}
 
 int signal_pending(void) {
     struct proc *p = cur_proc;
@@ -119,6 +165,7 @@ void force_sig(int sig, int code, uint64_t addr) {
     if ((p->sig_blocked & bit) || p->sigact[sig].handler == SIG_IGN) {
         p->sig_blocked &= ~bit;
         p->sigact[sig].handler = SIG_DFL;
+        thread_group_sync(p, SYNC_SIGACT);
     }
     p->sig_pending |= bit;
     p->sig_sender[sig] = 0;
@@ -172,10 +219,16 @@ _Static_assert(sizeof(struct k_siginfo) == 128, "siginfo layout");
 
 static uint8_t fpbuf[512] __attribute__((aligned(16)));  /* IF=0 users only: one CPU */
 
+/* The default action "terminate" ends the whole process, every thread of it. */
 static __attribute__((noreturn)) void kill_by_signal(struct proc *p, int sig) {
-    if (p->fault_sig == sig)
-        kprintf("proc: pid %d (%s) killed by %s at rip %lx, addr %lx\n", p->pid, p->name,
-                signal_name(sig), p->fault_rip, p->fault_addr);
+    if (p->fault_sig == sig) {
+        if (p == p->leader)
+            kprintf("proc: pid %d (%s) killed by %s at rip %lx, addr %lx\n", p->pid, p->name,
+                    signal_name(sig), p->fault_rip, p->fault_addr);
+        else
+            kprintf("proc: pid %d (%s) killed by %s at rip %lx, addr %lx (in thread %d)\n",
+                    p->tgid, p->name, signal_name(sig), p->fault_rip, p->fault_addr, p->pid);
+    }
     do_exit(sig & 0x7f);
 }
 
@@ -227,7 +280,11 @@ static int setup_frame(struct proc *p, struct interrupt_frame *f, int sig, struc
     f->rflags &= ~0x500ULL;                      /* DF (ABI: clear on function entry), TF */
     p->sig_blocked |= act->mask | ((act->flags & SA_NODEFER) ? 0 : SIGBIT(sig));
     p->sig_blocked &= ~UNBLOCKABLE;
-    if (act->flags & SA_RESETHAND) { act->handler = SIG_DFL; act->flags &= ~SA_SIGINFO; }
+    if (act->flags & SA_RESETHAND) {
+        act->handler = SIG_DFL;
+        act->flags &= ~SA_SIGINFO;
+        thread_group_sync(p, SYNC_SIGACT);       /* the handler is the process's */
+    }
     fpu_init_state(fpbuf);                       /* the handler starts with a clean FPU */
     fpu_restore(fpbuf);
     p->fault_sig = 0;
@@ -323,8 +380,11 @@ static int may_signal(const struct proc *self, const struct proc *p, int sig) {
 static int post_checked(struct proc *self, struct proc *p, int sig) {
     if (!may_signal(self, p, sig)) return -EPERM;
     if (!sig) return 0;
-    int r = sig_post(p, sig, self->pid);
-    if (r == 0) p->sig_sender_uid[sig] = self->cred.uid;
+    uint64_t fl = irq_save();
+    struct proc *t = sig_route(p, sig);      /* the thread that gets it */
+    int r = sig_post_thread(t, sig, self->tgid);
+    if (r == 0) t->sig_sender_uid[sig] = self->cred.uid;
+    irq_restore(fl);
     return r;
 }
 
@@ -334,7 +394,8 @@ static int send_group_checked(struct proc *self, int pgid, int sig) {
     int found = 0, sent = 0;
     for (int i = 0; i < NPROC; i++) {
         struct proc *p = proc_table[i];
-        if (!p || p->kthread || p->pgid != pgid || p->state == P_EMBRYO || p->state == P_DEAD) continue;
+        if (!p || p->kthread || p != p->leader || p->pgid != pgid || p->state == P_EMBRYO ||
+            p->state == P_DEAD) continue;
         found = 1;
         if (post_checked(self, p, sig) == 0) sent = 1;
     }
@@ -356,7 +417,8 @@ long sys_kill(long pid_, long sig_, long c, long d, long e, long f) {
         int found = 0, sent = 0;
         for (int i = 0; i < NPROC; i++) {
             struct proc *p = proc_table[i];
-            if (!p || p->kthread || p->pid <= 1 || p == self || p->state == P_EMBRYO || p->state == P_DEAD) continue;
+            if (!p || p->kthread || p != p->leader || p->pid <= 1 || p->tgid == self->tgid ||
+                p->state == P_EMBRYO || p->state == P_DEAD) continue;
             found = 1;
             if (post_checked(self, p, sig) == 0) sent = 1;
         }
@@ -366,17 +428,30 @@ long sys_kill(long pid_, long sig_, long c, long d, long e, long f) {
     return send_group_checked(self, -pid, sig);
 }
 
+/* tkill(tid, sig) and tgkill(tgid, tid, sig): to one THREAD (pthread_kill, raise). The
+ * permission rule is kill's. */
+static long thread_kill(int tgid, int tid, int sig) {
+    struct proc *self = cur_proc;
+    if (sig < 0 || sig > NSIG) return -EINVAL;
+    struct proc *t = proc_by_pid(tid);
+    if (!t || t->kthread || (tgid > 0 && t->tgid != tgid) || !thread_alive(t)) return -ESRCH;
+    if (!may_signal(self, t, sig)) return -EPERM;
+    if (!sig) return 0;
+    int r = sig_post_thread(t, sig, self->tgid);
+    if (r == 0) t->sig_sender_uid[sig] = self->cred.uid;
+    return r;
+}
+
 long sys_tkill(long tid, long sig, long c, long d, long e, long f) {
     (void)c; (void)d; (void)e; (void)f;
     if ((int)tid <= 0) return -EINVAL;
-    return sys_kill(tid, sig, 0, 0, 0, 0);
+    return thread_kill(0, (int)tid, (int)sig);
 }
 
 long sys_tgkill(long tgid, long tid, long sig, long d, long e, long f) {
     (void)d; (void)e; (void)f;
     if ((int)tgid <= 0 || (int)tid <= 0) return -EINVAL;
-    if (tgid != tid) return -ESRCH;              /* one thread per process */
-    return sys_kill(tid, sig, 0, 0, 0, 0);
+    return thread_kill((int)tgid, (int)tid, (int)sig);
 }
 
 long sys_rt_sigaction(long sig_, long uact, long uoact, long setsize, long e, long f) {
@@ -392,7 +467,15 @@ long sys_rt_sigaction(long sig_, long uact, long uoact, long setsize, long e, lo
     if (uact) {
         na.mask &= ~UNBLOCKABLE;
         p->sigact[sig] = na;
-        if (ignored(p, sig)) p->sig_pending &= ~SIGBIT(sig);   /* POSIX: discard pending */
+        thread_group_sync(p, SYNC_SIGACT);       /* handlers belong to the process */
+        if (ignored(p, sig)) {                   /* POSIX: discard pending, in every thread */
+            struct proc *t;
+            uint64_t fl = irq_save();
+            p->sig_pending &= ~SIGBIT(sig);
+            if (p->leader->nthreads > 1)
+                for_each_thread(p, t) t->sig_pending &= ~SIGBIT(sig);
+            irq_restore(fl);
+        }
     }
     return 0;
 }

@@ -6,7 +6,10 @@
  * pread (block on the console), write/writev/pwrite and ioctl (garble the console),
  * poll, pause, nanosleep, clock_nanosleep, fork, vfork, exit, exit_group, kill, tkill,
  * tgkill, reboot, mount, umount2, settimeofday and clock_settime (milestone 4: the fuzzer runs
- * as root and would set the clock to garbage). prlimit64 is forced to pid 0 (the fuzzer itself). */
+ * as root and would set the clock to garbage), clone (it creates processes and threads, like
+ * fork) and futex (FUTEX_WAIT without a time-out sleeps for ever; kernel/tests/threads/
+ * th_hostile.c gives both hostile arguments instead). prlimit64 is forced to pid 0 (the
+ * fuzzer itself). */
 #include "tlib.h"
 
 static unsigned long rng = 88172645463325252UL;
@@ -14,8 +17,8 @@ static unsigned long rnd(void) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng <
 static char scratch[8192] __attribute__((aligned(4096)));
 
 static int excluded(long nr) {
-    static const short ex[] = { 0, 1, 7, 16, 17, 18, 19, 20, 34, 35, 57, 58, 60, 62, 164, 165, 166, 169,
-                                200, 227, 230, 231, 234 };
+    static const short ex[] = { 0, 1, 7, 16, 17, 18, 19, 20, 34, 35, 56, 57, 58, 60, 62, 164, 165, 166, 169,
+                                200, 202, 227, 230, 231, 234 };
     for (unsigned i = 0; i < sizeof ex / sizeof ex[0]; i++) if (ex[i] == nr) return 1;
     return 0;
 }

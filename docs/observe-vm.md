@@ -385,9 +385,14 @@ The hooks are behind one test of `trace_on` each, at places that already do far 
 (a page fault zeroes or copies 4 KiB; mmap, fork, exec, exit). Always-on is only a handful
 of counter increments where the kernel already touches the same data (frames in use, frames
 freed, invlpg executed: `kernel/mm/vm.c`), and `vm_fault`'s extra call level. The system
-call path is unchanged: with QEMU `-icount shift=0`, `tr_bench` measures **313** guest
+call path is unchanged: with QEMU `-icount shift=0`, `tr_bench` measured **313** guest
 instructions per `getpid` round trip, the same as before the VM hooks (docs/tracing.md,
-section 7; `kernel/tests/observe-vm/run.sh` checks it). While pagewatch runs, each traced
+section 7; `kernel/tests/observe-vm/run.sh` checks it). Since threads added four system
+calls (clone, futex, sched_getaffinity, set_robust_list) the number is **326**: the binary
+search for `getpid` in `kernel/syscall/table.c` takes 8 steps instead of 7 (13 instructions;
+with the observe-iosync benchmark a build without those four table entries measured 310
+against 309 before threads: the rounding of the timer interrupt's share), so no hook got
+more expensive. While pagewatch runs, each traced
 fault is resolved with interrupts disabled (so the free-frame count before and after tells
 exactly how many page-table pages it needed) and costs two or three 128-byte records and one
 reference walk.
@@ -425,7 +430,7 @@ writes (8/3 and 16/6), each segmentation fault with its reason, stack growth, mu
 its TLB invalidations, brk, the sparse mapping, equal fault counts for both traversal
 orders, `-A`, `-p` (attach), system-wide, the permission rules as `student`, tracing off or
 masked records no VM event (`vt_off`), memwatch, mallocwatch; finally a boot with `-icount`
-checks the 313 instructions per getpid.
+checks the 326 instructions per getpid (313 before the thread system calls, see "Cost").
 
 Limits:
 - One tracing session at a time (shared with strace and ktrace).

@@ -424,7 +424,8 @@ section:
   (`-v` lists them). The image's map is `rootfs/.k36fs-owners` (home directories, 0600
   `/etc/shadow`, 1777 `/tmp`, set-user-ID `sudo`/`su`/`passwd`).
 
-The library is not thread-safe; callers serialise access (the kernel has no threads). A fatal
+The library is not thread-safe; callers serialise access (one CPU, and kernel code is not
+preempted). A fatal
 I/O error during commit or checkpoint puts the volume into a sticky error state, and every
 later call returns `KFS_EIO`. `kfs_unmount` always frees the `kfs_fs`.
 

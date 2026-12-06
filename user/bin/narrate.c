@@ -48,16 +48,18 @@ static const struct kindname {
     { "run",     K36TR_M_SCHED, 1ULL << 17, "the scheduler picks a process" },
     { "stop",    K36TR_M_SCHED, 1ULL << 18, "a process stops running (and why)" },
     { "prio",    K36TR_M_SCHED, 1ULL << 19, "a priority level changes (MLFQ)" },
-    { "proc",    K36TR_M_PROC,  KR(24, 31), "processes: fork, exec, exit, wait, orphan, signal" },
+    { "proc",    K36TR_M_PROC,  KR(24, 31), "processes: fork, exec, exit, wait, orphan, signal, threads" },
     { "fork",    K36TR_M_PROC,  1ULL << 24, "fork" },
     { "exec",    K36TR_M_PROC,  1ULL << 25, "exec" },
     { "exit",    K36TR_M_PROC,  1ULL << 26, "exit (the process becomes a zombie)" },
     { "wait",    K36TR_M_PROC,  1ULL << 27, "a parent collects a zombie with wait" },
     { "orphan",  K36TR_M_PROC,  1ULL << 28, "a child is adopted by init" },
     { "signal",  K36TR_M_PROC,  (1ULL << 29) | (1ULL << 30), "signals sent and acted on" },
+    { "thread",  K36TR_M_PROC,  1ULL << 31, "a thread is created or ends" },
     { "vm",      M_VM,          KR(32, 47), "virtual memory (page faults, mappings)" },
     { "alloc",   M_ALLOC,       KR(32, 47), "memory allocation" },
-    { "sync",    M_SYNC,        KR(48, 63), "locks and condition variables" },
+    { "sync",    M_SYNC,        KR(48, 63) | KR(8, 10), "locks and condition variables (kernel and pthreads)" },
+    { "futex",   M_SYNC,        KR(8, 10), "threads waiting for / waking each other (pthreads)" },
     { "blkio",   M_BLKIO,       KR(48, 63), "disk I/O" },
     { "fs",      M_FS,          KR(48, 63), "the file system and its journal" },
     { "syscall", K36TR_M_SYSCALL, (1ULL << 1) | (1ULL << 2), "system calls" },
@@ -193,7 +195,7 @@ static int on_event(const struct k36_trace_event *e, void *arg) {
 int main(int argc, char **argv) {
     struct watch_opts o;
     watch_init(&o, "narrate", K36TR_M_SCHED | K36TR_M_PROC | M_VM | M_SYNC | M_BLKIO | M_FS);
-    show = KR(16, 63) & ~((1ULL << 22) | (1ULL << 23));
+    show = (KR(16, 63) & ~((1ULL << 22) | (1ULL << 23))) | KR(8, 10);
     if (watch_getopt(&o, argc, argv, "k:T", own_opt, &o) < 0) usage();
     verbose = o.verbose;
     o.pace_kinds = show;

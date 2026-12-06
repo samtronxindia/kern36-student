@@ -69,7 +69,8 @@ static struct {
     uint32_t mode, mask, flags;
     uint32_t gen;                    /* processes with trace_gen == gen are traced */
     struct proc *owner;              /* NULL once the session has stopped */
-    int owner_pid;                   /* the reader: may still drain after STOP */
+    int owner_pid;                   /* the reader's PROCESS id (tgid): any thread of it may
+                                      * drain, also after STOP and after its exec */
     struct cred owner_cred;
     int ever;                        /* a session was started at least once */
     uint64_t start_ns;               /* when START happened */
@@ -498,6 +499,14 @@ void trace_exit(struct proc *p, int status) {
     if (p == s.owner) session_stop();
 }
 
+/* A thread that is not the last of its process ends (thread_exit), or the last one ends
+ * and is not the leader. The session belongs to the THREAD that started it (s.owner): it
+ * ends with it, as it does when a single-threaded owner exits; otherwise s.owner would
+ * point at a freed struct proc and no session could ever start again (EBUSY). */
+void trace_thread_gone(struct proc *p) {
+    if (p == s.owner) session_stop();
+}
+
 /* ---- system calls ------------------------------------------------------------------- */
 
 static uint32_t count_traced(void) {
@@ -505,11 +514,24 @@ static uint32_t count_traced(void) {
     if (!trace_on || s.mode != K36TR_MODE_PROC) return 0;
     for (int i = 0; i < NPROC; i++) {
         struct proc *q = proc_table[i];
-        if (q && q->state != P_ZOMBIE && q->state != P_DEAD && q->state != P_UNUSED &&
-            q->trace_gen == s.gen)
+        if (q && q == q->leader && q->state != P_DEAD && q->state != P_UNUSED &&
+            !(q->state == P_ZOMBIE && !q->nthreads) && q->trace_gen == s.gen)
             n++;
     }
     return n;
+}
+
+/* Tracing a process means tracing all its threads (new ones inherit it at clone). */
+static void mark_traced(struct proc *p) {
+    struct proc *t;
+    p->trace_gen = s.gen;
+    for_each_thread(p, t) t->trace_gen = s.gen;
+}
+
+/* Gone: every thread of it has ended (a leader whose own thread ended while others run
+ * is a ZOMBIE that still counts). */
+static int proc_gone(const struct proc *p) {
+    return p->state == P_ZOMBIE && !p->leader->nthreads;
 }
 
 static long op_start(struct proc *me, const struct k36_trace_config *ucfg) {
@@ -522,7 +544,7 @@ static long op_start(struct proc *me, const struct k36_trace_config *ucfg) {
     struct proc *target = NULL;
     if (cfg.pid) {
         target = proc_by_pid(cfg.pid);
-        if (!target || target->state == P_ZOMBIE) return -ESRCH;
+        if (!target || proc_gone(target)) return -ESRCH;
         if (!may_trace(c, target) || target == me) return -EPERM;
     }
     if (trace_on && s.owner != me) return -EBUSY;
@@ -540,7 +562,7 @@ static long op_start(struct proc *me, const struct k36_trace_config *ucfg) {
     s.mask = cfg.mask;
     s.flags = cfg.flags;
     s.owner = me;
-    s.owner_pid = me->pid;
+    s.owner_pid = me->tgid;
     s.owner_cred = *c;
     s.ever = 1;
     s.start_ns = timer_ns();
@@ -548,7 +570,7 @@ static long op_start(struct proc *me, const struct k36_trace_config *ucfg) {
     pc.held_total_ns = 0;
     pc.watchdog_releases = 0;
     trace_sched_session_start();
-    if (target) target->trace_gen = s.gen;
+    if (target) mark_traced(target);
     trace_on = 1;
     irq_restore(f);
     if (target) trace_vm_attach(target);  /* agent vm: its regions, if K36TR_M_VM */
@@ -592,9 +614,9 @@ long sys_k36_trace_ctl(long op, long arg, long val, long a3, long a4, long a5) {
         if (!owner) return trace_on ? -EPERM : -ENOENT;
         if (s.mode != K36TR_MODE_PROC) return -EINVAL;
         struct proc *t = proc_by_pid((int)val);
-        if (!t || t->state == P_ZOMBIE) return -ESRCH;
+        if (!t || proc_gone(t)) return -ESRCH;
         if (t == me || !may_trace(&s.owner_cred, t)) return -EPERM;
-        t->trace_gen = s.gen;
+        mark_traced(t);
         trace_vm_attach(t);               /* agent vm: its regions, if K36TR_M_VM */
         return 0;
     }
@@ -602,7 +624,7 @@ long sys_k36_trace_ctl(long op, long arg, long val, long a3, long a4, long a5) {
         if (!trace_on) return -ENOENT;
         if (s.mode != K36TR_MODE_PROC) return -EINVAL;
         if (me == s.owner || !may_trace(&s.owner_cred, me)) return -EPERM;
-        me->trace_gen = s.gen;
+        mark_traced(me);
         return 0;
     case K36TR_STATUS:
         return op_status((struct k36_trace_status *)arg);
@@ -650,7 +672,7 @@ long sys_k36_trace_read(long ubuf, long max, long timeout_ms, long a3, long a4, 
     (void)a3; (void)a4; (void)a5;
     struct proc *me = cur_proc;
     if (!s.ever) return -ENOENT;
-    if (!me || me->pid != s.owner_pid) return -EPERM;
+    if (!me || me->tgid != s.owner_pid) return -EPERM;
     if (trace_on && s.owner == me) pc.last_alive = timer_ticks();
     if (max <= 0) return max == 0 ? 0 : -EINVAL;
 

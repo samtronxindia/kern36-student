@@ -22,7 +22,10 @@ DESCRIPTION
        from 0. To list every process, call it with index 0, 1, 2, ... until
        it fails with ESRCH; that is what ps(1) does. The order is that of
        the process table, not of the process IDs. The idle thread is not
-       listed; kernel threads (such as netd) are.
+       listed; kernel threads (such as netd) are. A process with several
+       threads is listed once: state is 'R' if any of its threads can run,
+       cpu_ms is the total of all its threads (the threads themselves:
+       k36_kinfo(2) with K36_KINFO_THREADS, pthreads(7)).
 
        pid, ppid       the process ID and the parent's (0 for none)
        pgid, sid       the process group and the session

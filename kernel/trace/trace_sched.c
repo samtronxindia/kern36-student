@@ -325,7 +325,7 @@ void trace_proc_fork_event(struct proc *parent, struct proc *child) {
     int n = 0;
     for (int i = 0; i < NPROC; i++) {
         struct proc *q = proc_table[i];
-        if (q && q->parent == parent && q->state != P_DEAD) n++;
+        if (q && q->parent == parent && q == q->leader && q->state != P_DEAD) n++;
     }
     struct k36_trace_event e;
     trace_fill_header(&e, K36TR_EV_PROC_FORK, parent, 0);
@@ -364,9 +364,9 @@ void trace_proc_exit_event(struct proc *p, int status) {
     }
     for (int i = 0; i < NPROC; i++) {
         struct proc *q = proc_table[i];
-        if (q && q->parent == p && q->state != P_DEAD) e.u.pexit.norphans++;
+        if (q && q->parent == p && q == q->leader && q->state != P_DEAD) e.u.pexit.norphans++;
     }
-    e.u.pexit.cpu_ms = p->cpu_ticks * 1000 / TIMER_HZ;
+    e.u.pexit.cpu_ms = (p->cpu_ticks + p->dead_ticks) * 1000 / TIMER_HZ;
     uint64_t now_ms = timer_ticks() * 1000 / TIMER_HZ;
     e.u.pexit.lifetime_ns = now_ms > p->start_ms ? (now_ms - p->start_ms) * 1000000ULL : 0;
     trace_emit(&e);
@@ -416,5 +416,33 @@ void trace_proc_sigact(struct proc *p, int sig, int action, uint64_t handler) {
     e.u.sigact.action = action;
     e.u.sigact.handler = handler;
     e.u.sigact.sender_pid = sig > 0 && sig <= NSIG ? p->sig_sender[sig] : 0;
+    trace_emit(&e);
+}
+
+/* ---- threads (kernel/proc/thread.c, proc.c) ---------------------------------------------- */
+
+/* clone(CLONE_THREAD) made thread t of creator's process (t not yet runnable). */
+void trace_thread_create(struct proc *creator, struct proc *t) {
+    t->tr_level = 0;
+    if (!proc_wanted(creator, t)) return;
+    struct k36_trace_event e;
+    trace_fill_header(&e, K36TR_EV_PROC_THREAD, t, 0);
+    e.u.thread.op = K36TR_THR_CREATE;
+    e.u.thread.tgid = t->tgid;
+    e.u.thread.creator = creator->pid;
+    e.u.thread.nthreads = t->leader->nthreads;
+    e.u.thread.start = proc_uframe(t)->rsp;
+    trace_emit(&e);
+}
+
+/* Thread p ends, and others of its process go on (the last one is a PROC_EXIT). */
+void trace_thread_exit(struct proc *p, int status) {
+    if (!proc_wanted(p, NULL)) return;
+    struct k36_trace_event e;
+    trace_fill_header(&e, K36TR_EV_PROC_THREAD, p, 0);
+    e.u.thread.op = K36TR_THR_EXIT;
+    e.u.thread.tgid = p->tgid;
+    e.u.thread.nthreads = p->leader->nthreads;
+    e.u.thread.status = status;
     trace_emit(&e);
 }

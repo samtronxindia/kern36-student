@@ -122,7 +122,11 @@ number the list does not have prints as `syscall_1201(0x0, ...)`.
 
 There is one tracing session at a time, owned by the process that started it (strace or
 ktrace). The owner's own system calls, exceptions and exit are never recorded, so its
-`k36_trace_read` calls cannot fill the buffer with records about themselves.
+`k36_trace_read` calls cannot fill the buffer with records about themselves. In a process
+with threads the session belongs to the thread that called START: it stops when that
+thread ends (also when another thread's `exit` or `execve` ends it), as it does when a
+single-threaded owner exits. Any thread of the owner's process may still drain the buffer
+with `k36_trace_read`; STATUS reports the owner's process id.
 
     long k36_trace_ctl(int op, void *arg, long val);              /* 1300 */
     long k36_trace_read(struct k36_trace_event *buf, long max, long timeout_ms);  /* 1301 */
@@ -381,6 +385,14 @@ necessarily the one on the CPU.
 | 19 SCHED_PRIO | timer tick: a scan, only for policies with levels (mlfq) | `prio`: old and new level, demote or boost |
 | 22, 23 PACE_HOLD / RELEASE | trace.c | `hold`, `release`: why, how long, total held |
 | 24-30 PROC_* | do_fork, exec_commit, do_exit (+ re-parenting), wait4, sig_post / force_sig, signal_deliver | `fork`, `exec`, `pexit`, `reap` (zombie time), `orphan`, `sig`, `sigact` |
+| 31 PROC_THREAD | `sys_clone` (CLONE_THREAD), `thread_exit` of a thread whose process goes on (kernel/proc) | `thread`: created or ended, the process, the creator, threads now, the exit status |
+| 8-10 FUTEX_WAIT / WOKE / WAKE (mask `K36TR_M_SYNC`) | `futex_wait`, `futex_wake`, `futex_requeue`, the clear-child-tid wake at thread exit (kernel/proc/thread.c) | `futex`: the word's address, the process, the value, waiters, threads woken or requeued, time asleep, result, the C library's hint (mutex, condition variable, semaphore, join) |
+
+Threads: every thread is traced when its process is (a new thread inherits it at clone;
+ATTACH and TRACEME mark the whole process). The header's pid of a thread's event is the
+thread id; PROC_EXIT, EXIT (kind 7) and PROC_REAP describe the process and carry its pid.
+SCHED_STOP of a thread asleep in `futex` says `K36TR_WAIT_FUTEX` (wait_arg = the word's
+address). Kinds 8-10 are paced like any other kind (bits 8-10 of the `kinds` bitmap).
 
 All hooks are in the scheduler MECHANISM and the process core, behind one test of
 `trace_on`, never in a policy and never inside a `//LAB4` block: the events are the same

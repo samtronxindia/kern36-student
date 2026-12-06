@@ -132,7 +132,7 @@ long sys_k36_kinfo(long what, long ubuf, long cap, long a3, long a4, long a5) {
         t.buf = usb_kinfo_text((int)what, &t.len);     /* kernel/drivers/usb/core.c */
         if (!t.buf) r = -VFS_ENODATA;
         break;
-    case K36_KINFO_CPUSTAT: case K36_KINFO_PROCSTAT:
+    case K36_KINFO_CPUSTAT: case K36_KINFO_PROCSTAT: case K36_KINFO_THREADS:
         t.buf = proc_kinfo_text((int)what, &t.len);    /* kernel/proc/acct.c */
         if (!t.buf) r = -VFS_ENOMEM;
         break;

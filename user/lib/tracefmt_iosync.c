@@ -54,6 +54,115 @@ static int who(char *w, size_t cap, const struct k36_trace_event *e) {
     return snprintf(w, cap, "%.15s(%d)", e->comm[0] ? e->comm : "?", e->pid);
 }
 
+/* ---- futexes: pthread mutexes, condition variables, semaphores, join (kinds 8-10) ---- */
+
+static const char *(*addr_namer)(const struct k36_trace_event *e, uint64_t addr);
+void tracefmt_iosync_addr_namer(const char *(*fn)(const struct k36_trace_event *e, uint64_t addr)) {
+    addr_namer = fn;
+}
+
+const char *tfio_futex_kind(int hint) {
+    switch (hint) {
+    case K36_FUTEX_HINT_MUTEX: return "mutex";
+    case K36_FUTEX_HINT_COND: return "condition variable";
+    case K36_FUTEX_HINT_SEM: return "semaphore";
+    case K36_FUTEX_HINT_JOIN: return "thread";
+    case K36_FUTEX_HINT_ONCE: return "pthread_once";
+    case K36_FUTEX_HINT_EXIT: return "thread";
+    case K36_FUTEX_HINT_LOCK: return "C library lock";
+    default: return "futex";
+    }
+}
+
+/* "mutex counter_lock" (the program's symbol, if the viewer knows it) or "mutex 0x4c3010" */
+void tfio_futex_name(char *buf, size_t cap, const struct k36_trace_event *e) {
+    const char *sym = addr_namer ? addr_namer(e, e->u.futex.uaddr) : NULL;
+    const char *k = tfio_futex_kind(e->u.futex.hint);
+    if (sym) snprintf(buf, cap, "%s %s", k, sym);
+    else snprintf(buf, cap, "%s 0x%llx", k, (unsigned long long)e->u.futex.uaddr);
+}
+
+/* A thread is "name(PID:TID)"; the main thread (TID = PID) just "name(PID)". */
+static int thread_who(char *w, size_t cap, const struct k36_trace_event *e) {
+    if (e->u.futex.tgid && e->u.futex.tgid != e->pid)
+        return snprintf(w, cap, "%.15s(%d:%d)", e->comm[0] ? e->comm : "?", e->u.futex.tgid, e->pid);
+    return snprintf(w, cap, "%.15s(%d)", e->comm[0] ? e->comm : "?", e->pid);
+}
+
+static int futex_line(const struct k36_trace_event *e, char *out, size_t cap, int verbose) {
+    char w[48], n[80], d[32], o[48], t[48] = "";
+    thread_who(w, sizeof w, e);
+    tfio_futex_name(n, sizeof n, e);
+    int h = e->u.futex.hint, len = 0;
+    if (e->kind == K36TR_EV_FUTEX_WAIT) {
+        if (e->u.futex.timeout_ns) {
+            tfio_duration(d, sizeof d, e->u.futex.timeout_ns);
+            snprintf(t, sizeof t, " (for at most %s)", d);
+        }
+        unsigned others = e->u.futex.nwait ? e->u.futex.nwait - 1 : 0;
+        char ow[40] = "";
+        if (others) snprintf(ow, sizeof ow, "; %u other%s already waiting", others, others == 1 ? "" : "s");
+        switch (h) {
+        case K36_FUTEX_HINT_MUTEX:
+            len = snprintf(out, cap, "%s must WAIT for %s: another thread holds it%s%s", w, n, ow, t); break;
+        case K36_FUTEX_HINT_COND:
+            len = snprintf(out, cap, "%s sleeps on %s until another thread signals it (its mutex is "
+                           "released while it sleeps)%s%s", w, n, ow, t); break;
+        case K36_FUTEX_HINT_SEM:
+            len = snprintf(out, cap, "%s must WAIT on %s: its value is 0%s%s", w, n, ow, t); break;
+        case K36_FUTEX_HINT_JOIN:
+            len = snprintf(out, cap, "%s waits for thread %u to end (pthread_join)%s", w, e->u.futex.val, t); break;
+        case K36_FUTEX_HINT_ONCE:
+            len = snprintf(out, cap, "%s waits: another thread is running the pthread_once function", w); break;
+        case K36_FUTEX_HINT_LOCK:
+            len = snprintf(out, cap, "%s must WAIT for the C library's lock (malloc or stdio): another thread "
+                           "is inside%s", w, ow); break;
+        default:
+            len = snprintf(out, cap, "%s sleeps on %s (it holds %u) until another thread wakes it%s%s", w, n,
+                           e->u.futex.val, ow, t);
+        }
+    } else if (e->kind == K36TR_EV_FUTEX_WOKE) {
+        tfio_duration(d, sizeof d, e->u.futex.wait_ns);
+        const char *then = h == K36_FUTEX_HINT_MUTEX ? " and tries to take it again"
+                         : h == K36_FUTEX_HINT_COND ? " (it must take its mutex again, then re-check its condition)"
+                         : h == K36_FUTEX_HINT_SEM ? " and tries to decrement it again" : "";
+        if (e->u.futex.result == -110)
+            len = snprintf(out, cap, "%s stops waiting on %s after %s: the time-out expired", w, n, d);
+        else if (e->u.futex.result == -4)
+            len = snprintf(out, cap, "%s stops waiting on %s after %s: a signal interrupted it", w, n, d);
+        else if (h == K36_FUTEX_HINT_JOIN)
+            len = snprintf(out, cap, "%s: the thread it waited for has ended, after %s", w, d);
+        else
+            len = snprintf(out, cap, "%s wakes up from %s after %s%s", w, n, d, then);
+    } else {                                           /* FUTEX_WAKE */
+        pidtext(o, sizeof o, e->u.futex.other);
+        unsigned k = e->u.futex.nwoken;
+        if (h == K36_FUTEX_HINT_EXIT) {
+            len = snprintf(out, cap, "%s ends; %s, waiting to join it, is woken", w, o);
+        } else if (!k && !e->u.futex.nmoved) {
+            len = snprintf(out, cap, "%s %s %s: nobody was asleep on it", w,
+                           h == K36_FUTEX_HINT_MUTEX ? "releases" : h == K36_FUTEX_HINT_SEM ? "posts" :
+                           h == K36_FUTEX_HINT_COND ? "signals" : "wakes", n);
+        } else if (h == K36_FUTEX_HINT_MUTEX || h == K36_FUTEX_HINT_LOCK) {
+            len = snprintf(out, cap, "%s releases %s and wakes %s (%u waiting)", w, n, o, e->u.futex.nwait);
+        } else if (h == K36_FUTEX_HINT_COND) {
+            if (k > 1) len = snprintf(out, cap, "%s wakes everybody waiting on %s (%u threads)", w, n, k);
+            else len = snprintf(out, cap, "%s signals %s: wakes %s", w, n, o);
+        } else if (h == K36_FUTEX_HINT_SEM) {
+            len = snprintf(out, cap, "%s posts %s: wakes %s", w, n, o);
+        } else if (e->u.futex.nmoved) {
+            len = snprintf(out, cap, "%s wakes %u and moves %u waiting thread%s from %s to another word "
+                           "(requeue)", w, k, e->u.futex.nmoved, e->u.futex.nmoved == 1 ? "" : "s", n);
+        } else {
+            len = snprintf(out, cap, "%s wakes %u thread%s asleep on %s (first: %s)", w, k, k == 1 ? "" : "s", n, o);
+        }
+    }
+    if (verbose && len > 0 && (size_t)len < cap)
+        len += snprintf(out + len, cap - (size_t)len, "  [futex 0x%llx value %u, process %d]",
+                        (unsigned long long)e->u.futex.uaddr, e->u.futex.val, e->u.futex.tgid);
+    return len;
+}
+
 static int sync_line(const struct k36_trace_event *e, char *out, size_t cap, int verbose) {
     char w[40], n[64], d[32], o[40];
     who(w, sizeof w, e);
@@ -260,8 +369,15 @@ static int fsm_line(const struct k36_trace_event *e, char *out, size_t cap) {
 }
 
 int tracefmt_iosync(const struct k36_trace_event *ev, char *out, size_t cap, int verbose) {
-    if (ev->kind < K36TR_EV_LOCK_ACQUIRE || ev->kind > K36TR_EV_FS_EVENT || !cap) return 0;
+    if (!cap) return 0;
     int n;
+    if (ev->kind >= K36TR_EV_FUTEX_WAIT && ev->kind <= K36TR_EV_FUTEX_WAKE) {
+        n = futex_line(ev, out, cap, verbose);
+        if (n < 0) n = 0;
+        if ((size_t)n >= cap) n = (int)cap - 1;
+        return n;
+    }
+    if (ev->kind < K36TR_EV_LOCK_ACQUIRE || ev->kind > K36TR_EV_FS_EVENT) return 0;
     if (ev->kind <= K36TR_EV_CV_BROADCAST) {
         n = sync_line(ev, out, cap, verbose);
         if (verbose && n > 0 && (size_t)n < cap)

@@ -97,7 +97,10 @@ long sys_prlimit64(long pid, long res, long unew, long uold, long e, long f) {
         if (nl.max > p->rlim[res].max && cur_proc->cred.euid != 0) return -EPERM;
     }
     if (uold && copy_to_user((void *)uold, &p->rlim[res], sizeof nl) < 0) return -EFAULT;
-    if (unew) p->rlim[res] = nl;
+    if (unew) {
+        p->rlim[res] = nl;
+        thread_group_sync(p, SYNC_RLIM);    /* limits are the process's, in every thread */
+    }
     return 0;
 }
 

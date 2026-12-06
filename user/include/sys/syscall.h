@@ -46,6 +46,7 @@
 #define SYS_socketpair 53
 #define SYS_setsockopt 54
 #define SYS_getsockopt 55
+#define SYS_clone 56
 #define SYS_fork 57
 #define SYS_vfork 58
 #define SYS_execve 59
@@ -109,6 +110,8 @@
 #define SYS_gettid 186
 #define SYS_tkill 200
 #define SYS_time 201
+#define SYS_futex 202
+#define SYS_sched_getaffinity 204
 #define SYS_getdents64 217
 #define SYS_set_tid_address 218
 #define SYS_settimeofday 164
@@ -128,6 +131,7 @@
 #define SYS_fchmodat 268
 #define SYS_faccessat 269
 #define SYS_fchownat 260
+#define SYS_set_robust_list 273
 #define SYS_utimensat 280
 #define SYS_accept4 288
 #define SYS_dup3 292

@@ -11,7 +11,10 @@ void *io_proc_create_init(void);        /* for PID 1: fds 0,1,2 open on the cons
 void *io_proc_create_kthread(void);     /* for kernel threads: no descriptors, cwd "/" */
 void *io_proc_fork(void *parent_state); /* new table sharing the open file descriptions; copies cwd, umask; NULL on ENOMEM */
 void io_proc_exec(void *state);         /* close descriptors marked FD_CLOEXEC */
-void io_proc_exit(void *state);         /* close everything and free the state */
+void io_proc_exit(void *state);         /* drop a reference; the last one closes everything and frees the state */
+/* Addition (threads): one more user of the same state (clone with CLONE_FILES|CLONE_FS
+ * shares the descriptor table, cwd and umask). Returns state. */
+void *io_proc_share(void *state);
 
 /* Does the process whose io state this is hold a descriptor for an open file with these ops and
  * priv (netstat -p asks it for sockets)? A NULL state holds nothing. */

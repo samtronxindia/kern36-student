@@ -10,7 +10,8 @@
 #    -w, -m, -a, -p, system-wide, the permission rules, tracing off records nothing,
 #    memwatch, mallocwatch;
 # 4. the overhead check: a boot with QEMU -icount shift=0, getpid must cost exactly
-#    VM_ICOUNT instructions with tracing off (default 313, docs/observe-vm.md "Cost");
+#    VM_ICOUNT instructions with tracing off (default 326: 313 before the thread system calls
+#    lengthened the system call table's binary search by one step, docs/observe-vm.md "Cost");
 #    VM_ICOUNT=skip skips it;
 # 5. fsck of the image.
 # Prints PASS/FAIL lines and a summary; exit status 0 only if everything passed.
@@ -47,9 +48,9 @@ fi
 make -s fsimage O="$O" ROOTFS_EXTRA="$O/vm-testroot" >/dev/null
 echo "== in kern36"
 PYTHONDONTWRITEBYTECODE=1 python3 kernel/tests/observe-vm/run_vm_tests.py "$O" || st=1
-if [ "${VM_ICOUNT:-313}" != skip ]; then
+if [ "${VM_ICOUNT:-326}" != skip ]; then
     echo "== overhead: getpid instructions with tracing off"
-    PYTHONDONTWRITEBYTECODE=1 python3 kernel/tests/observe-vm/run_vm_tests.py "$O" icount "${VM_ICOUNT:-313}" || st=1
+    PYTHONDONTWRITEBYTECODE=1 python3 kernel/tests/observe-vm/run_vm_tests.py "$O" icount "${VM_ICOUNT:-326}" || st=1
 fi
 echo "== fsck after the run"
 "$O/host/fsck.k36fs" "$O/k36fs.img" || st=1

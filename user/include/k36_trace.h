@@ -54,6 +54,15 @@
 #define K36TR_EV_IRET          5  /* the interrupt/exception handler finished */
 #define K36TR_EV_CTXSW         6  /* the scheduler switched from pid to u.sw.to_pid */
 #define K36TR_EV_EXIT          7  /* process pid exited (u.exit.status = wait status) */
+/* Kinds 8-10: user-level synchronization of THREADS (pthread mutexes, condition variables,
+ * semaphores, join), seen through the futex system call (kernel/proc/thread.c). They belong
+ * to the mask bit K36TR_M_SYNC (below), like the kernel's own locks; the old "bit
+ * (kind - 1)" rule is only for kinds 1-7. The thread on the CPU is pid; u.futex. */
+#define K36TR_EV_FUTEX_WAIT    8  /* a thread goes to sleep on a futex word (its lock is held
+                                   * by another thread, it waits for a signal, ...) */
+#define K36TR_EV_FUTEX_WOKE    9  /* the sleeper runs again (woken, timed out, or a signal) */
+#define K36TR_EV_FUTEX_WAKE   10  /* a thread wakes sleepers of a word (unlock, signal,
+                                   * broadcast, post, thread exit) */
 
 /* Event mask bits: bit (kind - 1), plus TIMER for the 1000-per-second timer tick, which
  * IRQ and IRET events of the LAPIC timer vector need IN ADDITION to their own bit. */
@@ -70,7 +79,8 @@
  * Concurrency and persistence. Each kind belongs to exactly one mask bit: a kind is
  * recorded only if its bit is set (the old "bit (kind - 1)" rule applies to kinds 1-7).
  * Other agents' blocks: kinds 16-31 / 0x0100 0x0200, kinds 32-47 / 0x0400 0x0800. */
-#define K36TR_M_SYNC      0x1000u   /* kinds 48-59: locks, condition variables, pipes */
+#define K36TR_M_SYNC      0x1000u   /* kinds 48-59: locks, condition variables, pipes;
+                                     * and kinds 8-10: futexes (thread synchronization) */
 #define K36TR_M_BLKIO     0x2000u   /* kinds 60-61: disk requests */
 #define K36TR_M_FS        0x4000u   /* kinds 62-63: journal and mount/sync events of K36FS */
 
@@ -380,10 +390,13 @@ struct k36tr_vm_frames {        /* 88 bytes: physical memory accounting of one o
 #define K36TR_EV_PROC_ORPHAN   28  /* u.orphan: pid lost its parent and was adopted by init */
 #define K36TR_EV_PROC_SIGNAL   29  /* u.sig: a signal was sent to pid */
 #define K36TR_EV_PROC_SIGACT   30  /* u.sigact: pid acted on a signal (handler, ignore, die) */
-                                   /* 31: reserved for processes */
+#define K36TR_EV_PROC_THREAD   31  /* u.thread: a thread of process u.thread.tgid was created
+                                    * or ended (header: the thread concerned) */
 
 #define K36TR_M_SCHED 0x0100u      /* kinds 16-23 */
 #define K36TR_M_PROC  0x0200u      /* kinds 24-31 */
+#define K36TR_THR_CREATE 1         /* u.thread.op */
+#define K36TR_THR_EXIT   2
 /* PACE_HOLD and PACE_RELEASE are recorded while pacing is on, whatever the mask, and are
  * never paced themselves. */
 
@@ -415,7 +428,9 @@ struct k36tr_vm_frames {        /* 88 bytes: physical memory accounting of one o
 #define K36TR_WAIT_POLL      10    /* poll/select on several descriptors */
 #define K36TR_WAIT_SIGNAL    11    /* pause/sigsuspend: any signal */
 #define K36TR_WAIT_TRACE     12    /* a tracer waiting for events */
-#define K36TR_WAIT_MAX       12
+#define K36TR_WAIT_FUTEX     13    /* a futex: a pthread lock, condition variable, semaphore
+                                    * or join; wait_arg = the word's user address */
+#define K36TR_WAIT_MAX       13
 
 /* u.prio.why */
 #define K36TR_PRIO_DEMOTE 1        /* it used up its time allotment at its level (MLFQ rule 4) */
@@ -666,6 +681,30 @@ struct k36_trace_event {
             uint64_t handler;/*     HANDLER: its address */
             int32_t sender_pid;
         } sigact;
+        struct {             /* PROC_THREAD (header: the thread created / ending) */
+            int32_t op;      /*  0 K36TR_THR_CREATE / _EXIT */
+            int32_t tgid;    /*  4 its process */
+            int32_t creator; /*  8 CREATE: the thread that called clone */
+            int32_t nthreads;/* 12 threads in the process now (after the event) */
+            int32_t status;  /* 16 EXIT: the wait status it passed to exit */
+            int32_t pad;
+            uint64_t start;  /* 24 CREATE: the new thread's stack pointer */
+        } thread;            /* 32 bytes */
+        struct {             /* FUTEX_WAIT, FUTEX_WOKE, FUTEX_WAKE (kinds 8-10); pid = the
+                              * thread on the CPU */
+            uint64_t uaddr;  /*  0 user address of the futex word */
+            uint64_t wait_ns;/*  8 WOKE: time asleep */
+            uint64_t timeout_ns; /* 16 WAIT: its time-out (0 = none) */
+            int32_t tgid;    /* 24 the thread's process */
+            int32_t other;   /* 28 WAKE: the first thread woken (0 = nobody was asleep) */
+            uint32_t val;    /* 32 WAIT: the value the word held (the thread expected it) */
+            uint32_t nwait;  /* 36 WAIT: sleepers on the word incl. this one; WAKE: before */
+            uint32_t nwoken; /* 40 WAKE: threads woken */
+            int32_t result;  /* 44 WOKE: 0 woken, -ETIMEDOUT (-110), -EINTR (-4) */
+            uint32_t nmoved; /* 48 WAKE by FUTEX_REQUEUE: sleepers moved to another word */
+            uint8_t hint;    /* 52 K36_FUTEX_HINT_*: what the C library uses the word for */
+            uint8_t pad[3];
+        } futex;             /* 56 bytes */
         uint8_t raw[88];
     } u;
 };
@@ -681,6 +720,22 @@ _Static_assert(sizeof(struct k36tr_vm_release) == 88, "k36tr_vm_release");
 _Static_assert(sizeof(struct k36tr_vm_ptalloc) == 88, "k36tr_vm_ptalloc");
 _Static_assert(sizeof(struct k36tr_vm_tlb) == 88, "k36tr_vm_tlb");
 _Static_assert(sizeof(struct k36tr_vm_frames) == 88, "k36tr_vm_frames");
+
+/* What a futex word is used for. kern36's C library passes K36_FUTEX_HINT_MAGIC | kind as
+ * the last argument (val3) of FUTEX_WAIT and FUTEX_WAKE, which Linux ignores for those two
+ * operations, so that lockwatch can say "mutex" or "condition variable"; other programs
+ * (musl) show as "futex". */
+#define K36_FUTEX_HINT_MAGIC 0x4b333600u   /* "K36" */
+#define K36_FUTEX_HINT_MASK  0xffffff00u
+#define K36_FUTEX_HINT_MUTEX 1             /* pthread_mutex_t */
+#define K36_FUTEX_HINT_COND  2             /* pthread_cond_t */
+#define K36_FUTEX_HINT_SEM   3             /* sem_t */
+#define K36_FUTEX_HINT_JOIN  4             /* pthread_join waiting for a thread to end */
+#define K36_FUTEX_HINT_ONCE  5             /* pthread_once */
+#define K36_FUTEX_HINT_EXIT  6             /* the kernel: a thread ended (CLONE_CHILD_CLEARTID) */
+#define K36_FUTEX_HINT_LOCK  7             /* the C library's own lock (malloc, stdio) */
+#define K36_FUTEX_HINT_MAX   7
+#define K36_FUTEX_HINT(k) (K36_FUTEX_HINT_MAGIC | (k))
 
 struct k36_trace_config {
     uint32_t mode;           /* K36TR_MODE_* */

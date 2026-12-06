@@ -46,7 +46,8 @@ char *vm_kinfo_text(size_t *len) {
     int nproc = 0;
     for (int k = 0; k < NPROC; k++) {
         struct proc *p = proc_table[k];
-        if (!p || !p->as || p->state == P_UNUSED || p->state == P_EMBRYO || p->state == P_DEAD) continue;
+        if (!p || !p->as || p != p->leader || p->state == P_UNUSED || p->state == P_EMBRYO ||
+            p->state == P_DEAD) continue;           /* threads share their leader's */
         pt_total += vm_pt_pages(p->as);
         rss_total += p->as->rss_pages;
         nproc++;
@@ -66,7 +67,8 @@ char *vm_kinfo_text(size_t *len) {
     vprintf_(&t, "# PID RSS_PAGES PT_PAGES VMAS VSZ_KB NAME\n");
     for (int k = 0; k < NPROC; k++) {
         struct proc *p = proc_table[k];
-        if (!p || !p->as || p->state == P_UNUSED || p->state == P_EMBRYO || p->state == P_DEAD) continue;
+        if (!p || !p->as || p != p->leader || p->state == P_UNUSED || p->state == P_EMBRYO ||
+            p->state == P_DEAD) continue;
         vprintf_(&t, "%d %lu %lu %d %lu %s\n", p->pid, p->as->rss_pages, vm_pt_pages(p->as),
                  p->as->nvmas, vm_bytes(p->as) / 1024, p->name[0] ? p->name : "-");
     }

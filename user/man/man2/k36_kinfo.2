@@ -47,6 +47,13 @@ DESCRIPTION
               interrupt lines, and the interpreter's status.
        K36_KINFO_USB (13), K36_KINFO_USB_DESC (14)
               USB root hubs and devices, and their raw descriptors.
+       K36_KINFO_CPUSTAT (15), K36_KINFO_PROCSTAT (16)
+              CPU time of the machine and per process (top(1)); a
+              process's times include all its threads.
+       K36_KINFO_THREADS (17)
+              PID TID STATE PRIO UTIME_MS STIME_MS NTHREADS NAME: one line
+              per thread of every user process (ps -L, top -H); the main
+              thread has TID = PID. See pthreads(7).
        K36_KINFO_VMSTAT (24)
               "key value" lines about memory in page frames (frames_total,
               frames_free, frames_user, frames_shared, frames_pagetable,

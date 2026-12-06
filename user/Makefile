@@ -170,10 +170,12 @@ $(patsubst %,$(ROOT)/usr/demo/src/%.c,$(DEMO_PROGS)): $(ROOT)/usr/demo/src/%.c: 
 $(addprefix $(ROOT)/usr/demo/src/,$(DEMO_HEADERS)): $(ROOT)/usr/demo/src/%.h: demo/%.h
 	@mkdir -p $(dir $@)
 	install -m 644 $< $@
+# The demos keep their symbol table (only debug information is stripped): lockwatch names
+# a thread program's mutexes and condition variables after it ("mutex counter_lock").
 $(addprefix $(ROOT)/usr/demo/,$(DEMO_PROGS)): $(ROOT)/usr/demo/%: $(B)/demoprog/%
 	@mkdir -p $(dir $@)
 	install -m 755 $< $@
-	$(STRIP) $@
+	$(STRIP) --strip-debug $@
 define alias_rule
 $(ROOT)/sbin/$(word 1,$(subst :, ,$(1))): $(B)/prog/$(word 2,$(subst :, ,$(1)))
 	@mkdir -p $$(dir $$@)

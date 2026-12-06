@@ -320,18 +320,23 @@ static int exec_script(struct proc *p, const char *path, struct exec_args *args,
     return r;
 }
 
-/* Install the finished image: from here on nothing can fail. */
+/* Install the finished image: from here on nothing can fail. In a process with several
+ * threads, the others end first and p becomes the process's only thread (thread.c). */
 static void exec_commit(struct proc *p, struct addr_space *as, const char *path, uint64_t entry,
                         uint64_t sp, const struct cred *nc) {
+    thread_exec_takeover(p);
+    /* The tid pointers point into the old image (Linux clears them at exec too): writing
+     * 0 there at exit would now hit the new program's memory. */
+    p->clear_child_tid = 0;
+    p->robust_list = 0;
     struct addr_space *old = p->as;
     if (__builtin_expect(trace_on, 0)) trace_exec(p, nc);  /* set-user-ID: stop tracing */
     p->cred = *nc;                          /* set-user-ID / set-group-ID take effect */
     p->as = as;
     if (p == cur_proc) as_switch(as);
-    if (old) {
-        if (__builtin_expect(trace_on, 0)) trace_vm_release(p, old, TRACE_VM_REL_EXEC);
-        else as_destroy(old);
-    }
+    as_put(p, old, TRACE_VM_REL_EXEC);      /* the last reference: the other threads are gone
+                                             * (unless p is a vfork child: then its parent's) */
+    proc_vfork_release(p);                  /* a vfork child: the parent may continue */
     if (p->io) io_proc_exec(p->io);         /* close FD_CLOEXEC descriptors */
     signal_exec_reset(p);
     const char *base = path;
@@ -400,6 +405,10 @@ static int exec_depth(struct proc *p, const char *path, struct exec_args *args, 
     }
     if (r == 0) r = build_stack(as, args, path, &ii, &sp);
     if (r < 0) { as_destroy(as); return r; }
+    if (p->leader->group_exit) {            /* another thread is ending the process */
+        as_destroy(as);
+        do_exit(0);
+    }
     exec_commit(p, as, path, ii.entry, sp, &nc);
     return 0;
 }

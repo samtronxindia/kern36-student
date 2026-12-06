@@ -4,7 +4,7 @@ NAME
        top - show the busiest processes, updated every few seconds
 
 SYNOPSIS
-       top [-b] [-n COUNT] [-d SECONDS] [-o cpu|mem|pid|time]
+       top [-b] [-H] [-n COUNT] [-d SECONDS] [-o cpu|mem|pid|time]
 
 DESCRIPTION
        top fills the terminal with a summary of the system and a table of
@@ -30,7 +30,10 @@ DESCRIPTION
        KiB Mem:
               physical memory: total, free and in use
 
-       The table has one line per process:
+       The table has one line per process (with -H, or after the key H,
+       one line per thread: the summary line then says Threads instead of
+       Tasks, PID is the thread's id, %CPU and TIME+ are the thread's own,
+       VIRT and RES its process's):
 
        PID     process ID
        USER    the owner (real user ID), from /etc/passwd
@@ -76,12 +79,16 @@ DESCRIPTION
        P, M, N, T
               sort by %CPU, by resident memory, by PID, by CPU time
 
+       H      threads on or off (as -H)
+
        h, ?   show the keys
 
 OPTIONS
        -b     batch mode: print plain text (no screen control) and do not
               read the keyboard; for scripts and logs. Used automatically
               when standard output is not a terminal.
+
+       -H     one line per thread instead of per process (pthreads(7))
 
        -n COUNT
               stop after COUNT updates (default with -b: 1)
@@ -101,6 +108,7 @@ EXAMPLES
        top -b -n 1 | head    one snapshot, the busiest processes
        spin 30 >/dev/null & top
                              see a CPU-bound process at the top
+       top -H                every thread (thread-race: two at 50%)
 
 EXIT STATUS
        0 normally, 1 if the process information is not available, 2 for
@@ -117,4 +125,4 @@ DIFFERENCES FROM LINUX
        Linux's 20 + nice.
 
 SEE ALSO
-       ps(1), kill(1), free(1), uptime(1), time(1)
+       ps(1), kill(1), free(1), uptime(1), time(1), pthreads(7)

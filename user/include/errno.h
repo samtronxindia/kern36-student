@@ -1,7 +1,10 @@
 /* errno.h - Linux x86_64 errno values (the kern36 ABI uses the same numbers). */
 #ifndef _ERRNO_H
 #define _ERRNO_H
-extern int errno;
+/* errno is per thread: each thread has its own (in its thread control block, see
+ * libc/pthread.c). A program with one thread uses one static int, as before. */
+int *__errno_location(void);
+#define errno (*__errno_location())
 #define EPERM 1
 #define ENOENT 2
 #define ESRCH 3

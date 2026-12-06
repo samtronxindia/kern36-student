@@ -30,8 +30,14 @@ static int clock_ns(long clk, uint64_t *out) {
     case CLOCK_REALTIME: case CLOCK_REALTIME_COARSE: *out = vfs_now_ns(); return 0;
     case CLOCK_MONOTONIC: case CLOCK_MONOTONIC_RAW: case CLOCK_MONOTONIC_COARSE: case CLOCK_BOOTTIME:
         *out = timer_ns(); return 0;
-    case CLOCK_PROCESS_CPUTIME_ID: case CLOCK_THREAD_CPUTIME_ID:
+    case CLOCK_THREAD_CPUTIME_ID:               /* the calling thread's own CPU time */
         *out = cur_proc->cpu_ticks * (NS / TIMER_HZ); return 0;
+    case CLOCK_PROCESS_CPUTIME_ID: {            /* all threads of the process together */
+        uint64_t ticks, u, s;
+        thread_group_times(cur_proc, &ticks, &u, &s);
+        *out = ticks * (NS / TIMER_HZ);
+        return 0;
+    }
     default: return -EINVAL;
     }
 }

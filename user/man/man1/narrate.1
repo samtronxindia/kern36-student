@@ -62,10 +62,12 @@ DESCRIPTION
 OPTIONS
        -k KINDS
               Comma-separated kinds to show: sched (ready, run, stop,
-              prio), proc (fork, exec, exit, wait, orphan, signal), each of
-              those single words, vm, alloc, sync, blkio and fs (the memory
-              and I/O events, when the kernel records them), syscall, irq,
-              timer, fault, switch, or all. Default:
+              prio), proc (fork, exec, exit, wait, orphan, signal, thread),
+              each of those single words, vm, alloc, sync, blkio and fs
+              (the memory and I/O events, when the kernel records them),
+              futex (threads waiting for and waking each other: pthread
+              mutexes, condition variables, semaphores; part of sync),
+              syscall, irq, timer, fault, switch, or all. Default:
               sched,proc,vm,sync,blkio,fs.
        -v     More detail: how long a process waited, ran or slept, its
               CPU time, the policy, the system call it blocked in, and the

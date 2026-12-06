@@ -77,6 +77,13 @@
  * for children it has waited for; KTHREAD 1 for kernel threads, e.g.
  * "7 R 1520 230 0 0 412 2060 0 spin" */
 #define K36_KINFO_PROCSTAT     16
+/* Addition (threads, kernel/proc/acct.c): PID TID STATE PRIO UTIME_MS STIME_MS NTHREADS
+ * NAME, one line per thread of every user process (PID = the process, TID = the thread;
+ * the main thread has TID = PID). STATE R/S/D as above, Z for a main thread that has
+ * ended while other threads run; PRIO = the scheduling policy's level (as in ps);
+ * NTHREADS = live threads of the process. PROCSTAT and CPUSTAT ("tasks") count processes;
+ * CPUSTAT's "threads" line counts the live user threads. e.g. "31 33 R 0 1520 3 4 race" */
+#define K36_KINFO_THREADS      17
 /* --- Addition (tracing, kernel/lib/printk.c, docs/tracing.md). Number 20, leaving 15-19
  * for other additions. --- */
 /* The kernel log (dmesg): raw text, NOT columns and no '#' header. Everything the kernel

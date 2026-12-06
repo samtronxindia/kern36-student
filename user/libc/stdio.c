@@ -7,7 +7,15 @@
  * Switching direction flushes pending writes, or seeks back over unread bytes.
  * Buffering modes: _IONBF (stderr), _IOLBF (a stream on a terminal: flushed at every '\n'
  * and before reading from any stream), _IOFBF (everything else: flushed when full).
- * All open streams are on a linked list so exit() can flush them. */
+ * All open streams are on a linked list so exit() can flush them.
+ *
+ * Threads: every stream has its own lock (recursive, libc/pthread.c), taken by each public
+ * function, so a printf from one thread is never mixed into another's line, and a thread
+ * blocked reading stdin does not hold up the others writing stdout, nor a fork() in another
+ * thread (see rd and __stdio_fork). The list of open
+ * streams has one more lock (__stdio_lock). Flushing OTHER streams (before a read, at exit)
+ * only takes the ones that are free, so two streams' locks are never waited for in
+ * opposite orders. Without threads no lock is ever taken. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +23,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <limits.h>
+#include <time.h>
 #include "internal.h"
 
 enum {
@@ -34,12 +43,15 @@ struct _k36_file {
     size_t rpos, rlen;      /* read buffer window */
     size_t wlen;            /* pending output */
     struct _k36_file *next;
+    struct __libc_lock lock; /* threads: one thread at a time in this stream */
+    volatile int reading;   /* threads: the lock's owner is blocked in read() (see rd) */
+    int fork_held;          /* __stdio_fork took the lock */
 };
 
 static unsigned char stdin_buf[BUFSIZ], stdout_buf[BUFSIZ];
-static struct _k36_file f_stdin = { 0, F_READ | F_STATIC, _IOFBF, -1, stdin_buf, BUFSIZ, 0, 0, 0, 0 };
-static struct _k36_file f_stdout = { 1, F_WRITE | F_STATIC, _IOFBF, -1, stdout_buf, BUFSIZ, 0, 0, 0, 0 };
-static struct _k36_file f_stderr = { 2, F_WRITE | F_STATIC | F_SETUP, _IONBF, -1, 0, 0, 0, 0, 0, 0 };
+static struct _k36_file f_stdin = { 0, F_READ | F_STATIC, _IOFBF, -1, stdin_buf, BUFSIZ, 0, 0, 0, 0, { 0, 0, 0 }, 0, 0 };
+static struct _k36_file f_stdout = { 1, F_WRITE | F_STATIC, _IOFBF, -1, stdout_buf, BUFSIZ, 0, 0, 0, 0, { 0, 0, 0 }, 0, 0 };
+static struct _k36_file f_stderr = { 2, F_WRITE | F_STATIC | F_SETUP, _IONBF, -1, 0, 0, 0, 0, 0, 0, { 0, 0, 0 }, 0, 0 };
 FILE *stdin = &f_stdin, *stdout = &f_stdout, *stderr = &f_stderr;
 static FILE *open_list; /* streams from fopen/fdopen */
 
@@ -88,24 +100,67 @@ static void drop_read(FILE *f) {
     f->ungot = -1;
 }
 
-int fflush(FILE *f) {
-    if (!f) { flush_all(); return 0; }
+static int fflush_nl(FILE *f) {
     if (f->wlen) return flush_write(f);
     if (f->rlen > f->rpos || f->ungot >= 0) drop_read(f);
     return 0;
 }
 
+int fflush(FILE *f) {
+    if (!f) { flush_all(); return 0; }
+    __libc_lock(&f->lock);
+    int r = fflush_nl(f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+/* Flush every stream that has output and that no other thread is using right now. */
 static void flush_all(void) {
-    fflush(stdout);
+    if (__libc_trylock(&f_stdout.lock)) {
+        fflush_nl(stdout);
+        __libc_unlock(&f_stdout.lock);
+    }
+    __libc_lock(&__stdio_lock);
     for (FILE *f = open_list; f; f = f->next)
-        if (f->wlen) flush_write(f);
+        if (f->wlen && __libc_trylock(&f->lock)) {
+            flush_write(f);
+            __libc_unlock(&f->lock);
+        }
+    __libc_unlock(&__stdio_lock);
 }
 
 /* Before blocking on input, push out line-buffered output (the prompt before a read). */
 static void flush_linebuffered(void) {
-    if (f_stdout.mode == _IOLBF && f_stdout.wlen) flush_write(&f_stdout);
+    if (f_stdout.mode == _IOLBF && f_stdout.wlen && __libc_trylock(&f_stdout.lock)) {
+        if (f_stdout.wlen) flush_write(&f_stdout);
+        __libc_unlock(&f_stdout.lock);
+    }
+    if (!open_list || !__libc_trylock(&__stdio_lock)) return;  /* (we may hold a stream's lock) */
     for (FILE *f = open_list; f; f = f->next)
-        if (f->mode == _IOLBF && f->wlen) flush_write(f);
+        if (f->mode == _IOLBF && f->wlen && __libc_trylock(&f->lock)) {
+            flush_write(f);
+            __libc_unlock(&f->lock);
+        }
+    __libc_unlock(&__stdio_lock);
+}
+
+/* read() for a stream, with its lock held. With threads, a reader can sleep here for ever
+ * (stdin), so it says so in f->reading: fork() in another thread does not wait for this
+ * lock (__stdio_fork). The stream's fields are not changed while reading is set, and to
+ * clear it the reader takes __stdio_lock, which fork() holds from before its check to after
+ * the copy: so the child gets the stream as it was before the read, never half-updated. */
+static ssize_t rd(FILE *f, void *buf, size_t n) {
+    ssize_t r;
+    f->reading = 1;
+    do r = read(f->fd, buf, n); while (r < 0 && errno == EINTR);
+    if (__libc_threaded) {
+        int e = errno;
+        __libc_lock(&__stdio_lock);
+        f->reading = 0;
+        __libc_unlock(&__stdio_lock);
+        errno = e;
+    } else f->reading = 0;
+    return r;
 }
 
 /* Refill the read buffer. Returns the number of bytes now available, 0 on EOF/error. */
@@ -116,21 +171,19 @@ static size_t fill(FILE *f) {
     flush_linebuffered();
     if (!f->buf) { /* unbuffered input: a one-byte buffer in the ungot slot */
         unsigned char c;
-        ssize_t r;
-        do r = read(f->fd, &c, 1); while (r < 0 && errno == EINTR);
+        ssize_t r = rd(f, &c, 1);
         if (r <= 0) { f->flags |= r == 0 ? F_EOF : F_ERR; return 0; }
         f->ungot = c;
         return 1;
     }
-    ssize_t r;
-    do r = read(f->fd, f->buf, f->size); while (r < 0 && errno == EINTR);
+    ssize_t r = rd(f, f->buf, f->size);
     if (r <= 0) { f->flags |= r == 0 ? F_EOF : F_ERR; f->rpos = f->rlen = 0; return 0; }
     f->rpos = 0;
     f->rlen = (size_t)r;
     return (size_t)r;
 }
 
-int fgetc(FILE *f) {
+static int fgetc_nl(FILE *f) {
     if (f->ungot >= 0) { int c = f->ungot; f->ungot = -1; return c; }
     if (f->rpos < f->rlen) return f->buf[f->rpos++];
     if (!fill(f)) return EOF;
@@ -140,7 +193,7 @@ int fgetc(FILE *f) {
 int getc(FILE *f) { return fgetc(f); }
 int getchar(void) { return fgetc(stdin); }
 
-int ungetc(int c, FILE *f) {
+static int ungetc_nl(int c, FILE *f) {
     if (c == EOF) return EOF;
     if (f->ungot >= 0) {
         if (f->rpos > 0) { f->buf[--f->rpos] = (unsigned char)f->ungot; }
@@ -151,7 +204,7 @@ int ungetc(int c, FILE *f) {
     return (unsigned char)c;
 }
 
-size_t fread(void *restrict p, size_t size, size_t n, FILE *restrict f) {
+static size_t fread_nl(void *restrict p, size_t size, size_t n, FILE *restrict f) {
     if (!size || !n) return 0;
     if (n > (size_t)-1 / size) { errno = EOVERFLOW; f->flags |= F_ERR; return 0; }
     size_t want = size * n, got = 0;
@@ -171,8 +224,7 @@ size_t fread(void *restrict p, size_t size, size_t n, FILE *restrict f) {
             /* large request: read straight into the caller's memory */
             if (f->wlen && flush_write(f) < 0) break;
             flush_linebuffered();
-            ssize_t r;
-            do r = read(f->fd, out + got, want - got); while (r < 0 && errno == EINTR);
+            ssize_t r = rd(f, out + got, want - got);
             if (r <= 0) { f->flags |= r == 0 ? F_EOF : F_ERR; break; }
             got += (size_t)r;
             continue;
@@ -183,7 +235,7 @@ size_t fread(void *restrict p, size_t size, size_t n, FILE *restrict f) {
     return got / size;
 }
 
-char *fgets(char *restrict s, int n, FILE *restrict f) {
+static char *fgets_nl(char *restrict s, int n, FILE *restrict f) {
     if (n <= 0) return 0;
     int i = 0;
     while (i < n - 1) {
@@ -197,7 +249,7 @@ char *fgets(char *restrict s, int n, FILE *restrict f) {
     return s;
 }
 
-ssize_t getdelim(char **restrict line, size_t *restrict cap, int delim, FILE *restrict f) {
+static ssize_t getdelim_nl(char **restrict line, size_t *restrict cap, int delim, FILE *restrict f) {
     if (!line || !cap) { errno = EINVAL; return -1; }
     size_t len = 0;
     for (;;) {
@@ -248,12 +300,12 @@ static size_t put_bytes(FILE *f, const char *p, size_t n) {
     return n;
 }
 
-size_t fwrite(const void *restrict p, size_t size, size_t n, FILE *restrict f) {
+static size_t fwrite_nl(const void *restrict p, size_t size, size_t n, FILE *restrict f) {
     if (!size || !n) return 0;
     return put_bytes(f, p, size * n) / size;
 }
 
-int fputc(int c, FILE *f) {
+static int fputc_nl(int c, FILE *f) {
     unsigned char ch = (unsigned char)c;
     /* fast path: room in the buffer and not line-buffered at a newline */
     if ((f->flags & F_SETUP) && f->buf && f->mode == _IOFBF && f->wlen < f->size && !(f->rlen > f->rpos) && f->ungot < 0) {
@@ -264,11 +316,11 @@ int fputc(int c, FILE *f) {
 }
 int putc(int c, FILE *f) { return fputc(c, f); }
 int putchar(int c) { return fputc(c, stdout); }
-int fputs(const char *restrict s, FILE *restrict f) {
+static int fputs_nl(const char *restrict s, FILE *restrict f) {
     size_t n = strlen(s);
     return put_bytes(f, s, n) == n ? 1 : EOF;
 }
-int puts(const char *s) {
+static int puts_nl(const char *s) {
     if (fputs(s, stdout) == EOF) return EOF;
     return fputc('\n', stdout) == EOF ? EOF : 1;
 }
@@ -276,7 +328,7 @@ int puts(const char *s) {
 /* ---- printf to streams ------------------------------------------------------------ */
 static void file_put(struct __fmt_sink *s, const char *p, size_t n) { put_bytes(s->ctx, p, n); }
 
-int vfprintf(FILE *restrict f, const char *restrict fmt, va_list ap) {
+static int vfprintf_nl(FILE *restrict f, const char *restrict fmt, va_list ap) {
     struct __fmt_sink s = { file_put, 0, f };
     int err0 = f->flags & F_ERR;
     int r = __vformat(&s, fmt, ap);
@@ -325,8 +377,10 @@ FILE *fdopen(int fd, const char *mode) {
     f->flags = ff;
     f->mode = _IOFBF;
     f->ungot = -1;
+    __libc_lock(&__stdio_lock);
     f->next = open_list;
     open_list = f;
+    __libc_unlock(&__stdio_lock);
     __stdio_exit_hook = flush_all;
     return f;
 }
@@ -350,17 +404,22 @@ static void release(FILE *f) {
 
 int fclose(FILE *f) {
     int r = 0;
+    __libc_lock(&__stdio_lock);     /* lock order: the list, then a stream */
+    __libc_lock(&f->lock);
     if (f->wlen && flush_write(f) < 0) r = EOF;
     if (close(f->fd) < 0) r = EOF;
+    if (!(f->flags & F_STATIC))
+        for (FILE **pp = &open_list; *pp; pp = &(*pp)->next)
+            if (*pp == f) { *pp = f->next; break; }
+    __libc_unlock(&f->lock);
+    __libc_unlock(&__stdio_lock);
     if (f->flags & F_STATIC) { f->flags |= F_ERR; return r; }
-    for (FILE **pp = &open_list; *pp; pp = &(*pp)->next)
-        if (*pp == f) { *pp = f->next; break; }
     release(f);
     free(f);
     return r;
 }
 
-FILE *freopen(const char *path, const char *mode, FILE *f) {
+static FILE *freopen_nl(const char *path, const char *mode, FILE *f) {
     int of, ff;
     if (parse_mode(mode, &of, &ff) < 0) return 0;
     fflush(f);
@@ -377,7 +436,7 @@ FILE *freopen(const char *path, const char *mode, FILE *f) {
     return f;
 }
 
-int setvbuf(FILE *f, char *buf, int mode, size_t size) {
+static int setvbuf_nl(FILE *f, char *buf, int mode, size_t size) {
     if (mode != _IONBF && mode != _IOLBF && mode != _IOFBF) return -1;
     fflush(f);
     release(f);
@@ -402,7 +461,7 @@ int feof(FILE *f) { return (f->flags & F_EOF) != 0; }
 int ferror(FILE *f) { return (f->flags & F_ERR) != 0; }
 void clearerr(FILE *f) { f->flags &= ~(F_EOF | F_ERR); }
 
-int fseeko(FILE *f, off_t off, int whence) {
+static int fseeko_nl(FILE *f, off_t off, int whence) {
     if (f->wlen && flush_write(f) < 0) return -1;
     if (whence == SEEK_CUR) off -= (off_t)(f->rlen - f->rpos) + (f->ungot >= 0);
     f->rpos = f->rlen = 0;
@@ -413,7 +472,7 @@ int fseeko(FILE *f, off_t off, int whence) {
 }
 int fseek(FILE *f, long off, int whence) { return fseeko(f, off, whence); }
 
-off_t ftello(FILE *f) {
+static off_t ftello_nl(FILE *f) {
     off_t pos = lseek(f->fd, 0, SEEK_CUR);
     if (pos < 0) return -1;
     return pos - (off_t)(f->rlen - f->rpos) - (f->ungot >= 0) + (off_t)f->wlen;
@@ -437,4 +496,137 @@ FILE *tmpfile(void) {
     FILE *f = fdopen(fd, "w+");
     if (!f) close(fd);
     return f;
+}
+
+/* ---- the public functions: the stream's lock around the work (see the top) ---------- */
+int fgetc(FILE *f) {
+    __libc_lock(&f->lock);
+    int r = fgetc_nl(f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+int ungetc(int c, FILE *f) {
+    __libc_lock(&f->lock);
+    int r = ungetc_nl(c, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+size_t fread(void *restrict p, size_t size, size_t n, FILE *restrict f) {
+    __libc_lock(&f->lock);
+    size_t r = fread_nl(p, size, n, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+char *fgets(char *restrict s, int n, FILE *restrict f) {
+    __libc_lock(&f->lock);
+    char * r = fgets_nl(s, n, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+ssize_t getdelim(char **restrict line, size_t *restrict cap, int delim, FILE *restrict f) {
+    __libc_lock(&f->lock);
+    ssize_t r = getdelim_nl(line, cap, delim, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+size_t fwrite(const void *restrict p, size_t size, size_t n, FILE *restrict f) {
+    __libc_lock(&f->lock);
+    size_t r = fwrite_nl(p, size, n, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+int fputc(int c, FILE *f) {
+    __libc_lock(&f->lock);
+    int r = fputc_nl(c, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+int fputs(const char *restrict s, FILE *restrict f) {
+    __libc_lock(&f->lock);
+    int r = fputs_nl(s, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+int puts(const char *s) {
+    __libc_lock(&stdout->lock);
+    int r = puts_nl(s);
+    __libc_unlock(&stdout->lock);
+    return r;
+}
+
+int vfprintf(FILE *restrict f, const char *restrict fmt, va_list ap) {
+    __libc_lock(&f->lock);
+    int r = vfprintf_nl(f, fmt, ap);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+FILE *freopen(const char *path, const char *mode, FILE *f) {
+    __libc_lock(&f->lock);
+    FILE * r = freopen_nl(path, mode, f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+int setvbuf(FILE *f, char *buf, int mode, size_t size) {
+    __libc_lock(&f->lock);
+    int r = setvbuf_nl(f, buf, mode, size);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+int fseeko(FILE *f, off_t off, int whence) {
+    __libc_lock(&f->lock);
+    int r = fseeko_nl(f, off, whence);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+off_t ftello(FILE *f) {
+    __libc_lock(&f->lock);
+    off_t r = ftello_nl(f);
+    __libc_unlock(&f->lock);
+    return r;
+}
+
+/* fork() with threads (libc/pthread.c): take every stream's lock before the fork, so that
+ * no stream is copied into the child in the middle of another thread's update, then
+ * release them in the parent and reset them in the child (where the owners do not exist).
+ * A stream whose owner is blocked in read() (rd above: another thread waiting for input
+ * on stdin, a pipe, ...) is not waited for: it may never get input, and its fields are
+ * consistent while it waits. phase 0 = before, 1 = parent after, 2 = child after. */
+static void fork_lock(FILE *f) {
+    while (!__libc_trylock(&f->lock)) {
+        if (f->reading) return;                 /* blocked in read(): skip it */
+        struct timespec t = { 0, 1000000 };     /* busy for a moment (a write): try again */
+        nanosleep(&t, 0);
+    }
+    f->fork_held = 1;
+}
+static void fork_unlock(FILE *f, int phase) {
+    static const struct __libc_lock fresh = { 0, 0, 0 };
+    if (phase == 2) { f->lock = fresh; f->reading = 0; }
+    else if (f->fork_held) __libc_unlock(&f->lock);
+    f->fork_held = 0;
+}
+void __stdio_fork(int phase) {
+    static FILE *const fixed[3] = { &f_stdin, &f_stdout, &f_stderr };
+    if (phase == 0) {
+        __libc_lock(&__stdio_lock);
+        for (int i = 0; i < 3; i++) fork_lock(fixed[i]);
+        for (FILE *f = open_list; f; f = f->next) fork_lock(f);
+        return;
+    }
+    struct __libc_lock fresh = { 0, 0, 0 };
+    for (FILE *f = open_list; f; f = f->next) fork_unlock(f, phase);
+    for (int i = 0; i < 3; i++) fork_unlock(fixed[i], phase);
+    if (phase == 1) __libc_unlock(&__stdio_lock); else __stdio_lock = fresh;
 }

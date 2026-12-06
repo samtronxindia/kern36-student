@@ -73,7 +73,7 @@ long sys_geteuid(long a, long b, long c, long d, long e, long f) { (void)a; ARGS
 long sys_getgid(long a, long b, long c, long d, long e, long f) { (void)a; ARGS1; return cur_proc->cred.gid; }
 long sys_getegid(long a, long b, long c, long d, long e, long f) { (void)a; ARGS1; return cur_proc->cred.egid; }
 
-long sys_setuid(long a, long b, long c, long d, long e, long f) {
+static long do_setuid(long a, long b, long c, long d, long e, long f) {
     ARGS1;
     struct cred *cr = &cur_proc->cred;
     if (bad_id(a)) return -EINVAL;
@@ -83,7 +83,7 @@ long sys_setuid(long a, long b, long c, long d, long e, long f) {
     return -EPERM;
 }
 
-long sys_setgid(long a, long b, long c, long d, long e, long f) {
+static long do_setgid(long a, long b, long c, long d, long e, long f) {
     ARGS1;
     struct cred *cr = &cur_proc->cred;
     if (bad_id(a)) return -EINVAL;
@@ -106,25 +106,25 @@ static long set_re(uint32_t *r, uint32_t *e, uint32_t *s, long nr, long ne, int 
     return 0;
 }
 
-long sys_setreuid(long a, long b, long c, long d, long e, long f) {
+static long do_setreuid(long a, long b, long c, long d, long e, long f) {
     ARGS2;
     struct cred *cr = &cur_proc->cred;
     return set_re(&cr->uid, &cr->euid, &cr->suid, a, b, cr->euid == 0);
 }
 
-long sys_setregid(long a, long b, long c, long d, long e, long f) {
+static long do_setregid(long a, long b, long c, long d, long e, long f) {
     ARGS2;
     struct cred *cr = &cur_proc->cred;
     return set_re(&cr->gid, &cr->egid, &cr->sgid, a, b, cr->euid == 0);
 }
 
-long sys_setresuid(long a, long b, long c, long d, long e, long f) {
+static long do_setresuid(long a, long b, long c, long d, long e, long f) {
     ARGS3;
     struct cred *cr = &cur_proc->cred;
     return set_res(&cr->uid, &cr->euid, &cr->suid, a, b, c, cr->euid == 0);
 }
 
-long sys_setresgid(long a, long b, long c, long d, long e, long f) {
+static long do_setresgid(long a, long b, long c, long d, long e, long f) {
     ARGS3;
     struct cred *cr = &cur_proc->cred;
     return set_res(&cr->gid, &cr->egid, &cr->sgid, a, b, c, cr->euid == 0);
@@ -160,7 +160,7 @@ long sys_getgroups(long size, long ulist, long c, long d, long e, long f) {
 }
 
 /* setgroups(size, list): root only. The list is copied completely before anything changes. */
-long sys_setgroups(long size, long ulist, long c, long d, long e, long f) {
+static long do_setgroups(long size, long ulist, long c, long d, long e, long f) {
     ARGS2;
     struct cred *cr = &cur_proc->cred;
     if (cr->euid != 0) return -EPERM;
@@ -172,6 +172,23 @@ long sys_setgroups(long size, long ulist, long c, long d, long e, long f) {
     cr->ngroups = (uint32_t)size;
     return 0;
 }
+
+/* Credentials belong to the PROCESS (POSIX): a change made by one thread is copied to all
+ * its threads (thread.c). Linux keeps them per thread and makes the C library broadcast
+ * the change with signals; doing it here is simpler and gives the same result. */
+#define SYNCED(name)                                                                     \
+    long sys_##name(long a, long b, long c, long d, long e, long f) {                    \
+        long r = do_##name(a, b, c, d, e, f);                                            \
+        if (r == 0) thread_group_sync(cur_proc, SYNC_CRED);                              \
+        return r;                                                                        \
+    }
+SYNCED(setuid)
+SYNCED(setgid)
+SYNCED(setreuid)
+SYNCED(setregid)
+SYNCED(setresuid)
+SYNCED(setresgid)
+SYNCED(setgroups)
 
 /* ---- set-user-ID / set-group-ID execution (called by exec.c) ------------------------------ */
 

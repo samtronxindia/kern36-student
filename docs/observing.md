@@ -74,6 +74,15 @@ only then is it safe:
     [    0.024475] journal: transaction 145 is COMMITTED and flushed: it survives a crash now, even though its blocks are not at their home places yet
     ...
 
+**7. Threads waiting for each other.** Two threads, one mutex: the kernel hears of the lock
+only when a thread must wait and when the holder wakes it ("31:33" is process 31, thread 33):
+
+    $ lockwatch thread-race -l -n 300000
+    [    0.017466] thread-race(37:39) must WAIT for mutex counter_lock: another thread holds it
+    [    0.017561] thread-race(37:38) releases mutex counter_lock and wakes thread-race(39) (1 waiting)
+    [    0.023079] thread-race(37:39) wakes up from mutex counter_lock after 5.6 ms and tries to take it again
+    ...
+
 `demo` lists all the demonstration programs, `demo -i NAME` says what each shows and what
 to point at; `man observing` is this tour inside the system.
 
@@ -103,9 +112,10 @@ commands to type, real output and what to say.
 
 The kernel records events into a ring buffer (docs/tracing.md): system calls,
 interrupts and faults since round 1, and since round 2 the concepts themselves: a process
-becomes ready, is picked, stops running and why (kinds 16-23), fork/exec/exit/wait/orphans
-and signals (24-31), virtual memory (32-47) and synchronization, disk I/O and the file
-system (48-63). Each hook costs one predictable test when tracing is off. The viewers
+becomes ready, is picked, stops running and why (kinds 16-23), fork/exec/exit/wait/orphans,
+signals and threads being created or ending (24-31), virtual memory (32-47) and
+synchronization, disk I/O and the file system (48-63), and threads waiting for and waking
+each other through futexes (8-10). Each hook costs one predictable test when tracing is off. The viewers
 below start a session for one command (`VIEWER CMD...`), a process (`-p PID`) or, as
 root, the whole system (`-a`), and turn every event into plain words, one line per event.
 They share one library, `user/lib/watch.{c,h}`, so their options and keys are the same.
@@ -135,7 +145,7 @@ command line selects a policy, and root can switch at run time (`schedwatch -P`)
 | `pagewatch` | every page fault, region, frame; fork/exec/mmap/brk | `-w` translation, `-m` map, `-A` frames, `-f` | pagewatch(1) |
 | `memwatch` | physical memory over time, per process | `-b`, `-p`, `-d MS`, `-n N` | memwatch(1) |
 | `mallocwatch` | the malloc heap after every call (its own `-s`, `-S`: ENTER per call, no kernel pacing) | `-v`, `-w WIDTH` | mallocwatch(1) |
-| `lockwatch` | locks, condition variables, pipes that block; summary | `-q`; `-a CMD` system-wide while CMD runs | lockwatch(1) |
+| `lockwatch` | locks, condition variables, pipes that block, pthread mutexes/condition variables/semaphores that make a thread wait; summary | `-q`; `-a CMD` system-wide while CMD runs | lockwatch(1) |
 | `iowatch` | every disk request, sequential or a jump; the journal | `-j`, `-q`; `-a CMD` | iowatch(1) |
 | `strace`, `ktrace`, `dmesg` | system calls, every entry into the kernel, the kernel log | see docs/tracing.md | strace(1), ktrace(1), dmesg(1) |
 
@@ -160,6 +170,9 @@ frame accounting is `-A` (`-a` is the whole system, as everywhere).
 | copy-on-write (fork, 5 and 21) | `pagewatch` | vm-cow | docs/observe-vm.md |
 | memory allocation (17) | `mallocwatch` | alloc-coalesce, alloc-fragmentation, vm-brk | docs/observe-vm.md |
 | locks and condition variables (28-30) | `lockwatch` | sync-race, sync-prodcons, sync-pipe-eof, sync-deadlock | docs/observe-iosync.md |
+| threads, races, mutexes, condition variables (26-30) | `lockwatch`, `ps -L`, `top -H`, `narrate -k thread,futex` | thread-race, thread-prodcons (`-m if`, `-m onecv`) | docs/observe-iosync.md section 5 |
+| semaphores (31) | `lockwatch` | thread-sem | docs/observe-iosync.md section 5 |
+| deadlock (32) | `lockwatch` | thread-deadlock, sync-deadlock | docs/observe-iosync.md |
 | disk I/O, sequential and random (36-37) | `iowatch` | io-sequential, io-random | docs/observe-iosync.md |
 | journaling, crash consistency (42) | `iowatch -j` | io-fsync, io-journal-crash.sh (a script, see the guide) | docs/observe-iosync.md |
 

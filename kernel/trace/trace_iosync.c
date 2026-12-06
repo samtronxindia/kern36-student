@@ -31,6 +31,8 @@ _Static_assert(sizeof(((struct k36_trace_event *)0)->u.pipe) <= 88, "u.pipe fits
 _Static_assert(sizeof(((struct k36_trace_event *)0)->u.blk) <= 88, "u.blk fits");
 _Static_assert(sizeof(((struct k36_trace_event *)0)->u.fsj) <= 88, "u.fsj fits");
 _Static_assert(sizeof(((struct k36_trace_event *)0)->u.fsm) <= 88, "u.fsm fits");
+_Static_assert(sizeof(((struct k36_trace_event *)0)->u.futex) <= 88, "u.futex fits");
+_Static_assert(sizeof(((struct k36_trace_event *)0)->u.thread) <= 88, "u.thread fits");
 _Static_assert(__builtin_offsetof(struct k36_trace_event, u.sync.name) == 80, "u.sync.name offset");
 
 /* ---- locks and condition variables ------------------------------------------------- */
@@ -117,6 +119,53 @@ void trace_cv_signal(struct condvar *cv, int broadcast) {
     e.u.sync.nwait = n;
     e.u.sync.nwoken = broadcast ? n : (n ? 1 : 0);
     e.u.sync.other_pid = cv->wq.head ? cv->wq.head->pid : 0;
+    trace_ext_emit(&e);
+}
+
+/* ---- futexes: thread synchronization in user space (kernel/proc/thread.c) -------------
+ * The C library's locks only call the kernel when a thread must sleep or wake somebody,
+ * so these events show exactly the contended moments: a thread that blocks on a mutex
+ * held by another thread, sleeps on a condition variable, is woken by an unlock, a signal
+ * or a broadcast. Mask K36TR_M_SYNC (with the kernel's own locks), kinds 8-10. */
+
+static void futex_fill(struct k36_trace_event *e, int kind, uint64_t uaddr, uint8_t hint) {
+    trace_ext_header(e, kind);
+    e->u.futex.uaddr = uaddr;
+    e->u.futex.tgid = cur_proc ? cur_proc->tgid : 0;
+    e->u.futex.hint = hint;
+}
+
+uint64_t trace_futex_wait(uint64_t uaddr, uint32_t val, uint64_t timeout_ns, uint8_t hint,
+                          unsigned nwait) {
+    if (!trace_ext_wanted(K36TR_M_SYNC)) return 0;
+    struct k36_trace_event e;
+    futex_fill(&e, K36TR_EV_FUTEX_WAIT, uaddr, hint);
+    e.u.futex.val = val;
+    e.u.futex.timeout_ns = timeout_ns;
+    e.u.futex.nwait = nwait;
+    trace_ext_emit(&e);
+    return e.ts_ns ? e.ts_ns : 1;
+}
+
+void trace_futex_woke(uint64_t uaddr, uint64_t t0, int result, uint8_t hint) {
+    if (!t0 || !trace_ext_wanted(K36TR_M_SYNC)) return;
+    struct k36_trace_event e;
+    futex_fill(&e, K36TR_EV_FUTEX_WOKE, uaddr, hint);
+    uint64_t now = timer_ns();
+    e.u.futex.wait_ns = now > t0 ? now - t0 : 0;
+    e.u.futex.result = result;
+    trace_ext_emit(&e);
+}
+
+void trace_futex_wake(uint64_t uaddr, int nwoken, int first, unsigned before, uint8_t hint,
+                      int moved) {
+    if (!trace_ext_wanted(K36TR_M_SYNC)) return;
+    struct k36_trace_event e;
+    futex_fill(&e, K36TR_EV_FUTEX_WAKE, uaddr, hint);
+    e.u.futex.nwoken = (uint32_t)nwoken;
+    e.u.futex.other = first;
+    e.u.futex.nwait = before;
+    e.u.futex.nmoved = (uint32_t)moved;
     trace_ext_emit(&e);
 }
 

@@ -91,6 +91,7 @@ const char *tfs_wait_what(int w) {
     case K36TR_WAIT_POLL: return "one of several descriptors (poll/select)";
     case K36TR_WAIT_SIGNAL: return "a signal";
     case K36TR_WAIT_TRACE: return "trace events";
+    case K36TR_WAIT_FUTEX: return "another thread (a pthread lock, condition variable or semaphore)";
     }
     return "an event in the kernel";
 }
@@ -120,6 +121,7 @@ const char *tfs_kind_name(int kind) {
     case K36TR_EV_PROC_ORPHAN: return "orphan";
     case K36TR_EV_PROC_SIGNAL: return "signal";
     case K36TR_EV_PROC_SIGACT: return "sigact";
+    case K36TR_EV_PROC_THREAD: return "thread";
     }
     return NULL;
 }
@@ -155,6 +157,10 @@ static void blocked_on(struct out *o, int waited, int64_t arg, int nr, const cha
     case K36TR_WAIT_POLL: add(o, "waiting for one of several descriptors (poll/select)"); return;
     case K36TR_WAIT_SIGNAL: add(o, "waiting for a signal"); return;
     case K36TR_WAIT_TRACE: add(o, "waiting for trace events"); return;
+    case K36TR_WAIT_FUTEX:
+        add(o, "waiting for another thread (futex 0x%llx: a pthread mutex, condition variable, "
+            "semaphore or join)", (unsigned long long)arg);
+        return;
     }
     const char *n = nr >= 0 ? tf_syscall_name(nr) : NULL;
     if (n && object && object[0]) add(o, "waiting in %s() on a %s", n, object);
@@ -182,6 +188,7 @@ static void woke_because(struct out *o, int why, int waited) {
     case K36TR_WAIT_POLL: add(o, "a descriptor became ready"); return;
     case K36TR_WAIT_SIGNAL: add(o, "a signal arrived"); return;
     case K36TR_WAIT_TRACE: add(o, "trace events arrived"); return;
+    case K36TR_WAIT_FUTEX: add(o, "another thread woke it (unlock, signal, post or exit)"); return;
     }
     add(o, "what it waited for happened");
 }
@@ -301,6 +308,19 @@ static void fmt_fork(struct out *o, const struct k36_trace_event *e) {
     who(o, e->pid, e->comm, 0, 0);
     add(o, " calls fork: new child pid %d, a copy of itself", e->u.fork.child_pid);
     if (e->u.fork.nchildren > 1) add(o, " (it now has %d children)", e->u.fork.nchildren);
+}
+
+static void fmt_thread(struct out *o, const struct k36_trace_event *e) {
+    if (e->u.thread.op == K36TR_THR_CREATE) {
+        add(o, "pid %d creates a new THREAD %d", e->u.thread.creator, e->pid);
+        if (e->u.thread.creator != e->u.thread.tgid) add(o, " (in process %d)", e->u.thread.tgid);
+        add(o, ": it shares the process's memory and files, has its own stack and registers; "
+            "the process has %d threads now", e->u.thread.nthreads);
+        return;
+    }
+    add(o, "thread %d of process %d (%.16s) ends; %d thread%s of the process go%s on", e->pid,
+        e->u.thread.tgid, e->comm, e->u.thread.nthreads, e->u.thread.nthreads == 1 ? "" : "s",
+        e->u.thread.nthreads == 1 ? "es" : "");
 }
 
 static void fmt_exec(struct out *o, const struct k36_trace_event *e) {
@@ -442,6 +462,7 @@ int tracefmt_sched(const struct k36_trace_event *ev, char *buf, size_t cap, int 
     case K36TR_EV_PROC_ORPHAN: fmt_orphan(&o, ev); break;
     case K36TR_EV_PROC_SIGNAL: fmt_signal(&o, ev); break;
     case K36TR_EV_PROC_SIGACT: fmt_sigact(&o, ev); break;
+    case K36TR_EV_PROC_THREAD: fmt_thread(&o, ev); break;
     default: return 0;
     }
     return finish(&o);

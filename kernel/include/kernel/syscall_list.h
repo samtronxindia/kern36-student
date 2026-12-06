@@ -29,6 +29,7 @@ SYSCALL(44, sendto, N)         SYSCALL(45, recvfrom, N)      SYSCALL(46, sendmsg
 SYSCALL(47, recvmsg, N)        SYSCALL(48, shutdown, N)      SYSCALL(49, bind, N)
 SYSCALL(50, listen, N)         SYSCALL(51, getsockname, N)   SYSCALL(52, getpeername, N)
 SYSCALL(53, socketpair, N)     SYSCALL(54, setsockopt, N)    SYSCALL(55, getsockopt, N)
+SYSCALL(56, clone, P)          /* threads: kernel/proc/thread.c */
 SYSCALL(57, fork, P)           SYSCALL(58, vfork, P)         SYSCALL(59, execve, P)
 SYSCALL(60, exit, P)           SYSCALL(61, wait4, P)         SYSCALL(62, kill, P)
 SYSCALL(63, uname, P)          SYSCALL(72, fcntl, I)         SYSCALL(74, fsync, I)
@@ -52,6 +53,7 @@ SYSCALL(164, settimeofday, P)
 SYSCALL(165, mount, I)         SYSCALL(166, umount2, I)      SYSCALL(169, reboot, P)
 SYSCALL(170, sethostname, P)
 SYSCALL(186, gettid, P)        SYSCALL(200, tkill, P)        SYSCALL(201, time, P)
+SYSCALL(202, futex, P)         SYSCALL(204, sched_getaffinity, P)
 SYSCALL(217, getdents64, I)    SYSCALL(218, set_tid_address, P)
 SYSCALL(227, clock_settime, P) SYSCALL(228, clock_gettime, P)
 SYSCALL(230, clock_nanosleep, P) SYSCALL(231, exit_group, P) SYSCALL(234, tgkill, P)
@@ -59,7 +61,8 @@ SYSCALL(257, openat, I)        SYSCALL(258, mkdirat, I)      SYSCALL(260, fchown
 SYSCALL(262, newfstatat, I)
 SYSCALL(263, unlinkat, I)      SYSCALL(264, renameat, I)     SYSCALL(265, linkat, I)
 SYSCALL(266, symlinkat, I)     SYSCALL(267, readlinkat, I)   SYSCALL(268, fchmodat, I)
-SYSCALL(269, faccessat, I)     SYSCALL(280, utimensat, I)    SYSCALL(288, accept4, N)      SYSCALL(292, dup3, I)
+SYSCALL(269, faccessat, I)     SYSCALL(273, set_robust_list, P)
+SYSCALL(280, utimensat, I)    SYSCALL(288, accept4, N)      SYSCALL(292, dup3, I)
 SYSCALL(293, pipe2, I)         SYSCALL(302, prlimit64, P)    SYSCALL(318, getrandom, P)
 /* kern36 extensions */
 SYSCALL(1000, k36_procinfo, P) /* (int index, struct k36_procinfo *out): process list for ps; see <kernel/proc.h> */
