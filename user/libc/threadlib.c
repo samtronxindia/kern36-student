@@ -74,5 +74,32 @@ void __libc_unlock(struct __libc_lock *l) {
     if (!__libc_threaded) return;
     if (--l->count > 0) return;
     l->owner = 0;
-    if (__libc_xchg(&l->word, 0) == 2) __futex_wake(&l->word, 1, K36_FUTEX_HINT_LOCK, 1);
+    if (__libc_xchg(&l->word, 0) >= 2) __futex_wake(&l->word, 1, K36_FUTEX_HINT_LOCK, 1);
+}
+
+/* Take l, or give up as soon as *skip is set (by l's owner, which then calls
+ * __libc_lock_poke). Sleeps while it waits. Returns 1 if taken, 0 if it gave up. Used by
+ * fork() for a stream whose owner may be blocked in read() for ever (stdio.c). */
+int __libc_lock_unless(struct __libc_lock *l, volatile int *skip) {
+    if (__libc_trylock(l)) return 1;
+    for (;;) {
+        /* the exchange first, then the flag: a poke after the exchange either is seen in
+         * the flag or leaves the word at 3, so FUTEX_WAIT(2) returns at once */
+        if (__libc_xchg(&l->word, 2) == 0) {
+            l->owner = __pthread_self()->tid;
+            l->count = 1;
+            return 1;
+        }
+        if (__atomic_load_n(skip, __ATOMIC_SEQ_CST)) return 0;
+        __futex_wait(&l->word, 2, 0, K36_FUTEX_HINT_LOCK, 1);
+    }
+}
+
+/* l's owner wakes everyone waiting for l so that they look at their skip flag again. The
+ * word becomes 3 ("held, maybe waiters", like 2): a waiter between its test of the flag and
+ * its FUTEX_WAIT(word == 2) then does not go to sleep, so the poke is never lost; unlock
+ * treats 3 as 2. */
+void __libc_lock_poke(struct __libc_lock *l) {
+    __atomic_store_n(&l->word, 3, __ATOMIC_SEQ_CST);
+    __futex_wake(&l->word, 0x7fffffff, K36_FUTEX_HINT_LOCK, 1);
 }

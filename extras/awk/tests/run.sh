@@ -24,7 +24,7 @@ result() { if [ "$2" -eq 0 ]; then ok "$1"; else bad "$1"; fi; }
 # ---- build ---------------------------------------------------------------------------
 cd "$TOP" || exit 1
 echo "building into $O (log: $LOG)"
-make -j2 O="$O" >> "$LOG" 2>&1 && make fsimage O="$O" >> "$LOG" 2>&1 &&
+make -j2 O="$O" >> "$LOG" 2>&1 && make fsimage KEEP_PKGS=0 O="$O" >> "$LOG" 2>&1 &&
     make extras O="$O" >> "$LOG" 2>&1
 result "build: kern36, image and extras repository" $?
 if [ ! -x "$PROG" ]; then
@@ -75,7 +75,7 @@ rm -rf "$S" && mkdir -p "$S/opt/awkrepo" "$S/opt/awktest"
 cp "$O"/extras-repo/INDEX "$O"/extras-repo/INDEX.sig "$O"/extras-repo/kern36-extras.pub \
    "$O"/extras-repo/*.k36pkg "$S/opt/awkrepo/"
 cp "$T/cases.sh" "$S/opt/awktest/"
-make fsimage O="$O" ROOTFS_EXTRA="$S" >> "$LOG" 2>&1
+make fsimage KEEP_PKGS=0 O="$O" ROOTFS_EXTRA="$S" >> "$LOG" 2>&1
 result "kern36: image with the repository in /opt/awkrepo" $?
 
 SCRIPT=$O/awk-k36.script

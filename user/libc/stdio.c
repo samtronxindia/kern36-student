@@ -13,9 +13,29 @@
  * function, so a printf from one thread is never mixed into another's line, and a thread
  * blocked reading stdin does not hold up the others writing stdout, nor a fork() in another
  * thread (see rd and __stdio_fork). The list of open
- * streams has one more lock (__stdio_lock). Flushing OTHER streams (before a read, at exit)
- * only takes the ones that are free, so two streams' locks are never waited for in
- * opposite orders. Without threads no lock is ever taken. */
+ * streams has one more lock (__stdio_lock). Without threads no lock is ever taken.
+ *
+ * LOCK ORDER (threads). A thread that holds one lock may WAIT for another only in this
+ * order:   __stdio_lock  ->  one stream's lock  ->  __malloc_lock
+ * Waiting the other way round is never done; a "try" (__libc_trylock, which never waits)
+ * is allowed in any order. Every function that holds two:
+ *   fclose          waits for __stdio_lock, then the stream's lock (in order)
+ *   fdopen/fopen    __stdio_lock only (fopen calls fdopen; malloc before taking it)
+ *   flush_all       (fflush(NULL), exit) tries stdout's lock alone; then waits for
+ *                   __stdio_lock and only TRIES each stream's lock
+ *   flush_linebuffered  (before a read, the stream's lock held) only tries
+ *                   __stdio_lock and the other streams' locks
+ *   setvbuf, getdelim, a stream's first use (its buffer): the stream's lock, then malloc's
+ *   __stdio_fork    (fork) waits for __stdio_lock, then for each stream's lock - except
+ *                   a stream whose owner is blocked in read() (rd): it never waits for
+ *                   that one (the read may never end) - then for __malloc_lock (pthread.c)
+ *   rd              after read() returns, the reader (stream's lock held) waits for a
+ *                   fork in progress to finish (the `forking` flag, not a lock: fork
+ *                   never waits for this stream, so there is no cycle)
+ * There is no popen. malloc's own error reports print to stderr while it holds
+ * __malloc_lock (the wrong order); they only happen for a corrupted heap, just before the
+ * program is aborted. Closing a stream that another thread is still reading (undefined in
+ * POSIX) makes fclose wait, holding __stdio_lock, until that read returns. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,7 +43,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <limits.h>
-#include <time.h>
+#include <k36_trace.h>
 #include "internal.h"
 
 enum {
@@ -146,20 +166,31 @@ static void flush_linebuffered(void) {
 
 /* read() for a stream, with its lock held. With threads, a reader can sleep here for ever
  * (stdin), so it says so in f->reading: fork() in another thread does not wait for this
- * lock (__stdio_fork). The stream's fields are not changed while reading is set, and to
- * clear it the reader takes __stdio_lock, which fork() holds from before its check to after
- * the copy: so the child gets the stream as it was before the read, never half-updated. */
+ * lock (__stdio_fork; it sleeps on the lock and is poked awake when reading is set). The
+ * stream's fields are not changed while reading is set. After read() returns, the reader
+ * clears it and then looks at `forking`; fork sets `forking` and then looks at reading
+ * (both sequentially consistent): if fork saw reading set and skipped the stream, the
+ * reader sees `forking` and waits, its fields untouched, until the fork is over. So the
+ * child gets the stream as it was before the read, never half-updated, and the reader
+ * never waits for a lock (see LOCK ORDER at the top). */
+static volatile int forking;                 /* __stdio_fork: a fork is in progress */
 static ssize_t rd(FILE *f, void *buf, size_t n) {
     ssize_t r;
-    f->reading = 1;
+    __atomic_store_n(&f->reading, 1, __ATOMIC_SEQ_CST);
+    if (__libc_threaded && __atomic_load_n(&forking, __ATOMIC_SEQ_CST)) __libc_lock_poke(&f->lock);
     do r = read(f->fd, buf, n); while (r < 0 && errno == EINTR);
-    if (__libc_threaded) {
-        int e = errno;
-        __libc_lock(&__stdio_lock);
-        f->reading = 0;
-        __libc_unlock(&__stdio_lock);
-        errno = e;
-    } else f->reading = 0;
+    if (!__libc_threaded) { f->reading = 0; return r; }
+    int e = errno;
+    for (;;) {
+        __atomic_store_n(&f->reading, 0, __ATOMIC_SEQ_CST);
+        if (!__atomic_load_n(&forking, __ATOMIC_SEQ_CST)) break;
+        /* a fork is in progress and may have skipped this stream: leave it alone (and
+         * make sure fork does not start waiting for it) until the fork is over */
+        __atomic_store_n(&f->reading, 1, __ATOMIC_SEQ_CST);
+        __libc_lock_poke(&f->lock);
+        while (__atomic_load_n(&forking, __ATOMIC_SEQ_CST)) __futex_wait(&forking, 1, 0, K36_FUTEX_HINT_LOCK, 1);
+    }
+    errno = e;
     return r;
 }
 
@@ -602,14 +633,11 @@ off_t ftello(FILE *f) {
  * release them in the parent and reset them in the child (where the owners do not exist).
  * A stream whose owner is blocked in read() (rd above: another thread waiting for input
  * on stdin, a pipe, ...) is not waited for: it may never get input, and its fields are
- * consistent while it waits. phase 0 = before, 1 = parent after, 2 = child after. */
+ * consistent while it waits. Waiting for any other stream sleeps on its lock (a writer
+ * blocked on a full pipe can hold it for a long time). phase 0 = before, 1 = parent after,
+ * 2 = child after. */
 static void fork_lock(FILE *f) {
-    while (!__libc_trylock(&f->lock)) {
-        if (f->reading) return;                 /* blocked in read(): skip it */
-        struct timespec t = { 0, 1000000 };     /* busy for a moment (a write): try again */
-        nanosleep(&t, 0);
-    }
-    f->fork_held = 1;
+    if (__libc_lock_unless(&f->lock, &f->reading)) f->fork_held = 1;
 }
 static void fork_unlock(FILE *f, int phase) {
     static const struct __libc_lock fresh = { 0, 0, 0 };
@@ -621,6 +649,7 @@ void __stdio_fork(int phase) {
     static FILE *const fixed[3] = { &f_stdin, &f_stdout, &f_stderr };
     if (phase == 0) {
         __libc_lock(&__stdio_lock);
+        __atomic_store_n(&forking, 1, __ATOMIC_SEQ_CST);
         for (int i = 0; i < 3; i++) fork_lock(fixed[i]);
         for (FILE *f = open_list; f; f = f->next) fork_lock(f);
         return;
@@ -628,5 +657,7 @@ void __stdio_fork(int phase) {
     struct __libc_lock fresh = { 0, 0, 0 };
     for (FILE *f = open_list; f; f = f->next) fork_unlock(f, phase);
     for (int i = 0; i < 3; i++) fork_unlock(fixed[i], phase);
+    __atomic_store_n(&forking, 0, __ATOMIC_SEQ_CST);
+    if (phase == 1) __futex_wake(&forking, 0x7fffffff, K36_FUTEX_HINT_LOCK, 1);   /* readers in rd */
     if (phase == 1) __libc_unlock(&__stdio_lock); else __stdio_lock = fresh;
 }

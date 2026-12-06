@@ -50,7 +50,8 @@ mkdir -p "$T/own/home/u/sub" "$T/own/etc"
 echo secret > "$T/own/etc/shadow"; chmod 644 "$T/own/etc/shadow"
 echo x > "$T/own/home/u/sub/f"; echo y > "$T/own/suid"; chmod 4755 "$T/own/suid"
 mkdir -p "$T/own/tmp"; chmod 1777 "$T/own/tmp"
-printf '# test map\n/home/u/... 1000 100\n/etc/shadow 0 0 0600\n/home 0 0 -\n' > "$T/own/.k36fs-owners"
+# group/other write bits from the host are dropped (builder's umask), so /tmp gets its mode from the map
+printf '# test map\n/home/u/... 1000 100\n/etc/shadow 0 0 0600\n/home 0 0 -\n/tmp 0 0 1777\n' > "$T/own/.k36fs-owners"
 truncate -s 16M "$T/own.img"
 "$H/mkfs.k36fs" -q -d "$T/own" "$T/own.img"
 "$H/fsck.k36fs" "$T/own.img" > /dev/null

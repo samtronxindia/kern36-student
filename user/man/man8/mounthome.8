@@ -1,0 +1,52 @@
+MOUNTHOME(8)                    kern36 manual                     MOUNTHOME(8)
+
+NAME
+       mounthome - mount the home disk on /home
+
+SYNOPSIS
+       mounthome [-n]
+       mounthome -u
+
+DESCRIPTION
+       The root disk of kern36 is made again from the source tree whenever
+       it is rebuilt ("make fsimage", or "make run" after a user program
+       changed), so a file created on it inside kern36 does not survive.
+       The home disk is a second K36FS volume, labelled "k36-home", that the
+       build makes once (the file home.img in the source folder) and never
+       touches again. "make run" attaches it, and mounthome mounts it on
+       /home, so everything in the users' home directories is kept: across
+       rebuilds, reboots, a new kernel and "make clean". /etc/rc runs
+       mounthome at every boot, and the shutdown entry of /etc/inittab runs
+       "mounthome -u".
+
+       The device chosen is an unmounted disk or partition holding a K36FS
+       file system ("k36fs" in the CONTENT column of lsblk(1)) whose label
+       is "k36-home". A label is only known once a volume is mounted, so
+       each candidate is mounted read-only on /home and unmounted again if
+       its label is a different one. Without a home disk (the project
+       graders and the release image have none) /home is a directory of
+       the root disk and mounthome prints nothing. The kernel never chooses
+       a volume with this label as its root. Mounting needs root.
+
+       Only /home is kept. Programs installed with pkg(1) are put back by
+       the build (see /usr/share/doc/pkg.txt); anything else created
+       outside /home is lost when the root disk is rebuilt. To start with
+       an empty home again, delete home.img on the build machine.
+
+OPTIONS
+       -n     Only print the name of the device that would be used.
+       -u     Unmount /home (nothing happens if no volume is mounted there).
+
+EXAMPLES
+           # mounthome
+           mounthome: /home is already a mounted volume
+           # mount
+           ahci1 on / type k36fs (rw, label 'k36-root')
+           ahci2 on /home type k36fs (rw, label 'k36-home')
+
+EXIT STATUS
+       0 on success, also when there is no home disk; 1 if a mount or
+       unmount fails; 2 for a usage error.
+
+SEE ALSO
+       mountboot(8), mount(1), umount(1), lsblk(1), df(1)

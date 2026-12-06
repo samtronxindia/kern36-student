@@ -127,6 +127,7 @@ __attribute__((noreturn)) void do_exit(int wait_status);     /* the whole proces
 __attribute__((noreturn)) void thread_exit(int wait_status); /* the calling thread (exit) */
 long do_fork(void);
 long fork_common(int share_vm, struct proc **child);   /* child made but not yet runnable */
+void signal_die_now(int sig) __attribute__((noreturn));   /* signal.c */
 void proc_vfork_release(struct proc *p);    /* exec/exit of a vfork child wakes the parent */
 static inline struct interrupt_frame *proc_uframe(struct proc *p) {
     return (struct interrupt_frame *)(p->kstack_top - FRAME_SIZE);

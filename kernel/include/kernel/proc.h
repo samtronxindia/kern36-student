@@ -69,7 +69,7 @@ int signal_send_pgrp(int pgid, int sig);
 /* Nonzero if the current process has an unblocked signal waiting; blocking calls that were
  * woken for this reason return -EINTR. */
 int signal_pending(void);
-int signal_kill_pending(void);              /* SIGKILL is pending for the current thread */
+int signal_fatal_pending(void);   /* a pending signal that will end the process (or 0) */
 
 /* Grading support (kernel/proc/watch.c). proc_watch_count(K36_WATCH_PIPE / _FORK / _DUP,
  * <kernel/uapi_labs.h>) counts one call of the current process if it is watched by the

@@ -83,8 +83,8 @@ Files: /bin/pkg /etc/pkg/... /usr/share/doc/pkg.txt
 Package: k36fs-tools
 Section: admin
 Depends: base-files
-Description: disk and filesystem tools: mount, umount, mountboot, lsblk, df, sync
-Files: /bin/mount /bin/umount /sbin/mountboot /bin/lsblk /bin/df /bin/sync /bin/du
+Description: disk and filesystem tools: mount, umount, mountboot, mounthome, lsblk, df, sync
+Files: /bin/mount /bin/umount /sbin/mountboot /sbin/mounthome /bin/lsblk /bin/df /bin/sync /bin/du
 
 Package: editors
 Section: editors

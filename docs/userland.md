@@ -95,7 +95,8 @@ and broadcast increment it and wake one or all, but only if a waiter is register
 (Mesa semantics: re-check the condition in a `while`). A woken waiter stops touching the
 condition variable before it takes the mutex back, and `pthread_cond_destroy` waits for the
 woken ones to get that far, so a program may destroy and free one right after a broadcast
-(POSIX allows it). A semaphore's value is its futex
+(POSIX allows it). Destroying one that a thread is still blocked on (undefined in POSIX)
+waits for ever, as on glibc. A semaphore's value is its futex
 word. `pthread_once` and the C library's own recursive lock work the same way. Every futex
 call passes a hint (mutex, condition variable, semaphore, join) in its unused last argument
 for lockwatch; Linux ignores it, so these programs also run on a Linux host.
@@ -118,7 +119,9 @@ streams; flushing other streams (before a read, at exit) only takes the streams 
 free. `fork` in a threaded program takes the malloc and stdio locks first and releases them
 in both processes, so the child can use malloc and printf; it does not wait for a stream
 whose owner is blocked in `read` (another thread in `fgets(stdin)`: that may never end),
-whose fields stay as they were before the read. The last thread to call `pthread_exit`
+whose fields stay as they were before the read, and it sleeps while it waits for a busy
+stream. The lock order (`__stdio_lock`, then a stream's lock, then malloc's) is written at
+the top of `stdio.c`, with every function that holds two. The last thread to call `pthread_exit`
 ends the process with `exit(0)`, which flushes stdio. Not thread-safe: `strtok`,
 `getpw*`/`getgr*` (static buffers, as POSIX allows), `getopt`, `rand`, `setenv`.
 

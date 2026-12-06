@@ -49,8 +49,15 @@ the password, see also `docs/security.md`). Log out with `exit`; stop the machin
 Project work: `make grade PROJECT=1` builds whatever changed, boots kern36 in QEMU without a
 window and grades the project (about 20 s). Your own project programs (`user/labs/*.c`) are put
 into `/bin` by `make fsimage`. `make run` runs `make fsimage` for you when a user program
-or rootfs file is newer than the disk image (this resets files created inside kern36;
-`FSAUTO=0` turns it off).
+or rootfs file is newer than the disk image (this resets files created on the root disk
+inside kern36; packages installed there with `sudo pkg install` are put back and stay
+installed; `FSAUTO=0` turns the automatic rebuild off).
+
+`make run`, `make run-term` and `make debug` also attach a home disk, `home.img` in the source
+folder, which kern36 mounts on `/home` (`man mounthome` inside kern36). It is made once and
+never rebuilt, so what users keep in their home directories survives rebuilds and
+`make clean`. `HOME_DISK=0` runs without it; delete `home.img` to start with an empty one.
+Tests and `make grade` never use it.
 
 Several build directories can coexist: every target takes `O=dir` (default `build`).
 On an arm64 host QEMU still emulates the x86-64 CPU entirely in software (TCG, no

@@ -14,6 +14,10 @@ chmod 1777 /tmp 2>/dev/null
 # /boot: the EFI System Partition (FAT32), where the kernel and bootloader packages
 # install kernel.elf and EFI/BOOT/BOOTX64.EFI (see /usr/share/doc/pkg.txt)
 if [ -x /sbin/mountboot ]; then /sbin/mountboot >/dev/null; fi
+# /home: the home disk, if one is attached (`make run` attaches home.img). The users' own
+# files live there and outlive a rebuild of the root disk. Without one, /home is a directory
+# of the root disk.
+if [ -x /sbin/mounthome ]; then /sbin/mounthome >/dev/null; fi
 # a package transaction interrupted by a power cut is finished (or undone) now, before
 # anything runs with a mix of old and new files; a lock left by a crash is stale
 rm -f /var/lib/pkg/lock

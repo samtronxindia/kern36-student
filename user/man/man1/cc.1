@@ -87,8 +87,10 @@ OPTIONS
               Print a summary of the options, or the version.
 
        Accepted and ignored, so that makefiles written for gcc work: -O...,
-       -g..., -std=..., -static, -pipe, -m..., -f..., other -W... options,
-       -no-pie, -ansi, -pedantic, and -MD, -MMD, -MP, -MF, -MT, -MQ.
+       -g..., -std=..., -static, -pthread, -pipe, -m..., -f..., other -W...
+       options, -no-pie, -ansi, -pedantic, and -MD, -MMD, -MP, -MF, -MT, -MQ;
+       also -lpthread, -lm, -lrt, -ldl, -lutil and -lc, which are all part of
+       the C library here.
 
 EXAMPLES
            $ cp /usr/share/examples/hello.c .

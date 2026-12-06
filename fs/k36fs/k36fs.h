@@ -82,6 +82,7 @@ struct kfs_dirent {
 
 int kfs_format(struct kfs_blockdev *dev, const struct kfs_format_opts *opts);
 int kfs_probe(struct kfs_blockdev *dev);                 /* 0 if a K36FS superblock is present */
+int kfs_probe_label(struct kfs_blockdev *dev, char label[33]); /* the same, and its label */
 int kfs_mount(struct kfs_blockdev *dev, unsigned flags, struct kfs_fs **out); /* replays journal */
 int kfs_unmount(struct kfs_fs *fs);                       /* sync, checkpoint, mark clean, free */
 int kfs_sync(struct kfs_fs *fs);                          /* commit + flush everything */

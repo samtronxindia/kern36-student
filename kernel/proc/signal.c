@@ -62,6 +62,15 @@ static int ignored(struct proc *p, int sig) {
     return h == SIG_IGN || (h == SIG_DFL && default_ignore(sig));
 }
 
+/* Will sig end p's process when p takes it? SIGKILL, or a signal p does not block whose
+ * action is the default "terminate" (Linux sig_fatal). Such a signal also ends a killable
+ * sleep (WQ_KILLABLE): the process is going to die anyway, nothing of it runs again. */
+static int fatal_for(const struct proc *p, int sig) {
+    if (sig == SIGKILL) return 1;
+    if (p->sig_blocked & SIGBIT(sig)) return 0;
+    return p->sigact[sig].handler == SIG_DFL && !default_ignore(sig);
+}
+
 /* ---- sending ----------------------------------------------------------------------------- */
 
 /* Which thread of p's process gets a process-directed signal (see the top of the file). */
@@ -109,7 +118,7 @@ int sig_post_thread(struct proc *p, int sig, int sender) {
     p->sig_sender_uid[sig] = 0;              /* the kernel; sys_kill fills in the sender's */
     if (p->state == P_SLEEPING &&
         ((p->sleep_intr == 1 && (!(p->sig_blocked & bit) || sig == SIGKILL)) ||
-         (p->sleep_intr == WQ_KILLABLE && sig == SIGKILL)))
+         (p->sleep_intr == WQ_KILLABLE && fatal_for(p, sig))))
         proc_wake_sleeper(p);
     irq_restore(f);
     return 0;
@@ -143,9 +152,13 @@ static int send_group(int pgid, int sig, int sender) {
 
 int signal_send_pgrp(int pgid, int sig) { return send_group(pgid, sig, 0); }
 
-int signal_kill_pending(void) {
+int signal_fatal_pending(void) {
     struct proc *p = cur_proc;
-    return p && !p->kthread && (p->sig_pending & SIGBIT(SIGKILL)) != 0;
+    if (!p || p->kthread || !p->sig_pending) return 0;
+    if (p->sig_pending & SIGBIT(SIGKILL)) return SIGKILL;
+    for (int sig = 1; sig <= NSIG; sig++)
+        if ((p->sig_pending & SIGBIT(sig)) && fatal_for(p, sig)) return sig;
+    return 0;
 }
 
 int signal_pending(void) {
@@ -219,8 +232,10 @@ _Static_assert(sizeof(struct k_siginfo) == 128, "siginfo layout");
 
 static uint8_t fpbuf[512] __attribute__((aligned(16)));  /* IF=0 users only: one CPU */
 
-/* The default action "terminate" ends the whole process, every thread of it. */
-static __attribute__((noreturn)) void kill_by_signal(struct proc *p, int sig) {
+/* The default action "terminate" ends the whole process, every thread of it. (Inlined in
+ * signal_deliver as before signal_die_now existed: the return path of every system call
+ * runs signal_deliver's prologue, and observe-vm counts getpid's instructions exactly.) */
+static inline __attribute__((noreturn, always_inline)) void kill_by_signal(struct proc *p, int sig) {
     if (p->fault_sig == sig) {
         if (p == p->leader)
             kprintf("proc: pid %d (%s) killed by %s at rip %lx, addr %lx\n", p->pid, p->name,
@@ -289,6 +304,16 @@ static int setup_frame(struct proc *p, struct interrupt_frame *f, int sig, struc
     fpu_restore(fpbuf);
     p->fault_sig = 0;
     return 0;
+}
+
+/* The current thread dies of sig, which signal_fatal_pending found, without going back to
+ * user mode first (a killable sleep whose user context must not run, e.g. the vfork wait:
+ * the child is using the stack). The same as delivering it: the whole process ends. */
+void signal_die_now(int sig) {
+    struct proc *p = cur_proc;
+    p->sig_pending &= ~SIGBIT(sig);
+    if (__builtin_expect(trace_on, 0)) trace_proc_sigact(p, sig, K36TR_SIGA_KILL, 0);
+    kill_by_signal(p, sig);
 }
 
 int signal_deliver(struct interrupt_frame *f) {

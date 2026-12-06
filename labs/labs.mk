@@ -88,8 +88,8 @@ labs-test:
 #           in a second terminal:  gdb -x labs/tools/kern36.gdb   (O=build) or
 #                                  gdb -ex 'file $(O)/kernel.elf' -x labs/tools/kern36.gdb
 .PHONY: run-term debug
-run-term: fsimage-auto $(IMG) $(O)/OVMF_VARS.fd
-	qemu-system-x86_64 $(QEMU_FLAGS) $(FS_FLAGS) -nographic $(QEMU_EXTRA)
-debug: fsimage-auto $(IMG) $(O)/OVMF_VARS.fd
+run-term: fsimage-auto $(IMG) $(O)/OVMF_VARS.fd $(HOME_DEP)
+	qemu-system-x86_64 $(QEMU_FLAGS) $(FS_FLAGS) $(HOME_FLAGS) -nographic $(QEMU_EXTRA)
+debug: fsimage-auto $(IMG) $(O)/OVMF_VARS.fd $(HOME_DEP)
 	@echo "kern36: waiting for gdb on localhost:1234 (gdb -x labs/tools/kern36.gdb)"
-	qemu-system-x86_64 $(QEMU_FLAGS) $(FS_FLAGS) -nographic -s -S $(QEMU_EXTRA)
+	qemu-system-x86_64 $(QEMU_FLAGS) $(FS_FLAGS) $(HOME_FLAGS) -nographic -s -S $(QEMU_EXTRA)

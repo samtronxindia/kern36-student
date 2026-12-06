@@ -53,7 +53,10 @@ DESCRIPTION
        Condition variables have Mesa semantics (OSTEP 30.1): a signalled
        thread is only made ready; by the time it runs, another thread may
        have changed the state again. Always wait in a while loop that
-       re-checks the condition.
+       re-checks the condition. A condition variable may be destroyed (and
+       freed) right after a broadcast; pthread_cond_destroy on one that a
+       thread is still blocked on is undefined and waits for ever, as on
+       glibc.
 
        Watching threads: ps -L and top -H list them (the main thread has
        TID = PID), lockwatch shows "name(PID:TID) must WAIT for mutex ...",

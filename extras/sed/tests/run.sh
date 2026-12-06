@@ -33,7 +33,7 @@ check() { # NAME CONDITION...
 # ---- 1. build ---------------------------------------------------------------------------
 echo "== building in $O"
 ( cd "$TOP" && make -j2 O="$O" >"$WORK/build.log" 2>&1 &&
-  make fsimage O="$O" >>"$WORK/build.log" 2>&1 &&
+  make fsimage KEEP_PKGS=0 O="$O" >>"$WORK/build.log" 2>&1 &&
   make extras O="$O" >>"$WORK/build.log" 2>&1 ) || {
     tail -30 "$WORK/build.log"; echo "FAIL build"; echo "TOTAL: 0 passed, 1 failed"; exit 1; }
 ok "build"
@@ -136,7 +136,7 @@ check "package-contents" sh -c "test -f '$O/extras/sed/tree/usr/bin/sed' &&
 # ---- 3. kern36 --------------------------------------------------------------------------
 echo "== kern36 checks (QEMU)"
 cp -r "$O/extras-repo" "$STAGE/usr/share/sed-tests/repo"
-( cd "$TOP" && make fsimage O="$O" ROOTFS_EXTRA="$STAGE" >"$WORK/fsimage.log" 2>&1 ) ||
+( cd "$TOP" && make fsimage KEEP_PKGS=0 O="$O" ROOTFS_EXTRA="$STAGE" >"$WORK/fsimage.log" 2>&1 ) ||
     { tail -20 "$WORK/fsimage.log"; bad "kern36-image"; }
 SCRIPT=$WORK/serial.txt
 {

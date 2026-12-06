@@ -376,7 +376,7 @@ int main(int argc, char **argv) {
                 else vec_push(&ld_extra, p);
             }
         } else if (!strcmp(a, "-e") && i + 1 < argc) opt_entry = argv[++i];
-        else if (!strncmp(a, "-O", 2) || !strncmp(a, "-g", 2) || !strncmp(a, "-std=", 5) || !strcmp(a, "-static") ||
+        else if (!strncmp(a, "-O", 2) || !strncmp(a, "-g", 2) || !strncmp(a, "-std=", 5) || !strcmp(a, "-static") || !strcmp(a, "-pthread") ||
                  !strcmp(a, "-pipe") || !strncmp(a, "-m", 2) || !strncmp(a, "-f", 2) || !strncmp(a, "-W", 2) ||
                  !strcmp(a, "-no-pie") || !strcmp(a, "-ansi") || !strcmp(a, "-pedantic") || !strcmp(a, "-MMD") ||
                  !strcmp(a, "-MD") || !strcmp(a, "-MP") || !strcmp(a, "-ffreestanding"))
@@ -415,6 +415,11 @@ int main(int argc, char **argv) {
         if (in[0] == '-' && in[1] == 'l') {
             if (opt_c || opt_S || opt_E) continue;
             char *p = find_lib(in + 2);
+            /* these are separate libraries on Linux and part of libc here: accept the habit */
+            static const char *const in_libc[] = { "pthread", "m", "rt", "dl", "util", "c", 0 };
+            for (int k = 0; !p && in_libc[k]; k++)
+                if (!strcmp(in + 2, in_libc[k])) p = "";
+            if (p && !*p) continue;
             if (!p) {
                 fprintf(stderr, "cc: error: cannot find -l%s\n", in + 2);
                 failed = 1;

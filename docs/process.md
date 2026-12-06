@@ -268,9 +268,12 @@ finds the leader, `k36_procinfo` (ps) lists leaders, the trace's PROC_EXIT is th
   Without `CLONE_THREAD`: a plain fork (glibc's flags), or with `CLONE_VM|CLONE_VFORK` a real
   vfork: the child runs in the parent's memory and the parent sleeps until the child calls
   exec or exits (musl's `posix_spawn` and `system` use it). The sleep is killable, as on
-  Linux: other signals stay pending (a handler must not run on the stack the child is
-  using), SIGKILL ends it (also the one a group exit or another thread's exec sends); the
-  child then goes on alone in that memory, which it holds a reference on. Anything else is `-EINVAL`
+  Linux: a signal that will end the process ends it - SIGKILL (also the one a group exit or
+  another thread's exec sends), or a signal the thread does not block whose action is the
+  default "terminate" (Ctrl+C, `kill -TERM`), which then ends the process right there,
+  without going back to user mode; other signals stay pending (a handler must not run on
+  the stack the child is using). The child then goes on alone in that memory, which it
+  holds a reference on. Anything else is `-EINVAL`
   (`CLONE_VM` alone, namespaces, `CLONE_PARENT`, ...).
 - `futex(uaddr, op, val, timeout, uaddr2, val3)` (202): `FUTEX_WAIT` (relative timeout),
   `FUTEX_WAKE`, `FUTEX_WAIT_BITSET`/`FUTEX_WAKE_BITSET` (absolute timeout, CLOCK_MONOTONIC or
@@ -620,8 +623,8 @@ child, prints `PROCTEST PASS/FAIL name`, reaps orphans and powers off. All 16 te
   mmap), stdio, printf of doubles, errno; fork/execve/waitpid, sigaction with musl's restorer,
   raise, sigprocmask, kill, nanosleep, setpgid, getrlimit.
 - Threads: `kernel/tests/threads/run.sh [policy]` builds test programs against kern36's own
-  C library (and two with musl), boots with `init=/ttest/init_<policy>` and checks 29 tests
-  under `rr` (28 under `mlfq`: the `cc` test runs under `rr` only; 23 under `fifo`, which
+  C library (and two with musl), boots with `init=/ttest/init_<policy>` and checks 32 tests
+  under `rr` (31 under `mlfq`: the `cc` test runs under `rr` only; 26 under `fifo`, which
   never preempts: the tests whose threads spin are left out): create/join of 1, 2, 8, 64 threads, return values, nested creation, detached
   threads; per-thread errno; the counter race losing updates without a lock (`rr`, `mlfq`;
   none lost under `fifo`) and never with a mutex; mutex contention with recursive,
@@ -645,7 +648,10 @@ child, prints `PROCTEST PASS/FAIL name`, reaps orphans and powers off. All 16 te
   owner thread ends, whose process exits, or whose process execs from another thread, each
   followed by a new session (`th_tracesess`); SIGKILL and another thread's exec while a
   thread waits for its vfork child, and a handled signal that must not end that wait
-  (`th_vfork`).
+  (`th_vfork`); SIGTERM, SIGUSR1 (default action) and Ctrl+C end a vfork wait, a blocked
+  SIGTERM does not (`th_vforksig`); `fclose` while another thread waits in `fgets` on the
+  same stream, then join, `exit` or fork (`th_fclose`); fork sleeps, not polls, while
+  another thread holding stdout is blocked in `write` (`th_forkwrite`).
 - `proctest=kthread` (kernel/sched/selftest.c): tick hooks, mutex_trylock, wq_sleep_timeout,
   sched_sleep_ms, a mutex+condvar bounded buffer between two kernel threads, two
   KTHREAD_PREEMPTIBLE spinners that both progress while a sleeper still wakes (RR, MLFQ;

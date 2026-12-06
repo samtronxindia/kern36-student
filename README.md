@@ -38,12 +38,28 @@ has no `%` rules): `man sed`, `man make` and so on say what each one supports.
 
 Two things to know:
 
-- Installed packages live on kern36's disk. That disk is rebuilt from scratch by
-  `make fsimage`, and by `make run` after a user program changed, so install them again
-  after that.
+- A package stays installed until you remove it (`sudo pkg remove NAME`), as on Ubuntu.
+  kern36's system disk is rebuilt by `make fsimage`, and by `make run` after a user program
+  changed, and the build puts your installed packages back onto the new disk (it prints
+  `packages: kept ...`). `make clean` forgets the installed packages.
 - `sudo pkg upgrade` leaves the kernel and the project programs alone ("not changing kernel
   ... held"). That is on purpose: on your machine they are the ones you build yourself. Fixes
   to those reach you with `git pull` (above).
+
+## Your own files inside kern36
+
+Your home directory inside kern36 (`/home/student`, where you are after logging in) is on a
+separate disk, the file `home.img` in this folder. It is made the first time you run kern36
+and never rebuilt, so a program you write and compile there, with `vi` and `cc`, is still
+there after a rebuild, a new kernel, a reboot or `make clean`.
+
+- Only `/home` is kept. Files you create anywhere else inside kern36 (`/tmp`, `/root`,
+  `/etc`) are reset when the system disk is rebuilt.
+- Shut kern36 down with `sudo halt` rather than closing the window, so the last changes are
+  written to the disk.
+- `make grade` does not use your home disk: grading always starts from a clean system.
+- To start over with an empty home, delete `home.img`. It is not part of git: keep your
+  project work in this folder on Ubuntu, where `git commit` saves it.
 
 ## Threads
 

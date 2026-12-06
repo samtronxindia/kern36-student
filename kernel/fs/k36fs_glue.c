@@ -325,6 +325,17 @@ static int t_probe(struct block_device *dev) {
     return kfs_probe(&a.nbd) == 0 ? 0 : -VFS_EINVAL;
 }
 
+/* The home volume (label "k36-home", made by `make run` as home.img and mounted on /home by
+ * /sbin/mounthome) holds the users' own files. It is a K36FS volume like the root, so the
+ * root selection below must be able to tell them apart: it skips this label. */
+#define K36FS_HOME_LABEL "k36-home"
+static int is_home_volume(struct block_device *dev) {
+    struct adapter a;
+    char label[33];
+    if (adapter_init(&a, dev) < 0 || a.nbd.block_count < 2) return 0;
+    return kfs_probe_label(&a.nbd, label) == 0 && !strcmp(label, K36FS_HOME_LABEL);
+}
+
 static int t_mount(struct block_device *dev, unsigned flags, struct vfs_mount *m) {
     struct adapter *a = kzalloc(sizeof *a);
     if (!a) return -VFS_ENOMEM;
@@ -417,6 +428,7 @@ int vfs_mount_root(void) {
         struct block_device *d = block_get(i);
         if (!d || !d->parent || !memcmp(d->part_type_guid, guid_zero, 16)) continue;
         if (memcmp(d->part_type_guid, guid_k36fs, 16)) continue;
+        if (is_home_volume(d)) continue;
         if (t_probe(d) == 0) { pick = d; why = "K36FS GPT partition"; }
         else kprintf("vfs: %s has the K36FS partition type but no valid superblock\n", d->name);
     }
@@ -424,7 +436,7 @@ int vfs_mount_root(void) {
      * disk simply fails the probe; it is skipped without noise. */
     for (int i = 0; i < n && !pick; i++) {
         struct block_device *d = block_get(i);
-        if (!d) continue;
+        if (!d || is_home_volume(d)) continue;
         if (t_probe(d) == 0) { pick = d; why = d->parent ? "partition with a K36FS superblock"
                                                           : "disk with a K36FS superblock"; }
     }

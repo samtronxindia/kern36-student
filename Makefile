@@ -72,6 +72,34 @@ FS_DRIVE = -drive format=raw,file=$(FSIMG)
 endif
 FS_FLAGS = $$(test -f $(FSIMG) && echo "$(FS_DRIVE)")
 
+# The home disk: a second K36FS volume (label k36-home) mounted on /home by /sbin/mounthome.
+# It is made ONCE and never rebuilt, so the files users create in their home directories
+# inside kern36 survive `make fsimage`, a new kernel and `make clean`. It lives in the source
+# folder, not in $(O), for exactly that reason. Only the interactive targets (run, run-term,
+# debug) attach it; tests and graders boot without it and get a clean /home every time.
+# HOME_DISK=0 runs without it. To start over with an empty home: delete home.img.
+HOME_DISK ?= 1
+HOME_IMG ?= home.img
+HOME_MB ?= 64
+ifeq ($(HOME_DISK),1)
+HOME_DEP := $(HOME_IMG)
+HOME_FLAGS = -drive format=raw,file=$(HOME_IMG)
+else
+HOME_DEP :=
+HOME_FLAGS =
+endif
+# (this rule stands before `all` in the file; the default goal stays `all`)
+.DEFAULT_GOAL := all
+$(HOME_IMG): | hosttools
+	@echo "(making the home disk $(HOME_IMG), $(HOME_MB) MiB: files in /home inside kern36 are kept on it)"
+	@rm -rf $(O)/home-stage && mkdir -p $(O)/home-stage
+	@if [ -d rootfs/home ]; then cp -a rootfs/home/. $(O)/home-stage/; fi
+	@printf '%s\n' '/student/...  1000 1000' '/student  1000 1000 0750' > $(O)/home-stage/.k36fs-owners
+	@truncate -s $(HOME_MB)M $(HOME_IMG).tmp
+	@$(O)/host/mkfs.k36fs -q -L k36-home -d $(O)/home-stage $(HOME_IMG).tmp
+	@$(O)/host/fsck.k36fs $(HOME_IMG).tmp >/dev/null
+	@mv $(HOME_IMG).tmp $(HOME_IMG)
+
 .PHONY: all kernel loader image run run-headless clean
 all: image
 kernel: $(KERNEL)
@@ -117,12 +145,12 @@ FSAUTO ?= 1
 fsimage-auto:
 ifeq ($(FSAUTO),1)
 	@if [ ! -f $(FSIMG) ] || [ -n "$$(find user rootfs -type f -newer $(FSIMG) -print -quit 2>/dev/null)" ]; then \
-	    echo "(root disk missing or older than the sources: running make fsimage; files created inside kern36 are reset)"; \
+	    echo "(root disk missing or older than the sources: running make fsimage; files created inside kern36 are reset, installed packages are kept)"; \
 	    $(MAKE) --no-print-directory fsimage O=$(O); fi
 endif
 
-run: fsimage-auto $(IMG) $(O)/OVMF_VARS.fd
-	qemu-system-x86_64 $(QEMU_FLAGS) $(FS_FLAGS) -serial stdio $(QEMU_EXTRA)
+run: fsimage-auto $(IMG) $(O)/OVMF_VARS.fd $(HOME_DEP)
+	qemu-system-x86_64 $(QEMU_FLAGS) $(FS_FLAGS) $(HOME_FLAGS) -serial stdio $(QEMU_EXTRA)
 
 # No display; serial -> $(O)/serial.log; QEMU monitor on a unix socket for screendumps
 # and sendkey. Kill with `timeout` (e.g. `timeout 20 make run-headless O=...`).
@@ -152,7 +180,17 @@ stage: user $(PKG_STAGE_DEPS)
 	@if [ -d $(O)/user-root ]; then cp -a $(O)/user-root/. $(STAGE)/; fi
 	$(PKG_STAGE_CMD)
 	@for d in $(ROOTFS_EXTRA); do cp -a $$d/. $(STAGE)/; done
+# Packages a user installed inside kern36 (`sudo pkg install sed`) are put back onto the new
+# disk, so they stay installed until removed, as on Ubuntu (tools/pkg/k36keep.sh explains how;
+# KEEP_PKGS=0 builds a disk without them). Files created inside kern36 are still reset.
+KEEP_PKGS ?= 1
 fsimage: hosttools stage
+ifeq ($(KEEP_PKGS),1)
+	@sh tools/pkg/k36keep.sh save $(O)/host/k36fs-debug $(FSIMG) $(STAGE) $(O)/pkg-keep $(O)/pkghost/k36pkg-build
+	@sh tools/pkg/k36keep.sh apply $(O)/pkghost/pkg-host $(STAGE) $(O)/pkg-keep
+else
+	@if [ -s $(O)/pkg-keep/list ]; then touch $(O)/pkg-keep/built-without; fi
+endif
 	rm -f $(FSIMG) && truncate -s $(FSIMG_MB)M $(FSIMG)
 	$(O)/host/mkfs.k36fs -L k36-root -d $(STAGE) $(FSIMG)
 	$(O)/host/fsck.k36fs $(FSIMG)

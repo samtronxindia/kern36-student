@@ -150,7 +150,7 @@ subdirectory would add a "covered vnode" to the mount and a check in `vn_lookup`
 | System | `uname cpuinfo mem mmap lspci acpi fbinfo font colors date uptime crash reboot halt` | from milestone 1 |
 
 ## Limitations (milestone 2)
-- Only one mount, at `/`; only K36FS. (Milestone 2. Permission checks arrived in milestone 4: docs/security.md; the kernel shell runs as root.)
+- (Milestone 2; since then `/boot` (FAT32, `mountboot`) and `/home` (a second K36FS volume labelled `k36-home`, `mounthome`; the root selection skips that label) are mounted too.) Only one mount, at `/`; only K36FS. (Milestone 2. Permission checks arrived in milestone 4: docs/security.md; the kernel shell runs as root.)
 - Unlinking (or renaming over) a file that is open and has no other link is refused with
   `EBUSY`, because the library has no orphan-inode list; `rmdir` of the cwd is refused too.
   Only the shell holds fds today and it closes them after each command, so this is rarely

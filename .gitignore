@@ -1,4 +1,6 @@
 build/
+home.img
+home.img.tmp
 __pycache__/
 *.pyc
 .DS_Store

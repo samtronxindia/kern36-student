@@ -202,20 +202,23 @@ static long clone_process(unsigned long flags, uint64_t newsp, uint64_t ptid, ui
     }
     /* vfork: wait until the child has let go of our memory. The child cannot be freed
      * before it does: it calls proc_vfork_release on every path out (exec_commit,
-     * thread_exit). The wait is KILLABLE, as on Linux: other signals stay pending (the
-     * child runs on our stack, so no handler may run here), but SIGKILL - also the one a
-     * group exit or another thread's exec sends - ends it. Then the child is detached
-     * (it goes on alone, holding its own reference to the memory) and this thread dies
-     * on its way back to user mode. */
+     * thread_exit). The wait is KILLABLE, as on Linux: a signal that will end the process
+     * (SIGKILL, also the one a group exit or another thread's exec sends, or an unblocked
+     * signal whose action is the default "terminate": Ctrl+C, kill -TERM) ends it; other
+     * signals stay pending, because a handler must not run on the stack the child is
+     * using. Then the child is detached (it goes on alone, holding its own reference to
+     * the memory) and this thread dies here, without returning to user mode. */
     uint64_t f = irq_save();
     me->vfork_done = 0;
     c->vfork_parent = me;
     sched_make_runnable(c);
     while (!me->vfork_done) {
         if (wq_sleep(&me->vfork_wq, WQ_KILLABLE) == -EINTR && !me->vfork_done) {
+            int sig = signal_fatal_pending();
+            if (!sig) continue;              /* (its action changed meanwhile) */
             c->vfork_parent = NULL;          /* c is alive: it has not released us */
             irq_restore(f);
-            return -EINTR;                   /* not seen: SIGKILL is pending */
+            signal_die_now(sig);             /* never back to user mode on c's stack */
         }
     }
     irq_restore(f);

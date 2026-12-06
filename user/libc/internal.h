@@ -106,5 +106,7 @@ struct __libc_lock { volatile int word; volatile int owner; int count; };
 void __libc_lock(struct __libc_lock *l);
 void __libc_unlock(struct __libc_lock *l);
 int __libc_trylock(struct __libc_lock *l);     /* 1 if taken (or already ours) */
+int __libc_lock_unless(struct __libc_lock *l, volatile int *skip);  /* threadlib.c */
+void __libc_lock_poke(struct __libc_lock *l);
 extern struct __libc_lock __malloc_lock, __stdio_lock;
 #endif

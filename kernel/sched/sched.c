@@ -426,7 +426,7 @@ int sleep_until(struct wait_queue *wq, int intr, uint64_t deadline_ns) {
         irq_restore(f);
         return r;
     }
-    if (intr && (intr == WQ_KILLABLE ? signal_kill_pending() : signal_pending())) {
+    if (intr && (intr == WQ_KILLABLE ? signal_fatal_pending() : signal_pending())) {
         irq_restore(f);
         return -EINTR;
     }
@@ -450,7 +450,7 @@ int sleep_until(struct wait_queue *wq, int intr, uint64_t deadline_ns) {
     p->wake_at_ns = 0;
     int r = 0;
     if (p->timed_out) r = -ETIMEDOUT;
-    else if (intr && (intr == WQ_KILLABLE ? signal_kill_pending() : signal_pending())) r = -EINTR;
+    else if (intr && (intr == WQ_KILLABLE ? signal_fatal_pending() : signal_pending())) r = -EINTR;
     irq_restore(f);
     return r;
 }

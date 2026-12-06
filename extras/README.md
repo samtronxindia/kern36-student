@@ -23,6 +23,12 @@ On an image that lists the extras repository (see "One-time setup"), exactly as 
     sudo pkg install sed awk make
     sudo pkg upgrade            # later: newer versions of what is installed
 
+Installed packages stay installed when the root disk is rebuilt (`make fsimage`, or
+`make run` after a user program changed): the build reads the old disk's package database
+and puts the added packages onto the new disk (`tools/pkg/k36keep.sh`; the build prints
+`packages: kept ...`). `sudo pkg remove NAME` removes one for good; `make clean` forgets all
+of them; `make fsimage KEEP_PKGS=0` builds one disk without them.
+
 On an image that does not list it yet, add it once:
 
     fetch -o kern36-extras.pub http://pkg.samirtalegaon.com/extras/kern36-extras.pub

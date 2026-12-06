@@ -70,6 +70,26 @@ int kfs_probe(struct kfs_blockdev *dev) {
     return r < 0 ? (r == KFS_EIO ? r : KFS_EBADFS) : 0;
 }
 
+/* kfs_probe, and the volume's label (NUL-terminated; "" when there is none). The kernel uses
+ * it to tell the root volume from a data volume before mounting anything. */
+int kfs_probe_label(struct kfs_blockdev *dev, char label[33]) {
+    label[0] = 0;
+    if (!dev || dev->block_count < 64) return KFS_EBADFS;
+    uint8_t *b = kfs_malloc(KFS_BS);
+    if (!b) return KFS_ENOMEM;
+    int r = dev->read(dev->ctx, 0, 1, b) < 0 ? KFS_EIO : sb_check(b, 0, dev->block_count);
+    if (r < 0 && r != KFS_EIO) {
+        uint64_t bk = dev->block_count - 1;
+        if (dev->read(dev->ctx, bk, 1, b) == 0 && sb_check(b, bk, dev->block_count) == 0) r = 0;
+    }
+    if (r == 0) {
+        memcpy(label, ((const struct kfs_dsuper *)b)->label, 32);
+        label[32] = 0;
+    }
+    kfs_free(b);
+    return r < 0 ? (r == KFS_EIO ? r : KFS_EBADFS) : 0;
+}
+
 /* ------------------------------------------------------------------ fs object */
 
 static void fs_free(struct kfs_fs *fs) {
