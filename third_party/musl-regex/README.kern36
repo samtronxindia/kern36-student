@@ -1,0 +1,88 @@
+musl-regex in kern36
+====================
+
+What:      the POSIX regular expression functions (regcomp, regexec, regerror, regfree) of
+           musl libc, which are a heavily reduced version of Ville Laurikari's TRE. kern36's
+           own C library has no <regex.h>; extras packages link this library instead.
+Upstream:  musl, https://musl.libc.org; fetched from the GitHub mirror
+           https://github.com/kraj/musl (git.musl-libc.org itself is not reachable here)
+Version:   master after release 1.2.6, commit 77eea77896d23fe8fb8455c5057d349267974a4f
+           (2026-11-26). Compared with the v1.2.6 tag, regexec.c, tre-mem.c and tre.h are
+           identical; regcomp.c and regerror.c have later fixes (integer overflow checks
+           and a limit on the pattern length in regcomp, a check that \N refers to a group
+           that was already closed, a signedness fix in regerror) - which is why master
+           was taken.
+Imported:  2026-12-06, for extras/sed.
+Users:     extras/sed (see extras/sed/build.mk).
+
+Licence
+-------
+musl is MIT-licensed (COPYRIGHT, unmodified from upstream). The regex sources themselves
+are TRE code, "Copyright (c) 2001-2009 Ville Laurikari", under a 2-clause BSD licence whose
+text is in the header of each source file (COPYRIGHT says so). Both licences only ask that
+the copyright notices and licence texts are kept: a package that links this library must
+ship them; extras/sed/LICENSE does (it is installed as /usr/share/doc/sed/LICENSE).
+
+Files
+-----
+    COPYRIGHT               musl's licence file, unmodified
+    src/regcomp.c           upstream src/regex/regcomp.c  - ONE local change, see below
+    src/regexec.c           upstream src/regex/regexec.c  - unmodified
+    src/regerror.c          upstream src/regex/regerror.c - unmodified
+    src/tre-mem.c           upstream src/regex/tre-mem.c  - unmodified
+    src/tre.h               upstream src/regex/tre.h      - unmodified
+    include/regex.h         the PUBLIC header for programs (kern36-written; the API,
+                            constants and regex_t layout are musl's include/regex.h, plus
+                            REG_STARTEND)
+    kern36/config.h         force-included into the upstream files: `hidden` (from musl's
+                            src/include/features.h), RE_DUP_MAX and CHARCLASS_NAME_MAX
+                            (from musl's limits.h; kern36's limits.h lacks them)
+    kern36/wchar.h          the <wchar.h> and <wctype.h> functions TRE uses (mbtowc,
+    kern36/wctype.h         wcslen, isw*, tow*, wctype, iswctype) for kern36's single "C"
+                            locale: byte b is wide character b, classes only for ASCII.
+                            All static inline, and only on the include path of the library
+                            build, so they export nothing and cannot clash with a program's
+                            own wide-character code.
+    kern36/locale_impl.h    LCTRANS_CUR(msg) = msg (regerror.c; no message catalogues)
+    kern36/regexec_startend.c
+                            regexec() with REG_STARTEND (BSD/glibc extension that FreeBSD
+                            sed relies on): upstream regexec.c is compiled with
+                            -Dregexec=__k36_musl_regexec and this wrapper is the public
+                            regexec(). It runs musl's matcher on string + rm_so in place when
+                            string[rm_eo] is a NUL (so a loop over the matches of one line,
+                            as in sed's s///g, stays linear), else on a NUL-terminated copy,
+                            and shifts the offsets back.
+    regex.mk                make fragment: builds $(E)/musl-regex/libregex.a
+
+Not imported: fnmatch.c and glob.c (also in musl's src/regex/; kern36 has its own fnmatch).
+
+Local changes to upstream files (the ONLY ones)
+-----------------------------------------------
+1. src/regcomp.c, parse_atom(): back-references \1..\9 are accepted in EREs too, as in
+   glibc and the BSDs (upstream accepts them in BREs only and reads \1 in an ERE as a
+   literal "1"). The condition `!ere && (unsigned)*s-'1' < 9` became
+   `(unsigned)*s-'1' < 9`, with a comment marked "kern36". The matcher already supports
+   back-references (it switches to its backtracking matcher), whatever the syntax.
+
+Everything else kern36 needs is in kern36/ and regex.mk, outside the upstream files.
+
+Using it from an extras package
+-------------------------------
+In extras/NAME/build.mk:
+
+    include ../third_party/musl-regex/regex.mk
+    NAME_CFLAGS := $(MUSL_REGEX_CFLAGS)      # -I.../include: <regex.h>
+    NAME_LIBS := $(MUSL_REGEX_LIB)           # $(E)/musl-regex/libregex.a
+
+The fragment is guarded, so several packages may include it. The upstream files are built
+with -Wno-error and a few -Wno-* flags (sign-compare, unused-parameter, fallthrough: all
+upstream style, not bugs); kern36's own wrapper builds with the default -Werror flags.
+
+What it supports
+----------------
+BRE and ERE as in POSIX, back-references (BRE and ERE), REG_ICASE, REG_NEWLINE,
+REG_NOSUB, REG_NOTBOL, REG_NOTEOL, REG_STARTEND; musl's extensions \+ \? \| in BREs and
+\< \> \b \B \w \W \s \S \d \D. Character classes [[:alpha:]] etc. are ASCII only (the "C"
+locale); bytes 128-255 match themselves and ".", but no class. A NUL ends the subject.
+Not supported (as in musl): collating elements [[.x.]] and equivalence classes [[=x=]]
+(regcomp returns REG_ECOLLATE).

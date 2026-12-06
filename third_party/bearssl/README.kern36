@@ -1,0 +1,57 @@
+BearSSL in kern36
+=================
+
+What:      BearSSL, a small TLS library by Thomas Pornin, designed for constrained and
+           freestanding systems: no dynamic allocation, no threads, no libc beyond
+           memcpy/memmove/memset/memcmp/strlen. Used by the extras packages wget and curl
+           (extras/wget, extras/curl, shared code in extras/httpclient) for https://.
+           Nothing in the base system uses it.
+Upstream:  https://bearssl.org/
+Version:   0.6 (upstream's latest release). Obtained as Ubuntu 24.04 (noble) source
+           package bearssl 0.6+dfsg.1-3build1 with `apt-get source bearssl` (bearssl.org is
+           not reachable from the build machine), on 2026-12-06:
+             bearssl_0.6+dfsg.1.orig.tar.xz  sha256 102a625bd8f6155260867a50c508df8d8c3f796985dd744df1a68e5cd1a79004
+             bearssl_0.6+dfsg.1-3build1.dsc  sha256 a7d8be2cde6e70bed3b8af5dac87f60596eb26a0d961d4960975c55273c88e75
+           The "+dfsg.1" tarball is upstream 0.6 with one file removed (T0Comp.exe, a
+           prebuilt .NET binary of the T0 compiler; Files-Excluded in debian/copyright).
+           Debian/Ubuntu apply no patches (no debian/patches).
+Licence:   MIT (LICENSE.txt, "Copyright (c) 2016 Thomas Pornin"), confirmed in LICENSE.txt
+           and in the header of every hand-written source file (the six T0-generated .c
+           files have only a "generated" banner; their .t0 sources carry the notice). MIT requires the copyright and permission notice
+           in all copies: the wget and curl packages install it in
+           /usr/share/doc/{wget,curl}/LICENSE.
+
+Imported (copied unmodified, same relative paths):
+    src/            all of it (the library, including the *.t0 sources of the handshake and
+                    X.509 code and the C files generated from them by upstream's T0 compiler;
+                    the generated C files are upstream's own, not regenerated here)
+    inc/            the public headers
+    LICENSE.txt, README.txt
+NOT imported: T0/ (the T0 compiler, C#), tools/ (brssl), test/, samples/, build/, conf/, mk/,
+Makefile, Doxyfile, debian/.
+
+Local changes: NONE. Every file under src/ and inc/ is byte-for-byte the upstream file.
+
+How kern36 builds it (extras/httpclient/bearssl.mk, included by extras/wget/build.mk and
+extras/curl/build.mk): every src/*/*.c is compiled once with the extras CFLAGS (kern36's own
+headers and C library, -ffreestanding -nostdinc) into $(O)/extras/bearssl/libbearssl.a, linked
+into both programs (the linker keeps only what they use). Extra flags:
+    -I inc -I src
+    -isystem $(gcc -print-file-name=include)   the compiler's own x86intrin.h/cpuid.h, after
+                                               kern36's headers, for BearSSL's AES-NI, PCLMUL
+                                               and SSE2 code; BearSSL uses that code only when
+                                               CPUID reports the instructions, otherwise its
+                                               constant-time portable code (QEMU's qemu64 CPU)
+    -DBR_USE_URANDOM=0 -DBR_USE_GETENTROPY=0 -DBR_RDRAND=0
+                                               BearSSL does not seed itself: the client injects
+                                               32 bytes from getrandom() (kern36 system call
+                                               318) into each connection's HMAC-DRBG
+    -DBR_USE_UNIX_TIME=0                       BearSSL does not read the time: the client gives
+                                               it CLOCK_REALTIME (br_x509_minimal_set_time)
+    -Wno-error                                 imported code (it compiles without warnings with
+                                               gcc 13 at -Wall -Wextra anyway)
+
+Limits that matter (see wget(1), curl(1)): TLS 1.0-1.2 only (no TLS 1.3; kern36 enables 1.2
+only); the X.509 validator ("minimal") does no revocation checks, no path building (the
+server must send its chain in order), checks host names against DNS names only (no iPAddress
+subjectAltName), and does not check extendedKeyUsage.

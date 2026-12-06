@@ -27,6 +27,12 @@
 #   K36_FTPS_VERIFY       ftps: "no" skips the TLS certificate check (shared hosts often
 #                         present a certificate for their own server name; better: use that
 #                         name as K36_UPLOAD_HOST)
+#   K36_FTPS_DATA         ftps: "clear" encrypts the login (user name, password, commands)
+#                         but sends the files themselves unencrypted. For servers on which
+#                         encrypted file transfers fail now and then ("max-retries exceeded").
+#                         The files are public and signed, so nothing secret is exposed.
+#   K36_UPLOAD_DEBUG      any value: print lftp's conversation with the server (the password
+#                         is not printed)
 set -eu
 die() { echo "k36upload: $*" >&2; exit 1; }
 command -v lftp >/dev/null || die "lftp is not installed (sudo apt-get install lftp)"
@@ -36,7 +42,8 @@ USER_=${K36_UPLOAD_USER:-}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 chmod 700 "$TMP"
-SETS="set cmd:fail-exit yes; set net:max-retries 3; set net:timeout 60; set net:reconnect-interval-base 5;"
+SETS="set cmd:fail-exit yes; set net:max-retries 6; set net:timeout 60; set net:reconnect-interval-base 10; set net:reconnect-interval-multiplier 1.5;"
+[ -z "${K36_UPLOAD_DEBUG:-}" ] || SETS="debug 3; $SETS"
 
 case $METHOD in
 sftp)
@@ -62,7 +69,8 @@ ftps|ftps-implicit|ftp)
         SETS="$SETS set ftp:ssl-allow no;"; URL="ftp://$HOST:${K36_UPLOAD_PORT:-21}"
     else
         V=yes; [ "${K36_FTPS_VERIFY:-yes}" = no ] && { V=no; echo "k36upload: WARNING: TLS certificate not verified (K36_FTPS_VERIFY=no)" >&2; }
-        SETS="$SETS set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ftp:ssl-protect-list yes; set ssl:verify-certificate $V;"
+        P=yes; [ "${K36_FTPS_DATA:-}" = clear ] && { P=no; echo "k36upload: NOTE: files are sent unencrypted (K36_FTPS_DATA=clear); the login is still encrypted" >&2; }
+        SETS="$SETS set ftp:ssl-force yes; set ftp:ssl-protect-data $P; set ftp:ssl-protect-list $P; set ssl:verify-certificate $V;"
         if [ "$METHOD" = ftps ]; then URL="ftp://$HOST:${K36_UPLOAD_PORT:-21}"; else URL="ftps://$HOST:${K36_UPLOAD_PORT:-990}"; fi
     fi;;
 file)

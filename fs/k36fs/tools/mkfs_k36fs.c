@@ -30,6 +30,10 @@
 #include <unistd.h>
 
 #define OWNERS_NAME ".k36fs-owners"
+/* Permission bits taken from the build tree never include write permission for group or
+ * others: those depend on the builder's umask (002 on Ubuntu gives /etc mode 775, which sudo
+ * and pkg refuse to trust). A path that needs them (/tmp) says so in the ownership map. */
+#define HOSTMODE(m) ((m) & 07777 & ~022)
 static int quiet;
 static unsigned long nfiles, ndirs, nlinks, nsyms;
 static unsigned long long nbytes;
@@ -54,7 +58,7 @@ static int copy_file(struct kfs_fs *fs, kfs_ino_t dir, const char *name, const c
         }
     }
     kfs_ino_t ino;
-    int e = kfs_create(fs, dir, name, st->st_mode & 07777, &ino);
+    int e = kfs_create(fs, dir, name, HOSTMODE(st->st_mode), &ino);
     if (e < 0) return fail("create", hpath, e);
     int fd = open(hpath, O_RDONLY);
     if (fd < 0) { fprintf(stderr, "mkfs.k36fs: %s: %s\n", hpath, strerror(errno)); return -1; }
@@ -101,7 +105,7 @@ static int copy_tree(struct kfs_fs *fs, kfs_ino_t dir, const char *hdir) {
         if (lstat(p, &st) < 0) { fprintf(stderr, "mkfs.k36fs: %s: %s\n", p, strerror(errno)); r = -1; break; }
         if (S_ISDIR(st.st_mode)) {
             kfs_ino_t sub;
-            int e = kfs_mkdir(fs, dir, de->d_name, st.st_mode & 07777, &sub);
+            int e = kfs_mkdir(fs, dir, de->d_name, HOSTMODE(st.st_mode), &sub);
             if (e < 0) { r = fail("mkdir", p, e); break; }
             ndirs++;
             r = copy_tree(fs, sub, p);

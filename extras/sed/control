@@ -1,0 +1,11 @@
+Package: sed
+Version: 1.0-1
+Architecture: x86_64
+Section: utils
+Maintainer: Samir Talegaon
+Depends: base-files
+Description: stream editor (FreeBSD sed with musl's POSIX regex)
+ sed reads text line by line, edits it with a script of commands (s, d, p, a, i,
+ c, y, N, D, P, h, H, g, G, x, b, t, ...) and writes the result. Supports -n, -e,
+ -f, -E, -i[SUFFIX], back-references, and the common GNU one-line forms.
+ From the kern36 extras repository.

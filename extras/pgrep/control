@@ -1,0 +1,9 @@
+Package: pgrep
+Version: 1.0-1
+Architecture: x86_64
+Section: utils
+Maintainer: Samir Talegaon
+Depends: base-files
+Description: list processes by name
+ pgrep prints the process ids of the processes whose name matches a pattern.
+ From the kern36 extras repository.

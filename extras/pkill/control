@@ -1,0 +1,9 @@
+Package: pkill
+Version: 1.0-1
+Architecture: x86_64
+Section: utils
+Maintainer: Samir Talegaon
+Depends: base-files
+Description: send a signal to processes by name
+ pkill signals the processes whose name matches a pattern.
+ From the kern36 extras repository.

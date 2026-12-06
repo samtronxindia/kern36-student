@@ -35,7 +35,7 @@ Repositories
 ------------
 /etc/pkg/sources.list (and /etc/pkg/sources.list.d/*.list), one per line:
 
-    repo http://samirtalegaon.com/kern36/student [key=kern36-student]
+    repo http://pkg.samirtalegaon.com/student [key=kern36-student]
                                        the course repository (only its key is accepted)
     repo http://10.0.2.2:8080          a web server (10.0.2.2 = the host under QEMU)
     repo file:///mnt/repo              a directory, e.g. a disk you mounted

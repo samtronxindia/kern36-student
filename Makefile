@@ -56,7 +56,7 @@ OVMF_VARS ?= $(firstword $(wildcard /usr/share/OVMF/OVMF_VARS_4M.fd \
     /opt/homebrew/share/qemu/edk2-i386-vars.fd /usr/local/share/qemu/edk2-i386-vars.fd) \
     /usr/share/OVMF/OVMF_VARS_4M.fd)
 QEMU_MEM  ?= 512M
-QEMU_FLAGS := -machine q35 -cpu qemu64,+x2apic -m $(QEMU_MEM) \
+QEMU_FLAGS := -machine q35 -cpu qemu64,+x2apic,+rdrand -m $(QEMU_MEM) \
     -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
     -drive if=pflash,format=raw,file=$(O)/OVMF_VARS.fd \
     -drive format=raw,file=$(IMG) -net none -no-reboot
@@ -173,3 +173,11 @@ FORCE:
 
 # ACPICA (third_party/acpica, imported ACPI interpreter): see docs/acpi.md
 -include third_party/acpica/acpica.mk
+
+# Optional utilities outside the base system, as their own signed package repository
+# (extras/Makefile): <O>/extras-repo/, to be served over plain HTTP and added inside kern36
+# with `sudo pkg add-repo URL KEYFILE`.
+.PHONY: extras
+extras: all pkgtools
+	$(MAKE) -C user O=$(abspath $(O))
+	$(MAKE) -C extras O=$(abspath $(O))

@@ -1,0 +1,78 @@
+PGREP(1)                        kern36 manual                        PGREP(1)
+
+NAME
+       pgrep - list processes by name
+
+SYNOPSIS
+       pgrep [-x] [-i] [-v] [-n | -o] [-c] [-l] [-d DELIM] [-u USER,...]
+             [-P PPID,...] [PATTERN]
+
+DESCRIPTION
+       pgrep looks at every process and prints the process id of each one
+       whose name matches PATTERN, one per line, in increasing order. It
+       never lists itself. Zombies (finished processes that have not been
+       waited for yet) are not listed.
+
+       The name is the process's command name as ps(1) shows it (at most
+       31 characters, for example "sleep"), NOT the whole command line:
+       kern36 does not tell other programs the arguments of a process.
+       pgrep -f and pgrep -a are therefore refused with a message.
+
+       PATTERN is a small regular expression, matched anywhere in the name:
+
+           abc     the letters abc          .      any one character
+           ^abc    at the start of the name  abc$   at the end of the name
+           x*      zero or more x            x+     one or more x
+           x?      zero or one x             [abc]  one of a, b, c
+           [a-z]   a range                   [^a-z] anything except a range
+           \.      the character . (also \*, \[, \|, \\ ...)
+           a|b     a or b (alternatives, lowest precedence)
+
+       x stands for a single character, ".", a [set] or an escaped
+       character. NOT supported: groups with ( ), {n,m} counts, \d \w and
+       other classes, back-references, [[:alpha:]] classes. A "[" without
+       a closing "]" or a "\" at the end is an ordinary character. ^ and
+       $ work only at the very start and end of an alternative. There is
+       no error for a badly formed pattern; it simply matches less.
+
+       PATTERN may be left out when -u or -P is given: then every process
+       of that user (or with that parent) is listed.
+
+OPTIONS
+       -x     the pattern must match the whole name.
+       -i     ignore case.
+       -v     invert: list the processes that do NOT match.
+       -n     only the newest (most recently started) matching process.
+       -o     only the oldest matching process.
+       -c     print only the number of matching processes.
+       -l     print the name after each process id ("123 sleep").
+       -d DELIM
+              put DELIM between the ids instead of a newline; a final
+              newline is still printed.
+       -u USER[,USER...]
+              only processes of these users (a name or a numeric uid).
+       -P PPID[,PPID...]
+              only children of these processes.
+       -f, -a refused: the command line is not available (exit status 2).
+
+EXIT STATUS
+       0 one or more processes matched, 1 none matched (nothing is
+       printed, except 0 with -c), 2 usage error (no pattern, unknown
+       option, bad user), 3 other error, for example running on a kernel
+       that has no k36_procinfo system call (pgrep works on kern36 only).
+
+EXAMPLES
+       pgrep sleep            ids of all processes with "sleep" in the name
+       pgrep -x sh            only those named exactly sh
+       pgrep -u student -l .  all of student's processes, with names
+       pgrep -c '^s'          how many names start with s
+       pgrep -n spin          the newest spin
+
+NOTES
+       pgrep is not part of the base system. It comes from the kern36
+       extras repository: sudo pkg install pgrep. It was written for
+       kern36 (it does not use procps code). pgrep and pkill share their
+       matching code.
+
+SEE ALSO
+       pkill(1), ps(1), kill(1), top(1)

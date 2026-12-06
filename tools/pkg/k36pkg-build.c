@@ -97,7 +97,9 @@ static void add_item(struct items *it, const char *path, const char *src, const 
     else if (S_ISREG(st->st_mode)) x.e.type = FT_FILE;
     else if (S_ISLNK(st->st_mode)) x.e.type = FT_LINK;
     else pkg_die("%s: only directories, regular files and symlinks can be packaged", src);
-    x.e.mode = x.e.type == FT_LINK ? 0777 : (uint32_t)st->st_mode & 07777;
+    /* No group/other write permission from the build tree (it follows the builder's umask);
+     * the ownership map can still give it (/tmp 1777). Same rule as mkfs.k36fs. */
+    x.e.mode = x.e.type == FT_LINK ? 0777 : (uint32_t)st->st_mode & 07777 & ~022u;
     if (x.e.type == FT_LINK) {
         char t[PKG_PATH_MAX];
         ssize_t n = readlink(src, t, sizeof t - 1);

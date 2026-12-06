@@ -1,0 +1,12 @@
+Package: curl
+Version: 1.0-1
+Architecture: x86_64
+Section: net
+Maintainer: Samir Talegaon
+Depends: base-files, sh
+Description: transfer a URL over HTTP and HTTPS (kern36's own curl)
+ curl sends one HTTP request (GET, HEAD, POST or any method) to an http:// or
+ https:// URL and writes the answer to standard output or a file (TLS 1.2 with
+ BearSSL, certificates checked against the built-in Mozilla CA set). kern36's
+ own implementation of the common options of curl, not curl/libcurl.
+ From the kern36 extras repository.

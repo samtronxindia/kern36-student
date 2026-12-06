@@ -1,0 +1,9 @@
+Package: watch
+Version: 1.0-1
+Architecture: x86_64
+Section: utils
+Maintainer: Samir Talegaon
+Depends: base-files, sh
+Description: run a command again and again and show its output
+ watch clears the screen and reruns a command every few seconds until Ctrl+C.
+ From the kern36 extras repository.

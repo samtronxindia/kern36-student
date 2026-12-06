@@ -1,0 +1,124 @@
+AWK(1)                          kern36 manual                           AWK(1)
+
+NAME
+       awk - pattern scanning and processing language
+
+SYNOPSIS
+       awk [-F fs | --csv] [-v var=value] 'program' [file ...]
+       awk [-F fs | --csv] [-v var=value] -f progfile [-f progfile ...]
+           [file ...]
+       awk --version
+
+DESCRIPTION
+       awk reads its input one record (normally one line) at a time, splits
+       each record into fields, and runs the program on it. A program is a
+       list of
+
+           pattern { action }
+
+       pairs. For every record, each pattern is tested and, where it
+       matches, its action runs. A missing pattern matches every record; a
+       missing action prints the record. The input is the named files in
+       order, or the standard input when there are none or a file is "-".
+       An operand of the form var=value sets a variable before the next
+       file is read.
+
+       This is "the one true awk" by Brian Kernighan, the awk described in
+       "The AWK Programming Language" by Aho, Kernighan and Weinberger.
+
+OPTIONS
+       -F fs  set the field separator FS to fs. A single space (the
+              default) splits on runs of blanks and ignores leading and
+              trailing ones; any other single character splits on that
+              character; a longer string is a regular expression. -F t
+              and -F '\t' mean a tab.
+
+       --csv  split records as comma-separated values, with "quoted"
+              fields that may contain commas.
+
+       -v var=value
+              set the variable var before the program starts (before
+              BEGIN). Escapes such as \t and \n in value are processed.
+
+       -f progfile
+              read the program from progfile. May be given more than
+              once; the files are joined in order.
+
+       --version
+              print the version and exit.
+
+PATTERNS
+       BEGIN and END match before the first and after the last record.
+       /regex/ matches records containing the regular expression.
+       expression matches when it is non-zero or a non-empty string.
+       pat1, pat2 is a range: from a record matching pat1 through the next
+       record matching pat2.
+
+       Regular expressions are the extended (egrep) kind: . [abc] [^a-z]
+       [[:alpha:]] (and the other POSIX classes), * + ? {n,m}, | for
+       alternation, ( ) for grouping, ^ and $ anchors, \ to quote.
+
+ACTIONS AND EXPRESSIONS
+       Statements: if/else, while, do/while, for (init; cond; step),
+       for (key in array), break, continue, next, nextfile, exit [status],
+       delete array[key], delete array, return, { ... }.
+       Output: print [list] and printf format, list, each optionally
+       followed by > "file", >> "file" or | "command".
+       Input: getline, getline var, getline < "file", "command" | getline.
+       Operators as in C, plus ^ (power), ~ and !~ (match), in (array
+       membership), and juxtaposition for string concatenation. Arrays are
+       associative (indexed by strings); a[i,j] joins the subscripts with
+       SUBSEP.
+
+BUILT-IN FUNCTIONS
+       length(s), substr(s, m[, n]), index(s, t), split(s, a[, fs]),
+       sub(re, repl[, target]), gsub(re, repl[, target]), match(s, re),
+       sprintf(fmt, ...), toupper(s), tolower(s); in repl, & is the matched
+       text and \& a literal &.
+       int(x), sqrt(x), exp(x), log(x), sin(x), cos(x), atan2(y, x),
+       rand(), srand([seed]).
+       system(cmd) runs cmd with /bin/sh -c and returns its exit status;
+       close(name) closes a file or pipe; fflush([name]) flushes output.
+       Functions are defined with function name(params) { ... }.
+
+VARIABLES
+       NR record number, FNR record number in the current file, NF number
+       of fields, $0 the record, $1 ... $NF the fields, FILENAME, FS, OFS
+       (output field separator), RS (record separator; "" means blank-line
+       separated paragraphs), ORS, OFMT (output number format, default
+       %.6g), CONVFMT (number to string format), SUBSEP, RSTART and
+       RLENGTH (set by match), ARGC and ARGV, ENVIRON.
+
+EXAMPLES
+       Print the first column of the process list:
+           ps | awk '{ print $1 }'
+       Total size of the files in a directory:
+           ls -l | awk '{ s += $5 } END { print s }'
+       Lines longer than 72 characters:
+           awk 'length > 72' file
+       Count words:
+           awk '{ n += NF } END { print n }' file
+       Sum a column per key, sorted:
+           awk '{ t[$1] += $2 } END { for (k in t) print k, t[k] | "sort" }'
+
+EXIT STATUS
+       0 on success; the value given to exit; 2 for a syntax error, a file
+       that cannot be opened or another fatal error (with a message on
+       standard error); 1 when no program is given.
+
+NOTES
+       awk is not part of the base system. It comes from the kern36
+       extras repository: sudo pkg install awk.
+
+       kern36 has only the "C" locale: a character is a byte (length("é")
+       is 2) and toupper/tolower change only A-Z and a-z. printf %a is not
+       available (kern36's printf prints it like %e). rand() is a
+       different sequence from awk on other systems for the same seed.
+       Numbers are printed with kern36's printf, which gives the same
+       digits as Linux.
+
+       The licence is in /usr/share/doc/awk/LICENSE.
+
+SEE ALSO
+       sh(1), grep(1), sort(1), cut(1), tr(1)
+       The AWK Programming Language, second edition (2023).

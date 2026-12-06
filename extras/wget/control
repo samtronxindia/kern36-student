@@ -1,0 +1,11 @@
+Package: wget
+Version: 1.0-1
+Architecture: x86_64
+Section: net
+Maintainer: Samir Talegaon
+Depends: base-files, sh
+Description: download files over HTTP and HTTPS (kern36's own wget)
+ wget downloads URLs to files, over http:// and https:// (TLS 1.2 with BearSSL,
+ certificates checked against the built-in Mozilla CA set). kern36's own
+ implementation of the common options of GNU Wget, not GNU Wget itself.
+ From the kern36 extras repository.

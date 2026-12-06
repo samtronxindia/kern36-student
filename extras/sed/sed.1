@@ -1,0 +1,101 @@
+SED(1)                          kern36 manual                           SED(1)
+
+NAME
+       sed - stream editor
+
+SYNOPSIS
+       sed [-Ealnru] [-i[SUFFIX]] SCRIPT [FILE...]
+       sed [-Ealnru] [-i[SUFFIX]] [-e SCRIPT]... [-f SCRIPT_FILE]... [FILE...]
+
+DESCRIPTION
+       sed reads the FILEs (standard input if there are none, or for a FILE
+       named "-") one line at a time into the pattern space, runs the
+       script on it and writes the result to standard output. Line numbers
+       continue from one file to the next.
+
+           sed 's/cat/dog/g' notes.txt         replace every "cat"
+           sed -n '10,20p' log.txt             print lines 10 to 20 only
+           ls /bin | sed -n '1,5p'             the first five programs
+           cat /etc/passwd | sed 's/:.*//'     user names
+           sed -i.bak '/^#/d' config           delete comments, keep config.bak
+
+OPTIONS
+       -n     do not print the pattern space at the end of each cycle; only
+              p, P, l, = and the like print.
+       -e SCRIPT
+              add SCRIPT to the commands (repeatable).
+       -f FILE
+              add the commands in FILE ("-" for standard input).
+       -E, -r use extended regular expressions (ERE: + ? | () {} without
+              backslashes) instead of basic ones (BRE).
+       -i[SUFFIX]
+              edit each FILE in place. With SUFFIX (attached: -i.bak) the
+              original is kept as FILE SUFFIX. "-i ''" also means no backup.
+              Line numbers and $ restart in each file. The owner and the
+              permissions of the file are kept.
+       -I[SUFFIX]
+              like -i, but line numbers and $ continue across the files.
+       -a     open the files of w commands only when they are first written.
+       -l     line-buffered output.   -u   unbuffered output.
+
+ADDRESSES
+       A command may be preceded by none, one or two addresses:
+       N             line N              $             the last line
+       /RE/  \%RE%   lines matching RE (any delimiter after \); /RE/I
+                     ignores case. An empty // means the last RE used.
+       FIRST~STEP    lines FIRST, FIRST+STEP, ... (0~2: even lines)
+       A1,A2         from a line matching A1 to the next matching A2
+       A1,+N         from A1 and the N lines after it
+       ADDR!CMD      run CMD on the lines that do NOT match.
+
+COMMANDS
+       {cmd;cmd}     group commands      #             comment
+       s/RE/REPL/FLAGS
+              substitute. In REPL, & is the matched text, \1..\9 the groups,
+              \n a newline. FLAGS: g (all), N (only the Nth match), p (print
+              if replaced), I (ignore case), w FILE (append to FILE).
+       y/abc/xyz/    translate characters
+       p             print               P   print up to the first newline
+       d             delete, next cycle  D   delete up to the first newline
+       n             print, read next    N   append the next line
+       h H           copy/append to the hold space
+       g G           copy/append the hold space
+       x             exchange pattern and hold space
+       a TEXT, i TEXT, c TEXT
+              append after / insert before / change into TEXT. The POSIX
+              form is "a\" followed by the text on the next line(s), each
+              line but the last ending in \.
+       = (line number)   l (show unambiguously)   q (quit)
+       r FILE        append FILE        w FILE  write the pattern space
+       :LABEL        label              b [LABEL], t [LABEL]  branch always /
+                                        if a substitution was made
+       Commands are separated by ";" or newlines. Labels end at ";" or at
+       the end of the line.
+
+REGULAR EXPRESSIONS
+       POSIX BRE and ERE, from musl: . [] [^] [[:alpha:]] etc., * ^ $,
+       \{m,n\} and (BRE) \( \) \1..\9; as extensions \+ \? \| in BRE,
+       back-references in ERE, \< \> \b \B \w \W \s \S. Only the "C"
+       locale exists: one byte is one character.
+
+EXIT STATUS
+       0 on success; 1 for a bad script or option, or when an input file
+       could not be read (the other files are still processed).
+
+NOTES
+       sed is not part of the base system. It comes from the kern36 extras
+       repository: sudo pkg install sed. It is FreeBSD's sed with musl's
+       regular expressions; the source and the list of kern36 changes are
+       in third_party/freebsd-sed/README.kern36. Licence:
+       /usr/share/doc/sed/LICENSE.
+
+       Differences from GNU sed: no long options (--in-place ...), no -s,
+       -z or --posix; no e, F, Q, R, T, W, v, z commands, no exit status
+       for q, no 0,/RE/ address and no "2g"-style flag combination. At the
+       end of input, N quits without printing the pattern space (POSIX);
+       write "$!N" to keep the last line. The l command wraps lines at
+       $COLUMNS, else at the terminal width, else at 60 characters (GNU:
+       70).
+
+SEE ALSO
+       grep(1), tr(1), cut(1), sh(1), pkg(8)

@@ -1,0 +1,102 @@
+MAKE(1)                         kern36 manual                         MAKE(1)
+
+NAME
+       make - build programs from a Makefile
+
+SYNOPSIS
+       make [-C DIR] [-f FILE] [-ehiknpqrsSt] [NAME=VALUE...] [TARGET...]
+
+DESCRIPTION
+       make reads a Makefile, which says which files are built from which
+       others and by what commands, and runs only the commands whose
+       results are out of date: a target is rebuilt when it does not exist
+       or when one of its prerequisites has a newer modification time.
+       This is the program that turns "cc -c main.c; cc -c util.c; cc -o
+       prog main.o util.o" into one word:
+
+           make
+
+       Each line of a recipe (the tab-indented lines under a rule) is given
+       to "/bin/sh -c" on its own. The program is pdpmake, a small POSIX
+       make placed in the public domain by its author (Ron Yorston).
+
+   A first Makefile
+           CC = cc
+           OBJS = main.o util.o
+
+           prog: $(OBJS)
+                   $(CC) -o prog $(OBJS)
+           main.o: main.c util.h
+                   $(CC) -c main.c
+           util.o: util.c util.h
+                   $(CC) -c util.c
+           clean:
+                   rm -f prog $(OBJS)
+           .PHONY: clean
+
+       The recipe lines start with a TAB, not spaces.
+
+   Inference rules
+       A suffix rule says how to make one kind of file from another, so
+       that one rule serves every object file:
+
+           .SUFFIXES: .c .o
+           .c.o:
+                   $(CC) -c $<
+
+OPTIONS
+       -C DIR    change to DIR before doing anything else
+       -f FILE   read FILE instead of "makefile" or "Makefile"
+       -e        environment variables override Makefile assignments
+       -i        ignore errors from recipes (as a leading "-" does for one
+                 line)
+       -k        keep going after an error with the targets that do not
+                 depend on the failed one; the exit status is still not 0
+       -n        print the recipes, do not run them
+       -p        print the macros and rules
+       -q        run nothing; exit 0 if the targets are up to date, 1 if not
+       -r        do not use the built-in inference rules
+       -s        do not print the recipes before running them (a leading "@"
+                 does this for one line)
+       -S        stop after an error (the default; cancels -k)
+       -t        touch the targets instead of building them
+       -j N      accepted; kern36 has one CPU and make runs one command at a
+                 time
+       NAME=VALUE
+                 set a macro; it overrides the Makefile (and, unless -e is
+                 given, the environment)
+
+       Options come before the macro assignments and targets, as in every
+       POSIX utility: "make -n all", not "make all -n".
+
+MACROS
+       $@  the target       $<  the first prerequisite (in suffix rules, the
+       $?  the prerequisites newer than the target      $^  all prerequisites
+       $*  the target without its suffix (suffix rules)
+       $(NAME:.c=.o) replaces a suffix; NAME ?= V sets it only if unset;
+       NAME := V expands V now. A line "NAME != command" takes the output
+       of a shell command. $(MAKE) is this program, for recursive builds.
+
+FILES
+       "makefile" or "Makefile" in the current directory.
+
+EXIT STATUS
+       0 when everything asked for is built or up to date; 1 for -q when
+       something is out of date; 2 for any error: a failed recipe, a missing
+       Makefile or target, a syntax error, a dependency cycle, a bad option.
+
+NOTES
+       make is not part of the base system. It comes from the kern36 extras
+       repository: sudo pkg install make. It needs the C compiler (cc), which
+       is part of the base system.
+
+       Out-of-date checks compare modification times, which kern36 keeps in
+       nanoseconds. A target is also rebuilt when its time is equal to that
+       of a prerequisite, so a file written within the same clock tick as its
+       source counts as out of date.
+
+       Not supported: parallel jobs (-j is accepted and ignored), GNU make's
+       functions ($(wildcard ...) silently gives an empty string) and "%" pattern rules.
+
+SEE ALSO
+       cc(1), ar(1), ld(1), sh(1), touch(1), pkg(8)

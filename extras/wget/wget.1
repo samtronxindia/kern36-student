@@ -1,0 +1,131 @@
+WGET(1)                         kern36 manual                          WGET(1)
+
+NAME
+       wget - download files over HTTP or HTTPS (kern36's own wget)
+
+SYNOPSIS
+       wget [OPTION]... URL...
+
+DESCRIPTION
+       wget downloads each URL (http:// or https://) into a file in the
+       current directory, named after the last part of the URL path
+       ("index.html" if it is empty). If that file exists, the download goes
+       to NAME.1, NAME.2 ... It follows redirects (up to 20) and keeps the
+       name of the original URL. Messages go to standard error; on a
+       terminal a progress line shows how far the download is.
+
+       THIS IS NOT GNU Wget. It is kern36's own small implementation of the
+       common options of GNU Wget, written for kern36 (it shares its HTTP and
+       TLS code with kern36's curl). Only the options listed below exist; any
+       other option is refused with "not supported in kern36's wget" and
+       exit status 2, never silently ignored.
+
+           wget https://example.org/file.tar
+           wget -O page.html https://example.org/
+           wget -qO- http://10.0.2.2:8000/list.txt | grep kern36
+           wget -c https://example.org/big.iso        (resume)
+
+HTTPS
+       TLS is BearSSL 0.6 (third_party/bearssl). Only TLS 1.2 is used:
+       BearSSL has no TLS 1.3, and TLS 1.0/1.1 are switched off as obsolete.
+       A server that only accepts TLS 1.3 fails with a TLS alert (exit 4).
+
+       The server certificate is checked by default: the chain must lead to
+       a trusted CA, every certificate must be within its validity dates,
+       and the host name of the URL must be in the certificate (the host
+       name is also sent with SNI). The trusted CAs are the Mozilla CA set
+       compiled into the program (112 roots, from Ubuntu's ca-certificates
+       package; see /usr/share/doc/wget/LICENSE). --ca-certificate=FILE uses
+       the certificates in FILE INSTEAD of the built-in set.
+
+       Limits of the checking: no revocation (CRL/OCSP); the chain must be
+       sent by the server in order (no path building, no fetching of
+       missing intermediates); host names are compared with DNS names only,
+       so https://IP-ADDRESS/ fails the name check; a body that ends with
+       the connection (no Content-Length, not chunked) cannot be told apart
+       from a truncated one.
+
+       Validity dates are compared with the system clock. kern36 takes it
+       from the computer's real-time clock at boot; if that is wrong, valid
+       certificates are rejected as "expired or not yet valid" and the
+       message shows the clock (see date(1)).
+
+       Random numbers for TLS come from the kernel (getrandom). On a CPU
+       without RDRAND (QEMU's default qemu64 CPU, for example) kern36's
+       getrandom() is a fast non-cryptographic generator, so TLS session
+       keys may be predictable; wget says so with a warning (not with -q).
+       Run QEMU with -cpu qemu64,+rdrand (or on real hardware) to avoid it.
+
+OPTIONS
+       Long options take their value as --name=VALUE or --name VALUE.
+
+       -O, --output-document=FILE
+              write all documents to FILE, one after the other ("-" =
+              standard output). FILE is created (emptied) before the first
+              download, even if it then fails.
+       -q, --quiet
+              no output at all, error messages included (as GNU Wget).
+       -c, --continue
+              resume a partly downloaded file: ask the server for the bytes
+              after the ones the file already has (Range). If the server
+              sends them (206), they are appended; if the file is complete
+              (416), there is nothing to do; if the server ignores the range
+              (200), wget refuses to truncate the file and exits 1. Not with
+              -O - .
+       -T, --timeout=SECONDS
+              give up when connecting or a read waits longer than SECONDS
+              (0 = never; default 900). The DNS lookup has the resolver's
+              own timeout.
+       --max-redirect=NUM
+              follow at most NUM redirects (default 20). Authorization and
+              Cookie headers given with --header are not sent to another
+              host.
+       -U, --user-agent=AGENT
+              the User-Agent (default Wget/kern36-1.0).
+       --header=STRING
+              add the header "Name: value", or replace one wget sends.
+              Up to 64.
+       --no-check-certificate
+              do not check the server certificate. A warning says so, and
+              what the check would have found (not with -q). Never use this
+              for anything that matters.
+       --ca-certificate=FILE
+              trust the CA certificates in FILE (PEM, one or more) instead
+              of the built-in Mozilla set.
+       -h, --help    a summary of the options.
+       -V, --version the version.
+
+NOT SUPPORTED
+       Among others: recursive downloads and mirroring (-r, -m, -p, -k),
+       retries (--tries: there is a single attempt; a timeout or a broken
+       connection is an error), -i (URL lists), -N (timestamps), -nc, -P,
+       --user/--password and user:password@ in URLs, --post-data, cookies,
+       proxies, --limit-rate, -b, -o/-a (log files), FTP, IPv6, TLS 1.3,
+       .wgetrc, the dot progress display (without a terminal there is no
+       progress output).
+
+EXIT STATUS
+       The same numbers as GNU Wget:
+       0  success
+       1  generic error: bad URL or unsupported protocol, -c refused
+       2  usage error, or an option kern36's wget does not support
+       3  file I/O error (cannot create or write the output)
+       4  network failure: name not resolved, connection refused, timeout,
+          TLS handshake failure, connection closed early or empty reply
+       5  the server certificate was rejected, or the --ca-certificate file
+          could not be used
+       7  protocol error (the answer is not HTTP, bad range)
+       8  the server answered with an error (4xx, 5xx), or too many
+          redirects
+       With several URLs, the lowest non-zero status other than 1 wins.
+
+NOTES
+       wget is not part of the base system. It comes from the kern36 extras
+       repository: sudo pkg install wget. The base system's fetch(1) speaks
+       plain HTTP only.
+
+       Names are resolved like every kern36 program: /etc/hosts, then DNS
+       (/etc/resolv.conf); IPv4 only. One request per connection.
+
+SEE ALSO
+       curl(1), fetch(1), date(1), pkg(8)

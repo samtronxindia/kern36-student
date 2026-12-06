@@ -1,0 +1,31 @@
+pdpmake, imported for the kern36 `make` package (extras/make/)
+==============================================================
+
+Upstream   https://github.com/rmyorston/pdpmake  (Ron Yorston's public-domain POSIX make)
+Commit     02f03e299ac141817675e2b0d876741ceef136a4  (2026-08-28), cloned with --depth 1
+Licence    The Unlicense (public domain dedication), in LICENSE here, verified in the cloned
+           source. README.md of upstream says "Public domain POSIX make". It is installed
+           with the package as /usr/share/doc/make/LICENSE.
+Imported   *.c, make.h, pdpmake.1, README.md, LICENSE, testsuite/ (upstream's own tests,
+           not used by kern36's tests), copied from the top of the tree. The upstream
+           Makefile, .github and other files are not imported.
+
+Local changes to the imported files: NONE. Every file is byte-for-byte as upstream.
+
+What kern36 adds, all in extras/make/ (not here):
+  compat.c            glob(), globfree(), confstr(_CS_PATH), popen("r")/pclose(): missing from
+                      kern36's libc. glob() supports * ? [..] per path component, sorted.
+  compat/glob.h       glob_t and flags
+  compat/ar.h         struct ar_hdr for archive(member) time stamps
+  compat/compat.h     confstr/popen/pclose declarations, force-included (-include) into the
+                      pdpmake sources by build.mk, because the upstream sources call them
+                      without including a header for them
+  build.mk            sources, include paths and two relaxed warnings for the imported code:
+                      -Wno-sign-compare -Wno-implicit-fallthrough (-Werror stays on)
+
+Notes
+  * The default build configuration of upstream is used (POSIX 2024 mode with the non-POSIX
+    extensions); nothing is configured through the upstream Makefile.
+  * make runs recipes with system(), i.e. fork + execl("/bin/sh", "sh", "-c", ...) + waitpid.
+  * pdpmake's file-time checks use st_mtim with nanoseconds; an equal time counts as out of
+    date (make.c: timespec_le).

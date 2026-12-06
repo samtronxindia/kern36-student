@@ -1,0 +1,9 @@
+Package: awk
+Version: 20261106-1
+Architecture: x86_64
+Section: utils
+Maintainer: Samir Talegaon
+Depends: base-files, sh
+Description: the one true awk, the pattern scanning and processing language
+ Brian Kernighan's awk, as described in "The AWK Programming Language"
+ (Aho, Kernighan, Weinberger), version 20261106. From the kern36 extras repository.

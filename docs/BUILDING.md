@@ -280,7 +280,7 @@ UTM and VirtualBox give it automatically),
 sudo pkg update && sudo pkg upgrade      # then `sudo reboot` if pkg says the kernel changed
 ```
 
-fetches the course's package repository (`http://samirtalegaon.com/kern36/student`, signed;
+fetches the course's package repository (`http://pkg.samirtalegaon.com/student`, signed;
 see `man pkg`, `man sources.list`). What it may change depends on the disk:
 
 - **The disks `make run` builds** (`make fsimage`, `make grade`, `tools/mkdisk.sh`) run the
@@ -291,7 +291,7 @@ see `man pkg`, `man sources.list`). What it may change depends on the disk:
 - **A release image** is for a kern36 you just use and keep up to date, in UTM, VirtualBox or
   QEMU: nothing is held, and the kernel is upgraded too (the previous one is kept as
   `/boot/kernel.old`). Get it from the course website
-  (`http://samirtalegaon.com/kern36/student/images/kern36-student.img.xz`, when your
+  (`http://pkg.samirtalegaon.com/student/images/kern36-student.img.xz`, when your
   instructor publishes it; `.sha256` next to it) and unpack it (`unxz kern36-student.img.xz`;
   on Windows 7-Zip), or build it from your tree:
 

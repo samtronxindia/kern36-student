@@ -1,0 +1,91 @@
+The one true awk in kern36
+==========================
+
+What:      "The one true awk", Brian Kernighan's awk: the awk of "The AWK Programming
+           Language" (Aho, Kernighan, Weinberger), second edition. Maintained upstream by
+           Brian Kernighan and Ozan Yigit.
+Upstream:  https://github.com/onetrueawk/awk
+Version:   tag 20261106 ("version 20261106" in main.c),
+           commit 72e9b56caddb4a6f8d1405315a5183c26b8650a4 (2026-11-06)
+Used by:   extras/awk (the optional package "awk", /usr/bin/awk). Nothing in the base system
+           uses it.
+
+Licence
+-------
+The Lucent Technologies 1997 permission notice in LICENSE (the same text heads every
+source file): use, copy, modify and distribute for any purpose without fee, provided the
+copyright notice, this permission notice and the warranty disclaimer appear in all copies
+and in supporting documentation, and the name Lucent Technologies is not used in
+advertising without permission. It is a permissive, MIT-style licence (Debian labels it
+"MIT"). The package installs the text as /usr/share/doc/awk/LICENSE (extras/awk/LICENSE is
+a copy of LICENSE here), which satisfies the notice requirement for the binary.
+
+Imported files
+--------------
+Copied unmodified from the upstream tree (same names): LICENSE, README.md, FIXES,
+FIXES.1e, ChangeLog, REGRESS, TODO, makefile, awk.1, awk.h, proto.h, awkgram.y, b.c, lex.c,
+lib.c, main.c, maketab.c, math.c, parse.c, run.c, tran.c, and the directory bugs-fixed/.
+NOT imported: testdir/ (7.5 MB of regression tests; see "Testing" below) and .gitignore.
+makefile, REGRESS and bugs-fixed/ are kept for reference only; kern36 does not use them.
+
+Generated files (committed, because the build machines have no bison)
+---------------------------------------------------------------------
+awkgram.tab.c, awkgram.tab.h  the parser, from awkgram.y
+proctab.c                     the table of operator functions and token names, made by
+                              upstream's maketab.c from awkgram.tab.h
+
+They were generated on Ubuntu 24.04 with GNU Bison 3.8.2 and gcc 13, exactly as upstream's
+makefile does, in a scratch directory holding copies of awkgram.y, awk.h, proto.h and
+maketab.c:
+
+    bison -d awkgram.y                     # -> awkgram.tab.c awkgram.tab.h
+                                           #    (44 shift/reduce and 85 reduce/reduce
+                                           #    conflicts: expected, upstream's grammar)
+    gcc -g -o maketab maketab.c            # a host program, not part of awk
+    ./maketab awkgram.tab.h > proctab.c
+
+and the three outputs copied here. Regenerate them the same way after changing awkgram.y
+or updating the import (the token numbers in proctab.c must match awkgram.tab.h).
+
+Local changes
+-------------
+None. Every imported file is byte-for-byte upstream. What kern36 needs is outside this
+directory, in extras/awk/:
+
+  build.mk          compiles awkgram.tab.c b.c lex.c lib.c main.c parse.c proctab.c run.c
+                    tran.c math.c (not maketab.c) with -include awk/compat.h, -I awk/include
+                    and relaxed warnings (-Wno-error and a few -Wno-*): upstream code is
+                    not written for -Wall -Wextra -Werror.
+  compat.h          force-included into every file: LC_NUMERIC, the FPE_* si_code values,
+                    wint_t, mbtowc/wctomb and popen/pclose declarations, and macros that
+                    route exp/log/pow through errno-setting wrappers.
+  compat.c          popen/pclose (fork + /bin/sh -c over a pipe; our end close-on-exec),
+                    single-byte mbtowc/wctomb (kern36 has only the "C" locale, MB_CUR_MAX 1,
+                    so awk never takes its multibyte path), feclearexcept/fetestexcept over
+                    the SSE MXCSR and x87 status word, and k36awk_exp/log/pow, which set
+                    errno (EDOM/ERANGE) where a full libm would. kern36's libm returns
+                    nan/inf without raising the floating-point exception or setting errno,
+                    so without them awk's "log argument out of domain" / "exp result out of
+                    range" warnings (math.c) would never appear.
+  include/wctype.h  towupper/towlower for bytes (kern36 has no <wctype.h>).
+  include/fenv.h    FE_* constants and the two functions above (kern36 has no <fenv.h>).
+
+Differences from awk on Linux (all from kern36's C library, none from awk itself)
+-----------------------------------------------------------------------------------
+- Only the "C" locale: bytes are characters (length("é") == 2), toupper/tolower only
+  change ASCII letters. Upstream awk behaves the same under LC_ALL=C.
+- printf %a (hexadecimal floating point) is not supported by kern36's printf: it prints
+  the value as %e instead.
+- rand() uses kern36's random(): the same seed gives a different sequence than on glibc.
+- Math functions come from kern36's small libm (about 1e-15 relative accuracy).
+
+Testing
+-------
+extras/awk/tests/run.sh: about 110 functional cases, checked on the host (also against the
+host's own awk, mawk on Ubuntu, for the portable ones) and inside kern36 after installing
+the package with pkg. During the import, upstream's own regression suite (testdir/REGRESS,
+run on the Linux host with the kern36-built binary, against the same sources built with
+glibc as the reference) passed except for t.randk and p.48b (rand() sequence) and
+T.arnold a-format (%a); the glibc build itself fails the same two other checks
+(T.arnold system-status, a core-dump status that depends on ulimit, and one deliberately
+failing check).

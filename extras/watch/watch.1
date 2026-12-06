@@ -1,0 +1,39 @@
+WATCH(1)                        kern36 manual                         WATCH(1)
+
+NAME
+       watch - run a command again and again and show its output
+
+SYNOPSIS
+       watch [-n SECONDS] [-t] COMMAND [ARGUMENT...]
+
+DESCRIPTION
+       watch clears the screen, prints one header line (the interval, the
+       command and the time) and runs COMMAND. It then waits and does the
+       same again, until you press Ctrl+C. It is the easy way to see
+       something change: the process list, free memory, a file growing.
+
+       COMMAND and its arguments are joined with spaces and given to
+       "/bin/sh -c", so a quoted command may use pipes and redirections:
+
+           watch -n 1 'ps | head'
+
+OPTIONS
+       -n SECONDS
+              wait SECONDS between runs instead of 2. Tenths are allowed
+              (-n 0.5); the range is 0.1 to 86400.
+
+       -t     do not print the header line.
+
+EXIT STATUS
+       0 when stopped with Ctrl+C, 1 when the command could not be started,
+       2 for a usage error.
+
+NOTES
+       watch is not part of the base system. It comes from the kern36
+       extras repository: sudo pkg install watch.
+
+       The interval is the pause between the end of one run and the start
+       of the next, so a slow command makes the cycle longer.
+
+SEE ALSO
+       sh(1), sleep(1), time(1), top(1), pkg(8)

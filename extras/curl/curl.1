@@ -1,0 +1,164 @@
+CURL(1)                         kern36 manual                          CURL(1)
+
+NAME
+       curl - transfer a URL over HTTP or HTTPS (kern36's own curl)
+
+SYNOPSIS
+       curl [OPTION]... URL
+
+DESCRIPTION
+       curl sends one HTTP/1.1 request to an http:// or https:// URL and
+       writes the body of the answer to standard output (or to a file with
+       -o or -O). Without -L it does not follow redirects.
+
+       THIS IS NOT curl/libcurl. It is kern36's own small implementation of
+       the common options of curl, written for kern36 (it shares its HTTP and
+       TLS code with kern36's wget). Only the options listed below exist; any
+       other option is refused with "not supported in kern36's curl" and exit
+       status 2, never silently ignored.
+
+           curl https://example.org/
+           curl -sSfL -o page.html https://example.org/
+           curl -s http://10.0.2.2:8000/data.txt | wc -c
+           curl -d 'name=kern36&x=1' http://10.0.2.2:8000/form
+           curl -I https://example.org/
+
+HTTPS
+       TLS is BearSSL 0.6 (third_party/bearssl). Only TLS 1.2 is used:
+       BearSSL has no TLS 1.3, and TLS 1.0/1.1 are switched off as obsolete.
+       A server that only accepts TLS 1.3 fails with a TLS alert (exit 35).
+
+       The server certificate is checked by default: the chain must lead to
+       a trusted CA, every certificate must be within its validity dates,
+       and the host name of the URL must be in the certificate (the host
+       name is also sent with SNI). The trusted CAs are the Mozilla CA set
+       compiled into the program (112 roots, from Ubuntu's ca-certificates
+       package; see /usr/share/doc/curl/LICENSE). --cacert FILE uses the
+       certificates in FILE INSTEAD of the built-in set.
+
+       Limits of the checking: no revocation (CRL/OCSP); the chain must be
+       sent by the server in order (no path building, no fetching of
+       missing intermediates); host names are compared with DNS names only,
+       so https://IP-ADDRESS/ fails the name check; a body that ends with
+       the connection (no Content-Length, not chunked) cannot be told apart
+       from a truncated one.
+
+       Validity dates are compared with the system clock. kern36 takes it
+       from the computer's real-time clock at boot; if that is wrong, valid
+       certificates are rejected as "expired or not yet valid" and the
+       message shows the clock (see date(1)).
+
+       Random numbers for TLS come from the kernel (getrandom). On a CPU
+       without RDRAND (QEMU's default qemu64 CPU, for example) kern36's
+       getrandom() is a fast non-cryptographic generator, so TLS session
+       keys may be predictable; curl says so with a warning (not with -s).
+       Run QEMU with -cpu qemu64,+rdrand (or on real hardware) to avoid it.
+
+OPTIONS
+       Short options can be grouped (-sSL); an option's value is the next
+       argument or the rest of the group (-o file, -ofile).
+
+       -o, --output FILE
+              write the body to FILE ("-" = standard output).
+       -O, --remote-name
+              write the body to a file named like the last part of the URL
+              path (in the current directory).
+       -L, --location
+              follow redirects (301, 302, 303, 307, 308), at most 50 (or
+              --max-redirs). Like curl, 303 turns a request into GET, and
+              301/302 turn a POST into GET; 307/308 keep method and body.
+              Authorization and Cookie headers given with -H are not sent
+              to another host.
+       --max-redirs NUM
+              maximum number of redirects with -L (-1 = unlimited).
+       -s, --silent
+              no error messages and no warnings.
+       -S, --show-error
+              with -s, still show error messages.
+       -f, --fail
+              for an HTTP status of 400 or more, write nothing and exit 22.
+       -I, --head
+              send a HEAD request and write the response headers.
+       -i, --include
+              write the response headers before the body.
+       -v, --verbose
+              show the connection, the TLS version and cipher suite (and the
+              handshake time), the request headers (>) and the response
+              headers (<) on standard error.
+       -H, --header "Name: value"
+              add a request header, or replace one curl sends (User-Agent,
+              Accept, Host ...). "Name:" removes a header, "Name;" sends it
+              empty. Up to 64.
+       -A, --user-agent NAME
+              the User-Agent (default curl/kern36-1.0).
+       -X, --request METHOD
+              use METHOD instead of GET/POST/HEAD (kept on redirects).
+       -d, --data DATA
+              send DATA with POST, as application/x-www-form-urlencoded.
+              @FILE reads it from FILE (@- from standard input), with
+              carriage returns and newlines removed; several -d are joined
+              with '&'.
+       --data-raw DATA
+              like -d, but a leading @ is not special.
+       -k, --insecure
+              do not check the server certificate. A warning on standard
+              error says so, and what the check would have found (not with
+              -s). Never use this for anything that matters.
+       --cacert FILE
+              trust the CA certificates in FILE (PEM, one or more) instead
+              of the built-in Mozilla set.
+       -m, --max-time SECONDS
+              give up after SECONDS (decimals allowed) for the whole
+              transfer, connection and TLS handshake included (exit 28);
+              the DNS lookup has the resolver's own timeout.
+       -w, --write-out FORMAT
+              after the transfer, write FORMAT to standard output, with
+              %{http_code} (or %{response_code}), %{size_download},
+              %{url_effective}, %{num_redirects}, %{time_connect},
+              %{time_appconnect} (end of the TLS handshake), %{time_total}
+              (seconds), %% and \n \t \r. Other variables and @FILE are
+              refused.
+       -h, --help    a summary of the options.
+       -V, --version the version.
+
+NOT SUPPORTED
+       Among others: more than one URL, URL globbing, -u and user:password@
+       in URLs (no authentication), cookies (-b, -c), -F (multipart), -T
+       (upload), -r (ranges), -C (resume), --compressed, -x (proxies),
+       --connect-timeout, -Z, HTTP/2 and 3, IPv6, FTP and other protocols,
+       client certificates, TLS 1.3, the progress meter (curl writes nothing
+       while it downloads), .curlrc. No proxy environment variables are
+       used.
+
+EXIT STATUS
+       The same numbers as curl:
+        0  success (also for an HTTP error status without -f)
+        1  unsupported protocol (not http or https)
+        2  usage error, or an option kern36's curl does not support
+        3  malformed URL
+        6  could not resolve the host name
+        7  could not connect (refused, unreachable)
+        8  the answer is not HTTP
+       18  the body ended before its announced length
+       22  HTTP status 400 or more with -f
+       23  could not write the output (file, pipe)
+       26  could not read the file of -d @FILE
+       28  timeout (-m)
+       35  TLS handshake failed (no common version or cipher, alert ...)
+       47  too many redirects
+       52  the server closed the connection without answering
+       55  sending failed
+       56  receiving failed (connection reset ...)
+       60  the server certificate was rejected
+       77  the --cacert file could not be read or has no certificate
+
+NOTES
+       curl is not part of the base system. It comes from the kern36 extras
+       repository: sudo pkg install curl. The base system's fetch(1) speaks
+       plain HTTP only.
+
+       Names are resolved like every kern36 program: /etc/hosts, then DNS
+       (/etc/resolv.conf); IPv4 only. One request per connection.
+
+SEE ALSO
+       wget(1), fetch(1), nc(1), date(1), pkg(8)

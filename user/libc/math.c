@@ -1,11 +1,22 @@
 /* math.c - a small, from-scratch subset of <math.h> (only with USER_FPU=1).
  * Simple and readable rather than last-bit accurate: range reduction followed by Taylor
  * series, good to about 1e-15 relative error for ordinary arguments. sqrt uses the SSE2
- * instruction. */
+ * instruction.
+ *
+ * Errors are reported the C way (math_errhandling is MATH_ERRNO): a DOMAIN error (the result
+ * is not a real number: log(-1), sqrt(-1), pow(-8, 0.5), fmod(x, 0)) returns NaN and sets
+ * errno to EDOM; a POLE or RANGE error (the result is infinite or too large or too small for
+ * a double: log(0), pow(0, -1), exp(1000), exp(-1000)) returns +-HUGE_VAL or 0 and sets
+ * errno to ERANGE. A NaN argument is not an error: it just gives NaN. errno is never set to
+ * 0, so a caller that wants to test it clears it first. */
 #ifndef __K36_NO_FLOAT
+#include <errno.h>
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
+
+static double domain_error(void) { errno = EDOM; return NAN; }
+static double range_error(double result) { errno = ERANGE; return result; }
 
 double fabs(double x) { return x < 0 ? -x : (x == 0 ? 0.0 : x); }
 
@@ -17,7 +28,8 @@ double floor(double x) { double t = trunc(x); return t > x ? t - 1 : t; }
 double ceil(double x) { double t = trunc(x); return t < x ? t + 1 : t; }
 double round(double x) { return x < 0 ? -floor(-x + 0.5) : floor(x + 0.5); }
 double fmod(double x, double y) {
-    if (y == 0 || isinf(x) || isnan(x) || isnan(y)) return NAN;
+    if (isnan(x) || isnan(y)) return NAN;
+    if (y == 0 || isinf(x)) return domain_error();
     if (isinf(y)) return x;
     double q = trunc(x / y), r = x - q * y;
     /* correct the occasional off-by-one from the rounded quotient */
@@ -27,6 +39,7 @@ double fmod(double x, double y) {
 }
 double sqrt(double x) {
     double r;
+    if (x < 0) return domain_error();
     __asm__("sqrtsd %1, %0" : "=x"(r) : "x"(x));
     return r;
 }
@@ -44,27 +57,32 @@ double frexp(double x, int *e) {
     return x;
 }
 double ldexp(double x, int e) {
+    double x0 = x;
     while (e > 1000) { x *= 0x1p1000; e -= 1000; }
     while (e < -1000) { x *= 0x1p-1000; e += 1000; }
     uint64_t b = (uint64_t)(e + 1023) << 52;
     double f;
     memcpy(&f, &b, 8);
-    return x * f;
+    double r = x * f;
+    if (isfinite(x0) && x0 != 0 && (isinf(r) || r == 0)) errno = ERANGE;  /* overflow, underflow */
+    return r;
 }
 
 #define LN2 0.69314718055994530942
 double exp(double x) {
     if (isnan(x)) return x;
-    if (x > 709.8) return INFINITY;
-    if (x < -745.2) return 0;
+    if (isinf(x)) return x > 0 ? x : 0;   /* exact results, not errors */
+    if (x > 709.8) return range_error(HUGE_VAL);   /* overflow */
+    if (x < -745.2) return range_error(0);         /* underflow */
     /* x = k*ln2 + r, |r| <= ln2/2; e^x = 2^k * e^r */
     double k = round(x / LN2), r = x - k * LN2, term = 1, sum = 1;
     for (int i = 1; i < 30; i++) { term *= r / i; sum += term; if (fabs(term) < 1e-17 * sum) break; }
     return ldexp(sum, (int)k);
 }
 double log(double x) {
-    if (isnan(x) || x < 0) return NAN;
-    if (x == 0) return -INFINITY;
+    if (isnan(x)) return x;
+    if (x < 0) return domain_error();
+    if (x == 0) return range_error(-HUGE_VAL);     /* pole */
     if (isinf(x)) return x;
     int e;
     double m = frexp(x, &e);           /* x = m * 2^e, 0.5 <= m < 1 */
@@ -84,11 +102,16 @@ double pow(double x, double y) {
         double r = 1, b = x;
         unsigned long long u = (unsigned long long)(n < 0 ? -n : n);
         while (u) { if (u & 1) r *= b; b *= b; u >>= 1; }
-        return n < 0 ? 1 / r : r;
+        r = n < 0 ? 1 / r : r;
+        /* 0 to a negative power is a pole; a finite base giving infinity is an overflow */
+        if (isinf(r) && isfinite(x)) errno = ERANGE;
+        return r;
     }
-    if (x < 0) return NAN;
-    if (x == 0) return y > 0 ? 0 : INFINITY;
-    return exp(y * log(x));
+    if (x < 0) return isinf(x) ? (y > 0 ? INFINITY : 0) : domain_error();
+    if (x == 0) return y > 0 ? 0 : range_error(HUGE_VAL);
+    if (isinf(x)) return y > 0 ? x : 0;
+    if (isinf(y)) return (x > 1) == (y > 0) ? (x == 1 ? 1 : INFINITY) : (x == 1 ? 1 : 0);
+    return exp(y * log(x));   /* exp reports overflow and underflow */
 }
 
 /* sin/cos: reduce to [-pi/4, pi/4] by multiples of pi/2, then a Taylor series. */

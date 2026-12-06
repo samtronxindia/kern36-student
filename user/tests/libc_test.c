@@ -298,6 +298,31 @@ static void test_strtod(void) {
     CHECK(atof("2.5") == 2.5);
     errno = 0;
     CHECK(isinf(strtod("1e400", 0)) && errno == ERANGE);
+    /* math errors set errno: EDOM for a domain error, ERANGE for a pole, overflow, underflow */
+    CHECK(math_errhandling == MATH_ERRNO);
+    errno = 0; CHECK(isnan(log(-1)) && errno == EDOM);
+    errno = 0; CHECK(log(0) == -HUGE_VAL && errno == ERANGE);
+    errno = 0; CHECK(isnan(log10(-5)) && errno == EDOM);
+    errno = 0; CHECK(isnan(log2(-5)) && errno == EDOM);
+    errno = 0; CHECK(isnan(sqrt(-1)) && errno == EDOM);
+    errno = 0; CHECK(exp(1000) == HUGE_VAL && errno == ERANGE);
+    errno = 0; CHECK(exp(-1000) == 0 && errno == ERANGE);
+    errno = 0; CHECK(isnan(pow(-8, 0.5)) && errno == EDOM);
+    errno = 0; CHECK(pow(0, -1) == HUGE_VAL && errno == ERANGE);
+    errno = 0; CHECK(pow(0, -0.5) == HUGE_VAL && errno == ERANGE);
+    errno = 0; CHECK(pow(10, 400) == HUGE_VAL && errno == ERANGE);
+    errno = 0; CHECK(pow(10.5, 400.5) == HUGE_VAL && errno == ERANGE);
+    errno = 0; CHECK(isnan(fmod(1, 0)) && errno == EDOM);
+    errno = 0; CHECK(isnan(fmod(INFINITY, 2)) && errno == EDOM);
+    errno = 0; CHECK(ldexp(1, 5000) == HUGE_VAL && errno == ERANGE);
+    /* ordinary results, exact special cases and NaN arguments do not touch errno */
+    errno = 0;
+    CHECK(log(1) == 0 && sqrt(4) == 2 && exp(0) == 1 && pow(2, 10) == 1024 && pow(-2, 3) == -8);
+    CHECK(fabs(pow(2, 0.5) - 1.4142135623730951) < 1e-14 && fmod(7, 2) == 1 && ldexp(1, 4) == 16);
+    CHECK(sqrt(0) == 0 && isinf(exp(INFINITY)) && exp(-INFINITY) == 0 && isinf(log(INFINITY)));
+    CHECK(pow(5, 0) == 1 && pow(0, 3) == 0 && isinf(pow(INFINITY, 2)) && pow(INFINITY, -2) == 0);
+    CHECK(isnan(log(NAN)) && isnan(exp(NAN)) && isnan(sqrt(NAN)) && isnan(pow(NAN, 2)) && isnan(fmod(NAN, 1)));
+    CHECK(errno == 0);
     /* round trip: printing with %.17g and reading back gives the same double */
     int rt_bad = 0;
     uint64_t s = 12345;

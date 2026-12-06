@@ -37,9 +37,14 @@ PKG_DB_REPO ?= $(PKG_REPO)
 # repository's URL is in tools/pkg/instructor.mk, which is not copied to the student tree.
 K36_CHANNEL ?= $(if $(wildcard labs/tools/mkstudent.py),instructor,student)
 -include tools/pkg/instructor.mk
-K36_STUDENT_URL ?= http://samirtalegaon.com/kern36/student
+K36_STUDENT_URL ?= http://pkg.samirtalegaon.com/student
 K36_REPO_URL ?= $(if $(filter instructor,$(K36_CHANNEL)),$(K36_INSTRUCTOR_URL),$(K36_STUDENT_URL))
 K36_REPO_LINE := repo $(K36_REPO_URL) [key=kern36-$(K36_CHANNEL)$(if $(filter instructor,$(K36_CHANNEL)), auth=instructor.auth)]
+# The extras repository (extras/, optional utilities such as sed and awk; extras/README.md):
+# listed in the images, pinned to its own key, once that key's public half is in the tree as
+# rootfs/etc/pkg/keys/kern36-extras.pub. Without the file the images do not mention it.
+K36_EXTRAS_URL ?= http://pkg.samirtalegaon.com/extras
+K36_EXTRAS_LINE := $(if $(wildcard rootfs/etc/pkg/keys/kern36-extras.pub),repo $(K36_EXTRAS_URL) [key=kern36-extras])
 K36_HASH := \#
 K36_REPO_NOTE := $(K36_HASH) $(if $(filter instructor,$(K36_CHANNEL)),The instructor repository needs its \
   password in /etc/pkg/auth/instructor.auth (docs/updates.md),The kern36 student repository \
@@ -65,9 +70,13 @@ packages: $(KERNEL) $(LOADER) pkgprogs pkgtools
 	@if [ ! -f $(PKG_STAGE_DIR)/etc/pkg/keys/kern36-$(K36_CHANNEL).pub ]; then \
 	    if [ -f tools/pkg/keys/kern36-$(K36_CHANNEL).pub ]; then cp tools/pkg/keys/kern36-$(K36_CHANNEL).pub $(PKG_STAGE_DIR)/etc/pkg/keys/; \
 	    else echo "make packages: no public key kern36-$(K36_CHANNEL).pub for channel '$(K36_CHANNEL)'" >&2; exit 2; fi; fi
-	@for k in $(PKG_STAGE_DIR)/etc/pkg/keys/kern36-*.pub; do [ "$$k" = $(PKG_STAGE_DIR)/etc/pkg/keys/kern36-$(K36_CHANNEL).pub ] || rm -f "$$k"; done
-	awk -v note='$(K36_REPO_NOTE)' -v line='$(K36_REPO_LINE)' \
-	    '$$0 == "#@K36_REPOSITORY@" { print note; print line; next } { print }' \
+	@for k in $(PKG_STAGE_DIR)/etc/pkg/keys/kern36-*.pub; do \
+	    [ "$$k" = $(PKG_STAGE_DIR)/etc/pkg/keys/kern36-$(K36_CHANNEL).pub ] || \
+	    [ "$$k" = $(PKG_STAGE_DIR)/etc/pkg/keys/kern36-extras.pub ] || rm -f "$$k"; done
+	awk -v note='$(K36_REPO_NOTE)' -v line='$(K36_REPO_LINE)' -v xline='$(K36_EXTRAS_LINE)' \
+	    '$$0 == "#@K36_REPOSITORY@" { print note; print line; \
+	         if (xline != "") { print "$(K36_HASH) Optional utilities (sudo pkg install sed awk make ...): extras/README.md"; print xline } next } \
+	     { print }' \
 	    rootfs/etc/pkg/sources.list > $(PKG_STAGE_DIR)/etc/pkg/sources.list
 	@if [ -d $(O)/user-root ]; then cp -a $(O)/user-root/. $(PKG_STAGE_DIR)/; fi
 	@if [ -d $(O)/labs-root ]; then cp -a $(O)/labs-root/. $(PKG_STAGE_DIR)/; fi
@@ -118,6 +127,9 @@ pkg-e2e: pkgprogs pkgtools
 	sh tools/pkg/tests/e2e.sh $(abspath $(O))
 
 # The repository URL and channel of this tree (used by .github/workflows/packages.yml).
-.PHONY: print-repo
+.PHONY: print-repo print-extras-repo
 print-repo:
 	@echo "$(K36_CHANNEL) $(K36_REPO_URL)"
+# The extras repository's URL (used by .github/workflows/extras.yml).
+print-extras-repo:
+	@echo "$(K36_EXTRAS_URL)"

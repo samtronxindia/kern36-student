@@ -377,7 +377,8 @@ process's limits only for root or a caller with all the same ids, milestone 4;
 RLIMIT_STACK is enforced at the next exec, the others are stored and reported only; defaults:
 STACK 8 MiB soft, NPROC 256, NOFILE 32, rest unlimited), `getrandom` (RDRAND when the CPU has
 it, else a splitmix64 generator seeded from the TSC and the RTC and stirred with the TSC on
-every call — **not cryptographically secure**; QEMU's qemu64 CPU has no RDRAND), `reboot`
+every call — **not cryptographically secure**; QEMU's plain qemu64 CPU has no RDRAND, so
+`make run` and `user/tools/k36serial.py` start it as `qemu64,+x2apic,+rdrand`), `reboot`
 (magic numbers checked; RESTART via port 0xCF9, then the i8042, then a triple fault; POWER_OFF
 via ACPI S5 using `\_S5` found by a byte-pattern search of the DSDT (no AML interpreter) and
 PM1a/PM1b_CNT, enabling ACPI mode through SMI_CMD if needed, falling back to halt; HALT

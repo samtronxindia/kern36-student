@@ -35,7 +35,7 @@ class Guest:
         vars_fd = os.path.join(odir, 'OVMF_VARS.fd')
         if not os.path.exists(vars_fd):
             subprocess.run(['cp', '/usr/share/OVMF/OVMF_VARS_4M.fd', vars_fd], check=True)
-        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-cpu', 'qemu64,+x2apic', '-m', '512M',
+        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-cpu', 'qemu64,+x2apic,+rdrand', '-m', '512M',
                '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd',
                '-drive', 'if=pflash,format=raw,file=' + vars_fd,
                '-drive', 'format=raw,file=' + os.path.join(odir, 'disk.img'), '-net', 'none', '-no-reboot',

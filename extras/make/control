@@ -1,0 +1,10 @@
+Package: make
+Version: 1.0-1
+Architecture: x86_64
+Section: devel
+Maintainer: Samir Talegaon
+Depends: base-files, sh
+Description: build programs from a Makefile (pdpmake, a POSIX make)
+ make reads a Makefile and rebuilds only what is out of date, so that
+ cc, as, ld and ar need not be typed again and again. This is pdpmake, a
+ small public-domain POSIX make. From the kern36 extras repository.

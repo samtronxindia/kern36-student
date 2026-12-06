@@ -1,0 +1,60 @@
+PKILL(1)                        kern36 manual                        PKILL(1)
+
+NAME
+       pkill - send a signal to processes by name
+
+SYNOPSIS
+       pkill [-SIGNAL | -s SIGNAL] [-x] [-i] [-v] [-n | -o] [-c]
+             [-u USER,...] [-P PPID,...] [PATTERN]
+
+DESCRIPTION
+       pkill looks at every process and sends a signal (default SIGTERM)
+       to each one whose name matches PATTERN. It never signals itself.
+       Zombies are skipped. The matching is exactly that of pgrep(1),
+       which describes the pattern syntax: a small regular expression
+       (., *, +, ?, ^, $, [set], \ and | alternatives; no groups, no
+       counts) matched against the process NAME as ps(1) shows it (up to
+       31 characters). The command line is not available on kern36, so
+       -f and -a are refused.
+
+       The signal is given as a number or a name, as for kill(1), as the
+       first argument, or after -s:
+
+           pkill -9 sleep       pkill -KILL sleep      pkill -SIGKILL sleep
+           pkill -s TERM sleep  pkill -s 15 sleep      pkill -0 sleep
+
+       Signal 0 sends nothing and only tests whether a process exists and
+       may be signalled. A signal is a number or a name starting with a
+       digit or a capital letter; anything else after "-" is an option. A
+       pattern that begins with "-" must follow "--".
+
+       An ordinary user may only signal his own processes. For each
+       matching process that the kernel refuses to signal, pkill prints
+       one message ("pkill: killing pid 5 (sleep) failed: Operation not
+       permitted") and carries on with the others.
+
+       Kernel threads (for example acpid and netd, shown with TTY "?" by
+       ps(1)) cannot be signalled at all: the kernel answers "no such
+       process", which pkill ignores silently, so they count as not
+       signalled.
+
+OPTIONS
+       -SIGNAL, -s SIGNAL   the signal to send.
+       -x  whole name must match.       -i  ignore case.
+       -v  invert the match.            -n  only the newest match.
+       -o  only the oldest match.       -c  print how many were signalled.
+       -u USER[,USER...]    only processes of these users (name or uid).
+       -P PPID[,PPID...]    only children of these processes.
+
+EXIT STATUS
+       0 at least one process was signalled, 1 nothing matched, 2 usage
+       error (no pattern, unknown option, unknown signal, bad user), 3 other
+       error: processes matched but none could be signalled (permission),
+       or the system has no k36_procinfo call (pkill works on kern36 only).
+
+NOTES
+       pkill is not part of the base system. It comes from the kern36
+       extras repository: sudo pkg install pkill.
+
+SEE ALSO
+       pgrep(1), kill(1), ps(1), top(1)

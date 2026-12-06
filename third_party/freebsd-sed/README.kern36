@@ -1,0 +1,90 @@
+FreeBSD sed in kern36
+=====================
+
+What:      sed, the stream editor, from FreeBSD's base system (usr.bin/sed): Diomidis
+           Spinellis's 1992 BSD sed, maintained by FreeBSD.
+Upstream:  https://github.com/freebsd/freebsd-src, directory usr.bin/sed
+Version:   branch main, commit 03a8428afd467cfdeebce05257e0b79c189f8fce (2026-12-06),
+           fetched with a shallow sparse checkout of usr.bin/sed only.
+Imported:  2026-12-06, packaged as extras/sed (sudo pkg install sed -> /usr/bin/sed).
+
+Why this sed: it is small (4 C files, ~2700 lines), self-contained apart from POSIX
+<regex.h>, BSD-licensed, POSIX-conforming and long tested. toybox's sed (0BSD) is tied to
+toybox's own library and option parser; GNU sed is GPL and needs gnulib.
+
+Licence
+-------
+BSD-3-Clause ("SPDX-License-Identifier: BSD-3-Clause" in every file). LICENSE in this
+directory has the text with the copyright lines of all files (The Regents of the University
+of California, Diomidis Spinellis, Johann 'Myrkraverk' Oskarsson). All upstream copyright
+headers are intact. Binary redistribution must reproduce the notice: the package installs
+extras/sed/LICENSE (which also has the musl/TRE licences) as /usr/share/doc/sed/LICENSE.
+
+Files
+-----
+    compile.c main.c misc.c process.c defs.h extern.h   the program (changes below)
+    sed.1                        upstream manual page (mdoc), unmodified, for reference;
+                                 the installed page is extras/sed/sed.1 (kern36 format)
+    POSIX                        upstream notes on POSIX conformance, unmodified
+    LICENSE                      see above
+Not imported: tests/ (FreeBSD's ATF regression suite; see "Tests" below), Makefile*.
+
+How it is built (extras/sed/build.mk)
+-------------------------------------
+With kern36's C library plus, in extras/sed/:
+    compat/k36compat.h   force-included (gcc -include) into every file: u_char/u_int/u_long,
+                         ALLPERMS/DEFFILEMODE, __dead2/__unused/__unreachable/__FBSDID,
+                         _POSIX2_LINE_MAX (2048, as on FreeBSD), errc(), getprogname()
+    compat/sys/cdefs.h   empty (the files include <sys/cdefs.h>)
+    compat/wchar.h, compat/wctype.h, compat.c
+                         btowc, wctob, mbrtowc, mbrlen, mbsrtowcs, wcwidth, iswprint for the
+                         single "C" locale (one byte = one character); errc, getprogname
+and <regex.h> from third_party/musl-regex (REG_STARTEND, which sed uses for every match,
+is provided by that library's kern36 wrapper). Warnings that are upstream style
+(sign-compare, unused-parameter, implicit-fallthrough) are not enabled for these files.
+
+Local changes (the ONLY differences from upstream; each is marked "kern36" in the code)
+-----------------------------------------------------------------------------------
+main.c
+ 1. -i and -I take an OPTIONAL, ATTACHED suffix, as in GNU sed: "-i" edits in place
+    without a backup, "-i.bak" keeps one; "-i ''" (the BSD spelling of "no backup") is
+    also accepted. Upstream requires the argument ("-i ''" or "-i .bak"), so the common
+    GNU-style "sed -i 's/a/b/' file" would take the script as the suffix. getopt string
+    "EI:ae:f:i:lnru" -> "EI::ae:f:i::lnru"; the usage message shows the new form.
+ 2. No script at all ("sed" or "sed < file") prints the usage message and exits 1;
+    upstream runs an empty script (acts like cat).
+ 3. An input file named "-" is standard input (as in GNU sed), also among other files
+    (mf_fgets, next_files_have_lines). With -i it is refused like stdin.
+ 4. A new in-place output file resets outnl_pending (see process.c 1).
+ 5. A read error on an input file (for example a directory: "sed p /tmp" got EISDIR from
+    read and silently treated it as empty) is reported, "sed: FILE: Is a directory", and
+    makes the exit status 1; the other files are still processed.
+compile.c (GNU-compatible script syntax that students meet everywhere)
+ 5. One-line a, i, c: "a text", "a\text" (as well as POSIX "a\" + newline + text); a
+    trailing backslash continues the text on the next line. New compile_text_line().
+ 6. a, i and r accept two addresses (a range), as in GNU and POSIX.1-2024.
+ 7. A "}" may directly follow a command ("/x/{p;d}", "s/a/b/g}", "y/a/b/}"), and the s
+    flags stop at "}".
+ 8. Labels of ":", "b" and "t" end at ";" (GNU): ":a;N;$!ba", "b end; p", "b;". Upstream
+    reads the label to the end of the line. Trailing blanks are dropped (upstream warns).
+    New duptolabelend().
+ 9. first~step addresses (GNU): new address type AT_STEP (defs.h), parsed in
+    compile_addr(), matched by step_match() in process.c.
+process.c
+ 1. If the last input line has no newline, it is written without one, but a newline is
+    written first if anything else is then written to the same output (GNU behaviour):
+    "sed p" on "abc" gives "abc\nabc" (upstream: "abcabc"), "$a X" gives "abc\nX".
+    Global outnl_pending (extern.h), macro OUTNL() used by OUT(), a, i, c, =, l, r.
+ 2. step_match() for 9.
+ 3. The l command writes a backslash as \\ (POSIX; upstream printed it as is, because
+    it is a printable character).
+defs.h: AT_STEP and the member `step` of struct s_addr.  extern.h: outnl_pending.
+
+Tests
+-----
+extras/sed/tests/run.sh (host and kern36). Upstream's tests/multi_test.sh (130 cases) was
+also run on the host against this build with bash: 127 pass; the 3 others are 7.7 (needs
+/usr/share/dict/words), and 9.13/9.14, which expect "a hello" and "a \ hello" to be errors
+- they are accepted here on purpose (change 5).
+
+Known differences from GNU sed: see the NOTES of extras/sed/sed.1.

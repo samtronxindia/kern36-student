@@ -7,6 +7,10 @@
 #define HUGE_VAL __builtin_huge_val()
 #define INFINITY __builtin_inff()
 #define NAN __builtin_nanf("")
+/* How errors are reported: through errno (EDOM, ERANGE), not floating-point exception flags. */
+#define MATH_ERRNO 1
+#define MATH_ERREXCEPT 2
+#define math_errhandling MATH_ERRNO
 #define M_PI 3.14159265358979323846
 #define M_E 2.7182818284590452354
 #define isnan(x) __builtin_isnan(x)
