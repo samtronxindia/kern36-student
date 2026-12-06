@@ -152,12 +152,12 @@ Files: /bin/strace /bin/ktrace /bin/dmesg
 Package: vm-tools
 Section: devel
 Depends: base-files
-Description: virtual memory made visible: pagewatch, memwatch, mallocwatch
+Description: virtual memory made visible: pagewatch, memwatch, mallocwatch, pmap
  pagewatch shows every page fault of a command as the kernel resolves it (demand-zero,
  copy-on-write, stack growth, SIGSEGV) with the address-space map and the translation;
  memwatch shows physical memory over time; mallocwatch draws the malloc heap after every
- call. See docs/observe-vm.md.
-Files: /bin/pagewatch /bin/memwatch /bin/mallocwatch
+ call; pmap lists the regions of a process. See docs/observe-vm.md.
+Files: /bin/pagewatch /bin/memwatch /bin/mallocwatch /bin/pmap
 
 Package: observe-iosync
 Section: devel

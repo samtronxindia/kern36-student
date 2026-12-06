@@ -285,6 +285,31 @@ def functional(odir):
     t.check('memwatch: a running process with its resident and page-table pages', m and int(m.group(1)) >= 18 and
             int(m.group(2)) >= 7, out)
 
+    # ---- pmap ----
+    ok, out = t.run('pmap $$')
+    rows = re.findall(r'^([0-9a-f]{16}) +([0-9]+)K ([r-][w-][x-][s-]-) (.*)$', out, re.M)
+    tot = re.search(r'^ total +([0-9]+)K', out, re.M)
+    kinds = [r[3] for r in rows]
+    t.check('pmap: code, data, heap and stack of the shell, ascending, total = sum', ok and tot and
+            'sh (code)' in kinds and 'sh (data and bss)' in kinds and '[ heap ]' in kinds and
+            kinds[-1] == '[ stack ]' and [r[0] for r in rows] == sorted(r[0] for r in rows) and
+            any(r[2] == 'r-x--' and r[3] == 'sh (code)' for r in rows) and
+            sum(int(r[1]) for r in rows) == int(tot.group(1)), out)
+    ok, out = t.run('/vtest/vm-demand-zero 30 100 > /dev/null & sleep 1; pmap -x $!; echo "rc=$?"; wait')
+    xr = re.findall(r'^[0-9a-f]{16} +([0-9]+) +([0-9]+) +([0-9]+) ([r-][w-][x-][s-]-) (.*)$', out, re.M)
+    xt = re.search(r'^total kB +([0-9]+) +([0-9]+) +([0-9]+)', out, re.M)
+    t.check('pmap -x: resident never above size, a partly touched region, totals add up', 'rc=0' in out and xr and xt and
+            all(int(r[1]) <= int(r[0]) and int(r[2]) <= int(r[1]) for r in xr) and
+            any(0 < int(r[1]) < int(r[0]) for r in xr) and
+            sum(int(r[0]) for r in xr) == int(xt.group(1)) and sum(int(r[1]) for r in xr) == int(xt.group(2)) and
+            re.search(r'[0-9]+ regions; [0-9]+ KiB of page tables', out), out)
+    ok, out = t.run('/usr/demo/thread-deadlock > /dev/null 2>&1 & sleep 1; pmap $!; kill $!; wait')
+    t.check('pmap: a guard page and a stack for each of two threads', out.count('[ anon, no access ]') >= 2 and
+            out.count('[ anon ]') >= 2, out)
+    ok, out = t.run('pmap 99999; echo "rc=$?"; pmap 2; echo "rc=$?"; pmap; echo "rc=$?"')
+    t.check('pmap: no such process and a kernel thread exit 1, no PID is a usage error',
+            out.count('rc=1') == 2 and 'rc=2' in out and 'usage: pmap' in out, out)
+
     # ---- mallocwatch ----
     ok, out = t.run('mallocwatch /vtest/alloc-coalesce')
     t.check('mallocwatch: split, then coalescing on both sides', out.count('split: a free block of') >= 3 and

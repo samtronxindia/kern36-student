@@ -298,6 +298,13 @@ static void do_shutdown(int how) {
     }
     kill(-1, SIGKILL);
     while (waitpid(-1, 0, WNOHANG) > 0) {}
+    /* /home (mounthome(8)) can only be unmounted now: until here a login shell had its
+     * working directory there. Killed processes may need a moment to go. */
+    for (int ms = 0; ms < 1000 && umount("/home") < 0 && errno == EBUSY; ms += 50) {
+        struct timespec t = { 0, 50 * 1000 * 1000 };
+        nanosleep(&t, 0);
+        while (waitpid(-1, 0, WNOHANG) > 0) {}
+    }
     say("syncing disks\n");
     sync();
     if (umount("/") < 0 && errno != EBUSY && errno != EINVAL && errno != ENOSYS) {}

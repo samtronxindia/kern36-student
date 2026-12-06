@@ -6,8 +6,7 @@
 rc:sysinit:/bin/sh /etc/rc
 # unmount the EFI System Partition (/boot) before the root filesystem goes away
 boot:shutdown:/sbin/mountboot -u
-# and the home disk (/home), if one is mounted
-home:shutdown:/sbin/mounthome -u
+# (init itself unmounts the home disk, /home, after it has ended all processes)
 # Each virtual console asks for a user name and password (/bin/login), then starts that
 # user's shell. The ID names the terminal (/dev/tty1 ... /dev/tty4); switch between them
 # with Alt+F1 ... Alt+F4 or Alt+Left / Alt+Right, or `chvt N`. tty1 is also the console:

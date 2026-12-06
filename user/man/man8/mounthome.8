@@ -16,8 +16,9 @@ DESCRIPTION
        touches again. "make run" attaches it, and mounthome mounts it on
        /home, so everything in the users' home directories is kept: across
        rebuilds, reboots, a new kernel and "make clean". /etc/rc runs
-       mounthome at every boot, and the shutdown entry of /etc/inittab runs
-       "mounthome -u".
+       mounthome at every boot. At shutdown init(8) unmounts /home itself,
+       after it has ended all processes (a login shell has its working
+       directory there).
 
        The device chosen is an unmounted disk or partition holding a K36FS
        file system ("k36fs" in the CONTENT column of lsblk(1)) whose label

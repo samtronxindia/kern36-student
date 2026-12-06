@@ -115,4 +115,5 @@ extern uint64_t vm_invlpg_count;  /* invlpg executed for user pages since boot *
 uint64_t vm_pt_pages(const struct addr_space *as); /* page-table pages of the user half */
 uint64_t vm_shared_frames(void);                   /* frames with reference count > 1 */
 char *vm_kinfo_text(size_t *len);                  /* K36_KINFO_VMSTAT (kernel/mm/vmstat.c) */
+char *vm_kinfo_vmas(int pid, size_t *len, long *err); /* K36_KINFO_VMAS: one process's regions */
 #endif

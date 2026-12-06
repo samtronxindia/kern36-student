@@ -100,4 +100,16 @@
  * processes, and since boot: faults, demand_zero, cow, stack_growth, frames_freed, invlpg.
  * "# PID RSS_PAGES PT_PAGES VMAS VSZ_KB NAME", e.g. "7 52 6 5 1188 sh" */
 #define K36_KINFO_VMSTAT       24
+/* --- Addition (pmap(1), kernel/mm/vmstat.c). The only kind that takes an argument: the
+ * fourth system-call argument is a PID (0 = the caller; a thread's TID gives its process). ---
+ * First line "pid PID rss_pages N pt_pages N brk_start HEX brk HEX name NAME", then
+ * "# START END PROT KIND PRESENT SHARED" and one line per region (VMA), lowest address first:
+ * START and END in hex (END exclusive), PROT three characters from "rwx" or '-', KIND image
+ * (loaded from the program file by exec), heap (brk), stack (the main stack), shared
+ * (MAP_SHARED) or anon (other private memory: mmap, thread stacks and their guard pages),
+ * PRESENT the pages of the region that have a frame now, SHARED how many of those frames
+ * are also mapped somewhere else (copy-on-write after fork, or MAP_SHARED), e.g.
+ * "400000 40c000 r-x image 12 0". ESRCH if there is no such process or it has no address
+ * space (kernel threads, zombies). */
+#define K36_KINFO_VMAS         25
 #endif

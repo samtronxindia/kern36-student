@@ -30,6 +30,7 @@ Tracing     strace [-fc] [-o FILE] [-e NAME,...] CMD | -p PID  (system calls of 
 Memory      pagewatch [-wmvAf] [-s MS | -S] [CMD | -p PID]  (every page fault and what the kernel
             did: demand-zero, copy-on-write, SIGSEGV; -w translation, -m the map)
             memwatch [-b] [-p] [-d MS] [-n N]  (physical memory over time)
+            pmap [-x] PID...  (the memory map of a process, as on Linux)
             mallocwatch [-vS] [-s MS] CMD  (the malloc heap after every call)
 Observing   narrate [-k KINDS] [-s MS | -S] CMD | -p PID | -a  (every event as a sentence)
             schedwatch [-b] [-P fifo,rr,mlfq] CMD  (scheduling decisions, Gantt chart, times)

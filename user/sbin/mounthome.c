@@ -8,8 +8,8 @@
  * `make fsimage` (and `make run` after a user program changed) makes the root disk again from
  * the source tree, so files created inside kern36 would be lost with it. The home disk is a
  * second K36FS volume, labelled "k36-home", that the build makes once (home.img) and never
- * touches again; `make run` attaches it. /etc/rc runs `mounthome` at every boot, and the
- * shutdown entry of /etc/inittab runs `mounthome -u`.
+ * touches again; `make run` attaches it. /etc/rc runs `mounthome` at every boot; at
+ * shutdown init unmounts /home after ending all processes.
  *
  * Which device: an unmounted disk or partition that holds a K36FS file system whose label is
  * "k36-home". The label is only known once a volume is mounted, so each candidate is mounted

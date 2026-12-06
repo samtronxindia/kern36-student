@@ -1,0 +1,73 @@
+PMAP(1)                         kern36 manual                          PMAP(1)
+
+NAME
+       pmap - the memory map of a process: its regions, sizes, permissions
+
+SYNOPSIS
+       pmap [-x] [-q] PID...
+
+DESCRIPTION
+       pmap prints one line for every region of a process's address
+       space, lowest address first, as pmap does on Linux: the address
+       where the region starts, its size in KiB, its permissions and what
+       it is. A last line gives the total: the process's virtual size.
+
+       Mode is r (read), w (write), x (execute), then s for memory shared
+       on purpose (MAP_SHARED) and a last column that is always -.
+
+       Mapping says where the region came from:
+
+       NAME (code), NAME (read-only data), NAME (data and bss)
+              the parts of the program file that exec loaded;
+       [ heap ]
+              the heap that malloc grows with brk;
+       [ stack ]
+              the main thread's stack; the region starts small and the
+              kernel extends it downwards as the stack grows;
+       [ anon ]
+              other private memory from mmap: large malloc blocks, and
+              the stacks of the threads pthread_create started;
+       [ anon, no access ]
+              a region nothing may touch, such as the guard page below a
+              thread's stack;
+       [ anon, shared ]
+              memory from mmap with MAP_SHARED, shared with children.
+
+       A PID may also be the ID of a thread: its process is shown. Any
+       user may look at any process.
+
+OPTIONS
+       -x     Also show RSS, how much of each region has page frames now
+              (a region is only a promise: frames arrive when its pages
+              are first touched), and Shared, how much of that is in
+              frames another address space maps too (copy-on-write after
+              fork, or MAP_SHARED); then the number of regions, the
+              memory the page tables take, and where the heap is.
+       -q     No header and no total.
+
+EXAMPLES
+       pmap $$
+              The shell's own map.
+       spin & pmap -x $!
+              A running program: all of its code is resident, but only
+              one page of its stack region has been touched.
+       /usr/demo/thread-deadlock & pmap $!
+              Two threads stuck on each other's lock: an [ anon ] stack
+              and a guard page below it for each.
+
+EXIT STATUS
+       0, 1 if a process does not exist or has no memory of its own (a
+       kernel thread, a zombie), 2 for a usage error.
+
+DIFFERENCES FROM LINUX
+       Linux programs map files (the program itself, shared libraries),
+       so its pmap names files and has more columns (Dirty, offsets).
+       kern36 programs are static and loaded whole by exec, and mmap is
+       anonymous only, so the map is short: program, heap, mappings,
+       stack. Linux also randomizes the addresses on every run; kern36
+       does not. Only -x and -q are supported.
+
+SEE ALSO
+       pagewatch(1) (-m: the map as it changes), ptdump(1), vtop(1),
+       memwatch(1), ps(1), k36_kinfo(2); docs/observe-vm.md in the
+       kern36 source tree.

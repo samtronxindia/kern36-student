@@ -40,6 +40,56 @@ static void vprintf_(struct vtext *t, const char *fmt, ...) {
     t->buf[t->len] = 0;
 }
 
+/* Pages of [start, end) with a frame, by walking only the tables that exist (a sparse
+ * 64 GiB region costs as much as its page tables, not as its size). */
+static uint64_t present_pages(uint64_t table, int level, uint64_t base, uint64_t start,
+                              uint64_t end, uint64_t *shared) {
+    uint64_t *t = phys_to_virt(table & PTE_ADDR), n = 0;
+    uint64_t span = 1ULL << (12 + 9 * (level - 1));
+    for (uint64_t i = start > base ? (start - base) / span : 0; i < 512; i++) {
+        uint64_t lo = base + i * span, hi = lo + span;
+        if (lo >= end) break;
+        if (!(t[i] & PTE_P)) continue;
+        if (level == 1) {
+            n++;
+            if (page_ref_get(t[i] & PTE_ADDR) > 1) (*shared)++;
+        } else if (t[i] & PTE_PS) {
+            n += ((hi < end ? hi : end) - (lo > start ? lo : start)) / PAGE_SIZE;
+        } else {
+            n += present_pages(t[i], level - 1, lo, start, end, shared);
+        }
+    }
+    return n;
+}
+
+/* k36_kinfo(K36_KINFO_VMAS, ..., pid): the regions of one process, for pmap(1). */
+char *vm_kinfo_vmas(int pid, size_t *len, long *err) {
+    struct proc *p = pid ? proc_by_pid(pid) : cur_proc;
+    if (p && p->leader) p = p->leader;
+    *len = 0;
+    if (!p || !p->as || p->state == P_UNUSED || p->state == P_EMBRYO || p->state == P_DEAD) {
+        *err = -3;                                   /* ESRCH */
+        return NULL;
+    }
+    struct vtext t = { 0, 0, 0, 0 };
+    struct addr_space *as = p->as;
+    vprintf_(&t, "pid %d rss_pages %lu pt_pages %lu brk_start %lx brk %lx name %s\n", p->pid,
+             as->rss_pages, vm_pt_pages(as), as->brk_start, as->brk, p->name[0] ? p->name : "-");
+    vprintf_(&t, "# START END PROT KIND PRESENT SHARED\n");
+    for (struct vma *v = as->vmas; v; v = v->next) {
+        uint64_t shared = 0, n = present_pages(as->pml4, 4, 0, v->start, v->end, &shared);
+        vprintf_(&t, "%lx %lx %c%c%c %s %lu %lu\n", v->start, v->end,
+                 (v->prot & PROT_READ) ? 'r' : '-', (v->prot & PROT_WRITE) ? 'w' : '-',
+                 (v->prot & PROT_EXEC) ? 'x' : '-',
+                 (v->flags & VMA_STACK) ? "stack" : (v->flags & VMA_HEAP) ? "heap" :
+                 (v->flags & VMA_IMAGE) ? "image" : (v->flags & VMA_SHARED) ? "shared" : "anon",
+                 n, shared);
+    }
+    if (t.oom || !t.buf) { kfree(t.buf); *err = -12; return NULL; }
+    *len = t.len;
+    return t.buf;
+}
+
 char *vm_kinfo_text(size_t *len) {
     struct vtext t = { 0, 0, 0, 0 };
     uint64_t pt_total = 0, rss_total = 0;

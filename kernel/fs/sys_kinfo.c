@@ -114,7 +114,7 @@ static void k_iostat(struct text *t) {
 }
 
 long sys_k36_kinfo(long what, long ubuf, long cap, long a3, long a4, long a5) {
-    (void)a3; (void)a4; (void)a5;
+    (void)a4; (void)a5;
     struct text t = { 0, 0, 0, 0 };
     long r = 0;
     switch (what) {
@@ -139,6 +139,9 @@ long sys_k36_kinfo(long what, long ubuf, long cap, long a3, long a4, long a5) {
     case K36_KINFO_VMSTAT:
         t.buf = vm_kinfo_text(&t.len);                 /* kernel/mm/vmstat.c */
         if (!t.buf) r = -VFS_ENOMEM;
+        break;
+    case K36_KINFO_VMAS:
+        t.buf = vm_kinfo_vmas((int)a3, &t.len, &r);    /* kernel/mm/vmstat.c; a3 = PID */
         break;
     case K36_KINFO_KLOG:
         t.buf = klog_snapshot(&t.len);                 /* kernel/lib/printk.c */

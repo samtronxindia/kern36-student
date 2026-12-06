@@ -445,3 +445,12 @@ Limits:
 - With `-p`, the positions of pages present before attaching are unknown; the map shows
   their number only.
 - mallocwatch sees only programs linked with kern36's C library.
+
+## pmap: the map of any running process
+
+`pmap PID` prints the regions of a process in the format of Linux's pmap (address, size,
+permissions, what the region is); `pmap -x PID` adds how much of each region is resident and
+how much of that is shared. It reads the kernel's region list and page tables through
+`k36_kinfo(K36_KINFO_VMAS)` (kernel/mm/vmstat.c), with no tracing, so it works at any time
+on any process: `pmap $$`, `spin & pmap -x $!`. `pagewatch -m` shows the same map changing
+live. Manual: `man pmap`.
