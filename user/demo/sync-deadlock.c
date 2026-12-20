@@ -9,7 +9,7 @@
  * message, not yet sent) and waits for the other's: a cycle, so no one can ever go on.
  * It is safe: the parent gives them 3 seconds, then ends them and reports what happened. A real deadlock would need a reboot or a kill.
  *
- * Run it under:   lockwatch sync-deadlock       then   lockwatch sync-deadlock -f
+ * Run it under:   lockwatch /usr/demo/sync-deadlock       then   lockwatch /usr/demo/sync-deadlock -f
  * Point at: two "BLOCKS reading pipe N" lines and then NOTHING: no wake-up, no broadcast
  * (the quiet is the symptom). In the -f run the first block is followed by a wake-up. */
 #include <signal.h>

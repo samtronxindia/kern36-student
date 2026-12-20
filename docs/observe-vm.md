@@ -110,7 +110,7 @@ what is *present*. pagewatch prints the regions at exec; `pagewatch -m` draws th
 
 ## 4. Paging and multi-level page tables (OSTEP 18, 20)
 
-`pagewatch vm-sparse` maps half of the free memory (240 MiB here) and touches one page every
+`pagewatch /usr/demo/vm-sparse` maps half of the free memory (240 MiB here) and touches one page every
 16 MiB:
 
     vm-sparse: after mmap: virtual size 245968 KiB, resident 72 KiB
@@ -138,7 +138,7 @@ kern36 runs on the x86-64 TLB without PCIDs: loading CR3 throws away every TLB e
 is not marked global (kernel pages are global, user pages are not). The kernel invalidates
 entries at identifiable points, and pagewatch shows them:
 - **invlpg** after changing one page-table entry of the running process (unmap, mprotect,
-  madvise, copy-on-write); `pagewatch -v vm-mmap`:
+  madvise, copy-on-write); `pagewatch -v /usr/demo/vm-mmap`:
 
         [   2.373] vm-mmap(35)  munmap(0x7ffeffffb000, 16 KiB) = 0: 4 present pages unmapped, 4 frames back to the free pool, 4 TLB entries invalidated; resident 22 -> 18 pages; free frames 124925
         [   2.373] vm-mmap(35)  TLB: invlpg for 4 pages in 0x7ffeffffb000-0x7ffefffff000
@@ -169,7 +169,7 @@ the ratio, not the numbers, is the point.
 
 ## 6. Demand paging (OSTEP 21)
 
-`pagewatch vm-demand-zero 8`:
+`pagewatch /usr/demo/vm-demand-zero 8`:
 
     [   0.880] vm-demand-zero(19)  exec /vtest/vm-demand-zero: new address space, 5 regions, 18 pages present, entry 0x407c48, heap starts at 0x414000, stack 0x7ffffffdf000-0x7ffffffff000
                  region 1 of 5: 0x400000-0x401000 data   r-- 4 KiB, 1 of 1 page present
@@ -191,9 +191,9 @@ What to point at:
   not the bss (region 4: 1 of 4) and only the top of the stack; mmap maps nothing.
 - One fault per page; the demo then reads every page again and nothing faults.
 - The data region is r-- / r-x / rw-: the protection bits of the region, from the ELF file.
-- Slow it down for the class: `pagewatch -s 300 vm-demand-zero 64` holds the whole system
+- Slow it down for the class: `pagewatch -s 300 /usr/demo/vm-demand-zero 64` holds the whole system
   300 ms after each event (kernel pacing; `-S` steps one event per key), or the demo
-  itself waits: `pagewatch -m vm-demand-zero 64 200` on the console redraws the map as it
+  itself waits: `pagewatch -m /usr/demo/vm-demand-zero 64 200` on the console redraws the map as it
   fills in:
 
         address space of vm-demand-zero(23):
@@ -206,7 +206,7 @@ What to point at:
 
   (the final frame; `#` = all pages of that part present, `.` = none).
 
-**The stack** (`pagewatch vm-stack-growth`, a recursion with 4 KiB of locals per call):
+**The stack** (`pagewatch /usr/demo/vm-stack-growth`, a recursion with 4 KiB of locals per call):
 the faults go down one page at a time; inside the initial 128 KiB they are plain
 demand-zero, below it the kernel first extends the stack region:
 
@@ -218,7 +218,7 @@ demand-zero, below it the kernel first extends the stack region:
 
 (the limit is RLIMIT_STACK, 8 MiB; a fault more than that below the top is a SIGSEGV).
 
-**The heap** (`pagewatch vm-brk 12`): malloc moves the program break in 64 KiB steps; the
+**The heap** (`pagewatch /usr/demo/vm-brk 12`): malloc moves the program break in 64 KiB steps; the
 new pages arrive only when written:
 
     [   2.599] vm-brk(38)  brk: heap end 0x414000 -> 0x424000 (+64 KiB): heap region now 0x414000-0x424000, new pages not present yet
@@ -231,7 +231,7 @@ allocator's own metadata costs page faults too, see section 10).
 
 ## 7. Copy-on-write (OSTEP 23, and 5 for fork)
 
-`pagewatch vm-cow` (an 8-page array, all touched; fork; the child writes pages 0, 2, 4;
+`pagewatch /usr/demo/vm-cow` (an 8-page array, all touched; fork; the child writes pages 0, 2, 4;
 after the child has exited, the parent writes page 0):
 
     [   1.610] vm-cow(25)  fork -> child 26: 26 pages now shared copy-on-write (10 made read-only in both), 9 page-table pages for the child; parent's TLB flushed (CR3 reloaded)
@@ -257,7 +257,7 @@ What to point at:
 
 ## 8. Segmentation faults
 
-`pagewatch vm-segfault` (three children, each makes one bad access):
+`pagewatch /usr/demo/vm-segfault` (three children, each makes one bad access):
 
     [   1.850] vm-segfault(29)  #2 page fault: read of 0x0 (no region: the first 64 KiB are never mapped, a NULL pointer) -> SIGSEGV (address not mapped)
     [   1.859] vm-segfault(30)  #2 page fault: write to 0x4011b0 (code r-x) -> SIGSEGV (the region is not writable)
@@ -291,7 +291,7 @@ says the same from the other side.
 
 kern36's malloc (user/libc/malloc.c) is the allocator of the chapter: an explicit free list
 with boundary tags, first fit, splitting and immediate coalescing; memory comes from sbrk
-in 64 KiB arenas. `mallocwatch alloc-coalesce` (A, B, C allocated, then A, C, B freed):
+in 64 KiB arenas. `mallocwatch /usr/demo/alloc-coalesce` (A, B, C allocated, then A, C, B freed):
 
     malloc(300) = 0x4130a0  [B]: block of 320 bytes (300 asked + 16 header/footer + 4 padding)
         split: a free block of 65376 bytes -> 320 used + 65056 still free
@@ -314,7 +314,7 @@ What to point at: the 16 bytes of header and footer in every block and the round
 splitting the big free block; the free list in LIFO order (the freed block goes to the
 head); the boundary tags letting `free` look at both neighbours.
 
-`mallocwatch alloc-fragmentation` fills the 64 KiB arena, frees every other small block,
+`mallocwatch /usr/demo/alloc-fragmentation` fills the 64 KiB arena, frees every other small block,
 then asks for 2500 bytes:
 
     free(0x4138e0)  [K]: its block of 224 bytes is free again
@@ -331,7 +331,7 @@ then asks for 2500 bytes:
 What to point at: 3360 bytes are free, but no piece holds 2500 (external fragmentation,
 40 %); the heap grows instead; the new space coalesces with the last free piece. Freeing
 everything at the end merges it all into one block again. `mallocwatch -S` steps one call
-at a time (ENTER); `pagewatch vm-brk` shows the same heap growth from the kernel's side
+at a time (ENTER); `pagewatch /usr/demo/vm-brk` shows the same heap growth from the kernel's side
 (brk, then page faults).
 
 **Relation to the free-space simulator:** the simulator lets students choose a policy

@@ -53,12 +53,12 @@ OPTIONS
 EXAMPLES
        alloc-coalesce, alloc-fragmentation and vm-brk are demonstration
        programs from user/demo (docs/observe-vm.md).
-       mallocwatch alloc-coalesce
+       mallocwatch /usr/demo/alloc-coalesce
               Three blocks split off the heap, then freed: coalescing with
               the block after, then with both sides.
-       mallocwatch -S alloc-fragmentation
+       mallocwatch -S /usr/demo/alloc-fragmentation
               Holes between used blocks, step by step.
-       mallocwatch vm-brk 4
+       mallocwatch /usr/demo/vm-brk 4
               malloc growing the heap with sbrk.
 
 EXIT STATUS

@@ -11,10 +11,10 @@
  * instructions of "work" between the load and the store make the window wide enough to be
  * hit in QEMU, which only takes interrupts between translated blocks.)
  *
- * Run it under:   lockwatch thread-race -l -n 20000   (each time a thread must WAIT for the
+ * Run it under:   lockwatch /usr/demo/thread-race -l -n 20000   (each time a thread must WAIT for the
  *                 mutex and is woken by the other's unlock; counter_lock is the mutex)
  *                 top -H, or ps -L in a second console (the two threads, each with its pid:tid)
- *                 narrate -k run,stop thread-race -n 200000   (the timer preempting threads)
+ *                 narrate -k run,stop /usr/demo/thread-race -n 200000   (the timer preempting threads)
  *                 sched=fifo on the kernel command line: FIFO never preempts, nothing is lost
  * Point at: without -l the total is far below the expected value and differs from run to
  * run (it depends on where the timer interrupts land). With -l, lockwatch shows the

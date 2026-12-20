@@ -11,7 +11,7 @@
  * 3 s, T2 for 4 s): T1 gives up and releases its mutex, which lets T2 finish, and the
  * program reports the deadlock, so the machine is never stuck.
  *
- * Run it under:   lockwatch thread-deadlock        then   lockwatch thread-deadlock -f
+ * Run it under:   lockwatch /usr/demo/thread-deadlock        then   lockwatch /usr/demo/thread-deadlock -f
  *                 ps -L in a second console during the 3 s: both threads S (sleeping)
  * Point at: "must WAIT for mutex lock_b" and "must WAIT for mutex lock_a", then 3 s of
  * silence (nobody can wake anybody), then "stops waiting ... the time-out expired": that

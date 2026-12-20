@@ -2,16 +2,17 @@
  *
  *   sync-race [-l] [-n COUNT]       default: 2 processes x 10 increments, no lock
  *
- * What it shows: OSTEP chapter 26 (a race condition) and 28 (a lock). kern36 has no user
- * threads, so the "threads" are two processes that share one page (mmap MAP_SHARED after
+ * What it shows: OSTEP chapter 26 (a race condition) and 28 (a lock). This demo uses
+ * processes, not threads (thread-race is the same race with real pthreads): the "threads"
+ * here are two processes that share one page (mmap MAP_SHARED after
  * fork). Each increment is written as three steps: read the counter, give the CPU away
  * (sched_yield: "the timer fires right here"), write value+1. Without a lock both
  * processes read the same old value and one update is lost. With -l the three steps are
  * a critical section guarded by a lock built from a pipe: the lock is ONE byte in the
  * pipe; lock = read that byte (a reader of an empty pipe sleeps), unlock = write it back.
  *
- * Run it under:   lockwatch sync-race -l      (who waits for whom, who is woken)
- *                 strace -f sync-race -l      (the read and write calls of the lock)
+ * Run it under:   lockwatch /usr/demo/sync-race -l      (who waits for whom, who is woken)
+ *                 strace -f /usr/demo/sync-race -l      (the read and write calls of the lock)
  * Point at: without -l the total is below 2 x COUNT. With -l each process that finds the
  * pipe empty is shown BLOCKING and later continuing: that is a lock being contended, and
  * the total is always right. (In the kernel, the same lock is struct mutex; the pipe

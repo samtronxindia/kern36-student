@@ -6,7 +6,7 @@
  * access (writing to the program's own code, which is read-only) -> SIGSEGV
  * "protection". Each case runs in a child process so the demo itself survives.
  * OSTEP: chapter 13 and 15 (protection, "segmentation fault") and chapter 21.
- * Run it under: pagewatch vm-segfault          (or one case: pagewatch vm-segfault null)
+ * Run it under: pagewatch /usr/demo/vm-segfault          (or one case: pagewatch /usr/demo/vm-segfault null)
  * Point at: "(no region: the first 64 KiB are never mapped, a NULL pointer)"; the code
  * region shown as r-x and "the region is not writable"; the free gap reported around the
  * address beyond the heap; and the child killed by SIGSEGV each time.

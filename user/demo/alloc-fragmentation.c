@@ -9,7 +9,7 @@
  * A request for 2500 bytes fits in no piece, so malloc must grow the heap (sbrk) although
  * more than 2500 bytes are free. Freeing everything merges all the pieces again.
  * OSTEP: chapter 17 (external fragmentation, splitting and coalescing, the free list).
- * Run it under: mallocwatch alloc-fragmentation     mallocwatch -S alloc-fragmentation
+ * Run it under: mallocwatch /usr/demo/alloc-fragmentation     mallocwatch -S /usr/demo/alloc-fragmentation
  * Point at: the holes ". . ." between the lettered blocks; the free list of small pieces;
  * the fragmentation percentage; "the heap was too small: sbrk grew it" for malloc(2500);
  * the single free block at the end. */

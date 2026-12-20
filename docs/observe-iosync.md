@@ -107,7 +107,7 @@ see IS the contention. A thread other than the main one is shown as `name(PID:TI
 lockwatch starts the program itself, it names the words after the program's variables (the
 demos keep their symbol table); otherwise it prints their addresses.
 
-    lockwatch thread-race -l -n 300000
+    lockwatch /usr/demo/thread-race -l -n 300000
 
     [    0.007749] thread-race(37) waits for thread 38 to end (pthread_join)
     [    0.017466] thread-race(37:39) must WAIT for mutex counter_lock: another thread holds it
@@ -130,7 +130,7 @@ timer interrupts a thread between its load and its store (OSTEP Figure 26.6), an
 Producer/consumer with a mutex and two condition variables (OSTEP Figure 30.12), slowed
 down to two items a consumer:
 
-    lockwatch thread-prodcons -n 4 -w 2
+    lockwatch /usr/demo/thread-prodcons -n 4 -w 2
 
     [    0.009177] thread-prodcons(42:44) sleeps on condition variable fill until another thread signals it (its mutex is released while it sleeps)
     [    0.009199] thread-prodcons(42:45) sleeps on condition variable fill until another thread signals it (its mutex is released while it sleeps); 1 other already waiting
@@ -145,17 +145,17 @@ found the buffer EMPTY: another consumer took the item first" (14 times in 40 it
 run); `thread-prodcons -m onecv` (one condition variable, Figure 30.10) ends in "STUCK:
 nothing moved for 2 s after 1 items. The producer and every consumer are asleep on the one
 condition variable ...": a watchdog thread notices and ends the program. Run it as
-`lockwatch -s 300 thread-prodcons -m onecv -n 50` to watch the consumer wake the other
+`lockwatch -s 300 /usr/demo/thread-prodcons -m onecv -n 50` to watch the consumer wake the other
 consumer instead of the producer, in slow motion.
 
 Semaphores (OSTEP 31): `thread-sem` (a parent waits for its child thread) and
-`lockwatch thread-sem -b -n 50` (the bounded buffer with `empty`, `full` and a binary
+`lockwatch /usr/demo/thread-sem -b -n 50` (the bounded buffer with `empty`, `full` and a binary
 semaphore as the lock: "must WAIT on semaphore empty: its value is 0", "posts semaphore
 empty: wakes ...").
 
 Deadlock (OSTEP 32) with two mutexes taken in opposite orders, safely:
 
-    lockwatch thread-deadlock
+    lockwatch /usr/demo/thread-deadlock
 
     T1: holds lock_a
     T2: holds lock_b
@@ -173,7 +173,7 @@ The same events are in `narrate -k futex` (and `-k sync`), and `narrate -k threa
 threads being created and ending. While a demo runs, `ps -L` or `top -H` in a second console
 (Alt+F2) lists its threads: the main thread S (in pthread_join), the workers R or S.
 
-Slow motion and steps work as for the pipe events: `lockwatch -s 500 thread-race -l -n
+Slow motion and steps work as for the pipe events: `lockwatch -s 500 /usr/demo/thread-race -l -n
 100000` holds the system after every wait and wake-up. The events are kinds 8-10 of
 `user/include/k36_trace.h` (mask `K36TR_M_SYNC`; `u.futex`: the word's address, the process,
 the value expected, waiters, woken threads, time asleep, the result, and the C library's
@@ -290,7 +290,7 @@ EPIPE; the Lab 6 threads; the crash demo.
 Host unit test of the formatter: `make -C kernel/tests/observe-iosync/host`.
 
 The thread events are checked by `kernel/tests/threads/run.sh` (docs/process.md,
-"Verification"): `lockwatch thread-deadlock` must show both threads WAITing for the named
-mutexes, the time-out and the wake-up; `lockwatch -s 30 thread-prodcons` (slow motion with
+"Verification"): `lockwatch /usr/demo/thread-deadlock` must show both threads WAITing for the named
+mutexes, the time-out and the wake-up; `lockwatch -s 30 /usr/demo/thread-prodcons` (slow motion with
 threads) must show the condition-variable sleeps, signals and wake-ups and let all items
-through; `narrate -k thread,futex thread-sem` must show a thread created and ending.
+through; `narrate -k thread,futex /usr/demo/thread-sem` must show a thread created and ending.

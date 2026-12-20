@@ -6,8 +6,8 @@
  * a time) and every page of it fault in, one by one.
  * OSTEP: chapter 14 (brk/sbrk, "the memory API") and chapter 17 (where malloc's memory
  * comes from); chapter 21 for the faults.
- * Run it under: pagewatch vm-brk            pagewatch -m vm-brk
- *               mallocwatch vm-brk 4         (the same from the allocator's side)
+ * Run it under: pagewatch /usr/demo/vm-brk            pagewatch -m /usr/demo/vm-brk
+ *               mallocwatch /usr/demo/vm-brk 4         (the same from the allocator's side)
  * Point at: "brk: heap end A -> B (+64 KiB): new pages not present yet", then the heap
  * faults filling exactly that range; the heap region of the map growing.
  *

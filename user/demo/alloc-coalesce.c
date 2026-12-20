@@ -6,7 +6,7 @@
  * one block again, so the heap looks as before the first malloc. The header and footer
  * of every block (the "boundary tags") are what let free() find both neighbours at once.
  * OSTEP: chapter 17 (splitting and coalescing, the free list, headers).
- * Run it under: mallocwatch alloc-coalesce     mallocwatch -v alloc-coalesce
+ * Run it under: mallocwatch /usr/demo/alloc-coalesce     mallocwatch -v /usr/demo/alloc-coalesce
  * Point at: "split" on each malloc; free(A) leaves two free blocks on the list; free(C)
  * "merged with the free block AFTER it"; free(B) "merged with the free blocks on BOTH
  * sides"; fragmentation back to 0%. */

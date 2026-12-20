@@ -9,7 +9,7 @@
  * so look at the PATTERN of sector numbers ("jump of ... sectors"), not at the times.
  * The order is a fixed shuffle (same every run), so lectures are repeatable.
  *
- * Run it under:   iowatch io-random        (compare with iowatch io-sequential)
+ * Run it under:   iowatch /usr/demo/io-random        (compare with iowatch /usr/demo/io-sequential)
  * Point at: "jump of N sectors" on almost every line; the summary's low "sequential" share. */
 #include <fcntl.h>
 #include <stdio.h>

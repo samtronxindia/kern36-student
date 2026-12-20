@@ -17,7 +17,8 @@ host tools. Its only link to the environment is `kfs_port.h`.
 | `kfs_port.h` | environment: allocation, mem/str functions, logging, panic |
 | `crc32c.c` | software CRC32C, name hash |
 | `cache.c` | metadata block cache, verification on read |
-| `journal.c` | handles, transactions, commit, checkpoint, recovery |
+| `journal.c` | handles, transactions, commit, checkpoint |
+| `journal_recover.c` | recovery at mount (Project 7; in the student tree it ships only as a prebuilt object) |
 | `alloc.c` | allocation groups, block/inode bitmaps, the "pending free" rule |
 | `inode.c` | inodes, extent B+tree |
 | `dir.c` | extendible-hash directories |

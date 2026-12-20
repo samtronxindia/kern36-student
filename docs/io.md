@@ -15,7 +15,7 @@ Milestone 2's VFS notes (path walk details, K36FS glue, kernel shell) are in `do
 | `kernel/fs/kfile.c` | descriptor-less file access for the ELF loader |
 | `kernel/fs/sys_fd.c`, `sys_path.c`, `sys_kinfo.c` | the system calls (owner I in `syscall_list.h`) |
 | `kernel/fs/k36fs_glue.c` | VFS ops -> K36FS library (now also hold/release/chmod) |
-| `kernel/ipc/bounded_buffer.[ch]` | **the pipe's producer/consumer core** (lab material) |
+| `kernel/ipc/bounded_buffer.[ch]` | **the pipe's producer/consumer core** (Project 6; in the student tree the `.c` ships only as a prebuilt object) |
 | `kernel/ipc/pipe.c` | pipe(2) plumbing around the bounded buffer |
 | `kernel/tty/ldisc.[ch]` | **the line discipline**: pure code, host-testable |
 | `kernel/tty/tty.c` | the terminals tty1..tty4 (virtual consoles): input routing, wait queues, ioctls, output |
@@ -180,8 +180,9 @@ like Linux.
 ## 5. Pipes: a bounded buffer
 
 `kernel/ipc/bounded_buffer.c` is the classic producer/consumer solution with one mutex and
-two condition variables (`<kernel/sched.h>`), kept separate from descriptor plumbing so it
-can become a lab:
+two condition variables (`<kernel/sched.h>`), kept separate from descriptor plumbing because it
+is Project 6: students write their own version in `kernel/labs/lab6_sync.c`, and in the student
+tree this file ships only as `prebuilt/kernel/ipc/bounded_buffer.o`:
 
 ```c
 int64_t bb_read(bb, out, nonblock):

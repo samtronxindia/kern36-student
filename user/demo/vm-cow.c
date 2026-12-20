@@ -6,7 +6,7 @@
  * pages nobody writes stay shared. After the child has exited, the parent writes one
  * page: nobody shares it any more, so the kernel just makes it writable again (no copy).
  * OSTEP: chapter 23 (copy-on-write, the VAX/VMS and Linux discussion) and chapter 5 (fork).
- * Run it under: pagewatch vm-cow           pagewatch -v vm-cow 8 5
+ * Run it under: pagewatch /usr/demo/vm-cow           pagewatch -v /usr/demo/vm-cow 8 5
  * Point at: the fork line (how many pages became shared, how many page-table pages the
  * child got), then one "copy-on-write: frame X (shared by 2) copied to new frame Y" per
  * page the child writes (plus one for the child's stack), and at the end the parent's

@@ -5,7 +5,7 @@ Design notes for an operating-systems student. Vocabulary follows OSTEP. Files:
 | Area | Files |
 |---|---|
 | user mode, syscall entry/exit, context switch | `kernel/arch/x86_64/uentry.S`, `usermode.c`, changes in `isr.S`, `interrupt.c`, `cpu.c`, `timer.c` |
-| page-table walk (future lab) | `kernel/mm/pagewalk.c`, `kernel/include/kernel/pagewalk.h` |
+| page-table walk (prebuilt in the student tree; Project 5 has students write their own in `kernel/labs/lab5_paging.c`) | `kernel/mm/pagewalk.c`, `kernel/include/kernel/pagewalk.h` |
 | address spaces, VMAs, faults, COW, kernel stacks | `kernel/mm/vm.c`, `kernel/include/kernel/vm.h` |
 | user memory access | `kernel/mm/uaccess.c` |
 | VM observability: trace events of faults and address-space changes, K36_KINFO_VMSTAT | `kernel/mm/vm_trace.c`, `kernel/mm/vmstat.c` (docs/observe-vm.md) |
@@ -14,7 +14,7 @@ Design notes for an operating-systems student. Vocabulary follows OSTEP. Files:
 | exec, ELF loader, initial stack, `#!` | `kernel/proc/exec.c` |
 | signals, user-mode exceptions | `kernel/proc/signal.c` |
 | scheduler mechanism, sleep/wake, locks, kthreads | `kernel/sched/sched.c` |
-| scheduling policies (future lab) | `kernel/sched/policy_rr.c`, `policy_fifo.c`, `policy_mlfq.c`, `kernel/include/kernel/sched_policy.h` |
+| scheduling policies (Project 4) | `kernel/sched/policy_rr.c`, `policy_fifo.c`, `policy_mlfq.c`, `kernel/include/kernel/sched_policy.h` |
 | other system calls | `kernel/syscall/sys_mm.c`, `sys_time.c`, `sys_misc.c` |
 | CPU time accounting (user/system/idle), load average | `kernel/proc/acct.c` (see "CPU time accounting") |
 | credentials (milestone 4) | `kernel/proc/cred.c`; permission checks in `kernel/fs/perm.c` (docs/security.md) |
@@ -130,7 +130,8 @@ brk_start           heap (brk), grows up, at most 1 TiB
 - **Page tables.** One PML4 per process. Entries 256-511 (the kernel half) are copied from the
   kernel PML4; `vm_init` pre-allocates all 256 kernel PDPTs once so later kernel mappings are
   visible everywhere. User-half intermediate entries are P|W|U; the leaf decides (U, W, NX).
-  The 4-level walk lives in `kernel/mm/pagewalk.c` (`pt_walk`, `pt_map`), nowhere else.
+  The 4-level walk lives in `kernel/mm/pagewalk.c` (`pt_walk`, `pt_map`), nowhere else
+  (in the student tree: `prebuilt/kernel/mm/pagewalk.o`).
 - **VMAs.** A sorted list of `struct vma {start, end, prot, flags}`: what the process may access.
   The page tables only say what is present. Max 1024 VMAs per process.
 - **Page faults** (`vm_fault`): inside a VMA with the right permission -> demand-zero page,

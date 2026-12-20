@@ -6,8 +6,8 @@
  * new page-table page.
  * OSTEP: chapter 21 ("Beyond Physical Memory: Mechanisms", the page-fault control flow)
  * and chapter 18 (pages and frames).
- * Run it under: pagewatch vm-demand-zero          (one line per page)
- *               pagewatch -m vm-demand-zero 64 200 (the map fills in, slowly)
+ * Run it under: pagewatch /usr/demo/vm-demand-zero          (one line per page)
+ *               pagewatch -m /usr/demo/vm-demand-zero 64 200 (the map fills in, slowly)
  *               pagewatch -w vm-demand-zero 2      (each translation, level by level)
  * Point at: one fault per page and none for the second pass; the frame numbers (any free
  * frame, not consecutive in general); "new page-table page" before the first one; the

@@ -12,6 +12,10 @@ Then follow `docs/BUILDING.md`. Use Ubuntu 24.04: on Windows through WSL2, on a 
 virtual machine (kern36 does not build natively on macOS). Then
 start with `labs/lab1/handout.md` (Project 1).
 
+Two pages to keep open while you work: `docs/map.md` (where things are in the source and how
+the main paths through the kernel work) and `docs/which-tool.md` (which viewer or command
+answers which question).
+
 ## Get a fix
 
 When your instructor announces a fix, save your own work first, then pull:

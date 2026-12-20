@@ -10,7 +10,7 @@
  * and cache line. On a system with page replacement and too little memory, the
  * column-major order would also fault again and again (OSTEP 22, thrashing).
  * OSTEP: chapter 19 (TLBs, "locality"), chapter 22 (replacement policy and locality).
- * Run it under: plain (the times)   or   pagewatch vm-locality 32 (fault order)
+ * Run it under: plain (the times)   or   pagewatch /usr/demo/vm-locality 32 (fault order)
  * Point at: equal fault counts, the faults bunched at the start for column-major, the
  * time ratio.
  *

@@ -11,7 +11,7 @@
  * a crash before that is repaired at the next mount by replaying the journal.
  * With -n 80 or more the journal fills up and you see a checkpoint too.
  *
- * Run it under:   iowatch -j io-fsync
+ * Run it under:   iowatch -j /usr/demo/io-fsync
  * Point at: transaction begins, blocks join it, then (at fsync) step 1 "written to the
  * JOURNAL", step 2 flush, step 3 commit record, "COMMITTED", each disk write tagged
  * [journal]; no [home] write until the checkpoint. */

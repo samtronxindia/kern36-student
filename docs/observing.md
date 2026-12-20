@@ -1,5 +1,8 @@
 # Observing kern36: watching operating-system concepts happen
 
+Looking for the right tool for a question? `docs/which-tool.md` is the quick index; this page
+is the tour.
+
 ## A five-minute tour
 
 Six commands to type in order, on a kern36 console (log in as `student`; nothing needs root).
@@ -77,7 +80,7 @@ only then is it safe:
 **7. Threads waiting for each other.** Two threads, one mutex: the kernel hears of the lock
 only when a thread must wait and when the holder wakes it ("31:33" is process 31, thread 33):
 
-    $ lockwatch thread-race -l -n 300000
+    $ lockwatch /usr/demo/thread-race -l -n 300000
     [    0.017466] thread-race(37:39) must WAIT for mutex counter_lock: another thread holds it
     [    0.017561] thread-race(37:38) releases mutex counter_lock and wakes thread-race(39) (1 waiting)
     [    0.023079] thread-race(37:39) wakes up from mutex counter_lock after 5.6 ms and tries to take it again
@@ -143,7 +146,7 @@ command line selects a policy, and root can switch at run time (`schedwatch -P`)
 | `schedwatch` | scheduling decisions with the ready queue, Gantt chart, times; switches policy | `-b`, `-P fifo,rr,mlfq` | schedwatch(1) |
 | `procwatch` | the process tree as it changes: zombies, orphans | `-b` | procwatch(1) |
 | `pagewatch` | every page fault, region, frame; fork/exec/mmap/brk | `-w` translation, `-m` map, `-A` frames, `-f` | pagewatch(1) |
-| `memwatch` | physical memory over time, per process | `-b`, `-p`, `-d MS`, `-n N` | memwatch(1) |
+| `memwatch` | physical memory over time, per process | `-b`, `-p`, `-d MS`, `-n N`, `-t N` | memwatch(1) |
 | `mallocwatch` | the malloc heap after every call (its own `-s`, `-S`: ENTER per call, no kernel pacing) | `-v`, `-w WIDTH` | mallocwatch(1) |
 | `lockwatch` | locks, condition variables, pipes that block, pthread mutexes/condition variables/semaphores that make a thread wait; summary | `-q`; `-a CMD` system-wide while CMD runs | lockwatch(1) |
 | `iowatch` | every disk request, sequential or a jump; the journal | `-j`, `-q`; `-a CMD` | iowatch(1) |

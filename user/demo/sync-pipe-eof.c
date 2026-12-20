@@ -9,7 +9,7 @@
  * "forgot" waits 3 seconds and then reports what is wrong and ends the reader, instead of
  * hanging.
  *
- * Run it under:   lockwatch sync-pipe-eof eof
+ * Run it under:   lockwatch /usr/demo/sync-pipe-eof eof
  * Point at: "BLOCKS reading pipe N: it is empty", then "closes the last write end of pipe
  * N: readers now see end of file", then the reader continuing with 0 bytes. In "forgot"
  * the reader stays blocked; in "epipe" the write fails with "EPIPE ... SIGPIPE". */

@@ -12,7 +12,7 @@
  * put/get. The order matters: wait on empty/full BEFORE taking the lock (Figure 31.11's
  * other order deadlocks).
  *
- * Run it under:   lockwatch thread-sem -b -n 50      (waits on semaphore empty / full, posts)
+ * Run it under:   lockwatch /usr/demo/thread-sem -b -n 50      (waits on semaphore empty / full, posts)
  * Point at: the producer "must WAIT on semaphore empty: its value is 0" when the buffer is
  * full, and is woken by the consumer's "posts semaphore empty". */
 #include <pthread.h>

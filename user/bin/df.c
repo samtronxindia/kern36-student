@@ -1,5 +1,5 @@
 /* df - report filesystem space.   df [-h] [-k] [-i] [-T] [PATH...]
- * Without arguments it reports the root filesystem (kern36 has one mount, at /). */
+ * Without arguments it reports the root filesystem (give a PATH for another mount, e.g. df /home). */
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>

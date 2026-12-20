@@ -6,7 +6,7 @@
  * the region ("the stack grew down to ...", up to the 8 MiB limit, RLIMIT_STACK) and then
  * maps a zeroed page.
  * OSTEP: chapter 13 (the address space: code, heap, stack) and chapter 21 (page faults).
- * Run it under: pagewatch vm-stack-growth       pagewatch -m vm-stack-growth 64
+ * Run it under: pagewatch /usr/demo/vm-stack-growth       pagewatch -m /usr/demo/vm-stack-growth 64
  * Point at: the addresses going DOWN by 0x1000 per fault, the region name "stack", and
  * the change from plain demand-zero faults to "the stack grew down to" once the recursion
  * passes the first 128 KiB.

@@ -28,7 +28,7 @@ guard page (verified).
 ## CPU tables (`cpu.c`, `isr.S`)
 GDT: null, kernel code 0x08, kernel data 0x10, user data 0x18, user code 0x20, TSS 0x28
 (order chosen for a later SYSCALL/SYSRET). CS is reloaded with `lretq`. TSS: RSP0 = boot
-stack, IST1 #DF, IST2 NMI, IST3 #MC. IDT: 256 interrupt gates to 16-byte stubs (stride checked
+stack at first (the scheduler rewrites it on every context switch), IST1 #DF, IST2 NMI, IST3 #MC. IDT: 256 interrupt gates to 16-byte stubs (stride checked
 at assembly time with `.org`); stubs push a dummy error code where the CPU does not, then the
 vector, and `isr_common` builds `struct interrupt_frame` and calls `interrupt_dispatch`.
 
@@ -52,6 +52,9 @@ the range was USABLE in the boot map). `pmm_total_bytes` = usable + bootloader +
 Interrupt-safe via `irq_save` (single CPU, no spinlock yet).
 
 ## vmm (`vmm.c`)
+In the student tree `vmm.c` ships only as `prebuilt/kernel/mm/vmm.o` (it contains a complete
+page-table walk, which is Project 5).
+
 **Rebuilds** the page tables instead of adopting the bootloader's (unknown page sizes/permissions,
 possibly global identity mappings). The kernel's physical pages are found by walking the
 bootloader's live tables (no contiguity assumption). After `mov cr3`, CR4.PGE is toggled to

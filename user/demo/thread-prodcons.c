@@ -22,8 +22,8 @@
  * (default 15, more than one 10 ms time slice), so the timer preempts them in the middle
  * and the interleavings above really happen.
  *
- * Run it under:   lockwatch thread-prodcons -n 10              (correct: who sleeps, who wakes whom)
- *                 lockwatch -s 300 thread-prodcons -m onecv -n 50   (slow motion into the hang)
+ * Run it under:   lockwatch /usr/demo/thread-prodcons -n 10              (correct: who sleeps, who wakes whom)
+ *                 lockwatch -s 300 /usr/demo/thread-prodcons -m onecv -n 50   (slow motion into the hang)
  *                 thread-prodcons -m if -n 40                  (count the empty-buffer wake-ups)
  * Point at: "sleeps on condition variable fill until another thread signals it",
  * "signals condition variable empty: wakes ...", and in -m onecv the consumer waking the

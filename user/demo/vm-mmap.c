@@ -5,7 +5,7 @@
  * invalidates their TLB entries; touching the old address afterwards is a SIGSEGV
  * (not mapped), shown in a child process.
  * OSTEP: chapter 14 (the memory API: mmap/munmap) and chapter 21.
- * Run it under: pagewatch vm-mmap          pagewatch -v vm-mmap (TLB invalidations too)
+ * Run it under: pagewatch /usr/demo/vm-mmap          pagewatch -v /usr/demo/vm-mmap (TLB invalidations too)
  * Point at: "new mmap region ..., none present yet"; four demand-zero faults; the munmap
  * line (4 present pages unmapped, 4 frames back to the free pool, 4 TLB entries
  * invalidated); the final fault with "no region" -> SIGSEGV.

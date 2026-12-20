@@ -6,7 +6,7 @@
  * reach them: one page table maps 2 MiB, so pages 16 MiB apart each need their own.
  * OSTEP: chapter 20 (multi-level page tables: why a sparse address space needs few
  * tables) and chapter 21 (demand paging).
- * Run it under: plain (the numbers)   or   pagewatch vm-sparse   or   pagewatch -m vm-sparse
+ * Run it under: plain (the numbers)   or   pagewatch /usr/demo/vm-sparse   or   pagewatch -m /usr/demo/vm-sparse
  * Point at: the virtual size vs the resident size; every fault also allocating a new page
  * table ("+1 page-table page"), because the touched pages are more than 2 MiB apart.
  *

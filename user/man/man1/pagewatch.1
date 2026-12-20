@@ -114,17 +114,17 @@ OPTIONS
 EXAMPLES
        vm-demand-zero, vm-stack-growth, vm-cow and vm-segfault are
        demonstration programs from user/demo (docs/observe-vm.md).
-       pagewatch vm-demand-zero
+       pagewatch /usr/demo/vm-demand-zero
               Sixteen pages, one demand-zero fault each.
        pagewatch -w vm-demand-zero 1
               One fault and the translation of its address.
-       pagewatch -m vm-stack-growth
+       pagewatch -m /usr/demo/vm-stack-growth
               The stack growing down, then the map.
-       pagewatch vm-cow
+       pagewatch /usr/demo/vm-cow
               fork, then copy-on-write: only the pages written are copied.
-       pagewatch vm-segfault
+       pagewatch /usr/demo/vm-segfault
               Three kinds of segmentation fault, with their reasons.
-       pagewatch -S vm-demand-zero
+       pagewatch -S /usr/demo/vm-demand-zero
               One event per key: the program waits between pages.
        pagewatch -s 500 -w vm-demand-zero 4
               Half a second per event, with the translations.

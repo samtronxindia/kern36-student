@@ -9,7 +9,7 @@
  * until the consumer has made room. That sleep is the condition variable of the bounded
  * buffer: "not_full".
  *
- * Run it under:   lockwatch sync-prodcons      (writer blocks, reader wakes it)
+ * Run it under:   lockwatch /usr/demo/sync-prodcons      (writer blocks, reader wakes it)
  * Point at: "BLOCKS writing ... it is full", the consumer's broadcast on "pipe N not_full"
  * that follows, then "continues writing after waiting ...". Each item carries its number,
  * so the program's own output also shows the order. */

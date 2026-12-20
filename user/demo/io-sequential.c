@@ -8,7 +8,7 @@
  * not exist (and flushed to the disk); the read pass that follows is what to watch.
  * (K36FS keeps file DATA out of its cache, so every read() is a disk request.)
  *
- * Run it under:   iowatch io-sequential        then   iowatch io-random   to compare
+ * Run it under:   iowatch /usr/demo/io-sequential        then   iowatch /usr/demo/io-random   to compare
  * Point at: "(sequential)" at the end of each line and the summary "sequential: N of N". */
 #include <fcntl.h>
 #include <stdio.h>

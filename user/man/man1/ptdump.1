@@ -8,7 +8,8 @@ SYNOPSIS
 
 DESCRIPTION
        ptdump prints the mapped ranges of the user half of the address
-       space of process PID (0 or none: ptdump itself), read from its page
+       space of process PID (0 or none: ptdump itself; another process's PID
+       needs root), read from its page
        tables by the kernel. Each line is a run of pages with consecutive
        virtual and physical addresses and the same flags: virtual start and
        end, physical start, page size (4K, 2M or 1G), number of pages and

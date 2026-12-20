@@ -4,7 +4,7 @@
  *   narrate ... -p PID
  *   narrate ... -a                        (the whole system; root)
  *
- * For example (narrate demo-proc-fork-wait):
+ * For example (narrate /usr/demo/proc-fork-wait):
  *   [  0.004] pid 31 (proc-fork-wait) calls fork: new child pid 32, a copy of itself
  *   [  0.004] pid 32 (proc-fork-wait) is new and joins the ready queue
  *   [  0.005] pid 31 (proc-fork-wait) is blocked: waiting for its child 32 to exit

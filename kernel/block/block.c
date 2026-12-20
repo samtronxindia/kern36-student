@@ -2,7 +2,7 @@
  *
  * Partitions are ordinary block devices whose ops translate (lba + start_lba) and forward to
  * the parent through block_read/block_write, so calling dev->ops directly on a partition is
- * just as safe as going through the wrappers. All I/O is synchronous (no scheduler yet) and
+ * just as safe as going through the wrappers. All I/O is synchronous (the drivers poll) and
  * the kernel is single-CPU, so there is no locking; drivers must not be entered from IRQ
  * context. See docs/storage.md. */
 #define K36_TRACE_KERNEL
