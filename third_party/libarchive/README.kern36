@@ -1,0 +1,31 @@
+libarchive in kern36
+====================
+
+What:      libarchive and two of its programs, bsdtar and bsdunzip, packaged as extras/tar and
+           extras/unzip (sudo pkg install tar unzip). Not in the base system.
+Upstream:  https://github.com/libarchive/libarchive
+Version:   3.8.12, release tarball libarchive-3.8.12.tar.gz
+           sha256 6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454
+Imported:  2026-12-24
+Licence:   BSD-2-Clause for most files, details in COPYING. Installed with both packages, together
+           with zlib's, as /usr/share/doc/{tar,unzip}/LICENSE.
+
+Why this one: a single maintained, BSD-licensed library gives both programs. Info-ZIP's unzip 6.0
+is from 2009 and lives on distribution security patches; GNU tar is GPL and needs gnulib.
+
+Imported:  libarchive/, libarchive_fe/, tar/, unzip/ (*.c, *.h, the two manual pages, for
+           reference), COPYING, NEWS, README.md. NOT imported: the tests, cpio, cat, the build
+           systems, and the files for Windows and for ACLs of other systems.
+Local changes to the imported files: NONE.
+
+How it is built: extras/libarchive/libarchive.mk
+  config.h       what upstream's configure found when run with a compiler wrapper for kern36's
+                 headers and libk36c.a, plus the features compat.c and zlib add
+  compat.c       wide-character functions (UTF-8), nl_langinfo, linkat, unlinkat, readlinkat
+  compat/        the headers for them
+  third_party/zlib (gzip and zip compression), third_party/musl-regex (tar -s)
+Not available: bzip2, xz, zstd, lz4 (those libraries are not in kern36), extended attributes, ACLs.
+
+Update: replace the files with a newer release's, compare config.h.in for new settings, raise
+Version in extras/{tar,unzip}/control.
+Tests: sh extras/libarchive/tests/run.sh (Linux and inside kern36).

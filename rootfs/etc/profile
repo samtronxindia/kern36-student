@@ -12,5 +12,8 @@ umask 022
 alias ll='ls -l'
 alias la='ls -A'
 alias l='ls -CF'
+# Over the serial line (make run-term) learn how big the terminal window is, so that vi, less
+# and top fit it. After changing the window's size later, type: resize
+if [ -t 0 ] && [ -x /bin/resize ]; then resize -q; fi
 # Personal settings go in ~/.profile (read after this file).
 if [ -r /etc/motd ]; then cat /etc/motd; fi

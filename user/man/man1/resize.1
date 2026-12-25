@@ -1,0 +1,45 @@
+RESIZE(1)                       kern36 manual                        RESIZE(1)
+
+NAME
+       resize - tell kern36 how big the terminal is
+
+SYNOPSIS
+       resize [-q]
+       resize ROWS COLS
+
+DESCRIPTION
+       Full-screen programs (vi, kilo, less, top) draw as many rows and
+       columns as the kernel says the terminal has. When kern36 runs with
+       its console in a terminal window (make run-term), nothing tells the
+       kernel the size of that window. If the size it assumes is too big,
+       the top of the screen scrolls away: vi shows an empty screen that
+       flickers as you type, although the text is in the file.
+
+       resize asks the terminal for its size and sets it. Every login
+       shell does this once (/etc/profile). Type resize again after
+       changing the size of the window or its font.
+
+       On kern36's own screen (the QEMU window) resize sets the size of
+       that screen. The terminal is asked only if the latest key came over
+       the serial line.
+
+OPTIONS
+       -q     Print nothing, not even if the terminal does not answer.
+
+       ROWS COLS
+              Set this size without asking the terminal.
+
+EXAMPLES
+       resize              prints, for example, "46 rows, 160 columns"
+       resize 24 80        for a terminal that does not answer
+
+EXIT STATUS
+       0 if the size was set, 1 if it is not known (the terminal did not
+       answer within a second), 2 for bad usage.
+
+DIFFERENCES FROM LINUX
+       xterm's resize prints shell commands that set COLUMNS and LINES, and
+       takes its size with -s.
+
+SEE ALSO
+       tty(1), chvt(1), vi(1), tty(7)

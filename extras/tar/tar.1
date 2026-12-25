@@ -1,0 +1,56 @@
+TAR(1)                          kern36 manual                           TAR(1)
+
+NAME
+       tar - pack files into an archive and unpack it
+
+SYNOPSIS
+       tar -c [-zv] -f ARCHIVE [-C DIR] FILE...
+       tar -x [-zv] -f ARCHIVE [-C DIR] [MEMBER...]
+       tar -t [-v] -f ARCHIVE [MEMBER...]
+       tar -r -f ARCHIVE FILE...
+
+DESCRIPTION
+       tar puts files and folders into one ARCHIVE and takes them out again,
+       with their permissions and times. The "-" before the first letters may
+       be left out.
+
+           tar czf work.tar.gz src             pack and compress src
+           tar xf work.tar.gz                  unpack here
+           tar xf work.tar.gz -C /tmp          unpack in /tmp
+           tar tf work.tar.gz                  list what is in it
+           tar cf - src | tar xf - -C copy     copy a folder
+
+OPTIONS
+       -c     create an archive.   -x     extract.   -t     list.
+       -r     add files to the end of an uncompressed archive.
+       -u     like -r, only for files newer than those in the archive.
+       -f ARCHIVE
+              the archive file; "-" is standard input or output.
+       -z     compress with gzip (only needed with -c: reading finds out by
+              itself).
+       -v     print each name.
+       -C DIR work in DIR.
+       -k     do not overwrite files.
+       -O     write the files to standard output.
+       -p     restore the permissions exactly (the default for root).
+       --exclude PATTERN
+              skip matching files.
+       --strip-components N
+              drop the first N folders of every name.
+       --format FORMAT
+              with -c: ustar, pax, gnutar, cpio, zip ... "-a" chooses it from
+              the archive's name (-a -cf x.zip).
+
+EXIT STATUS
+       0 if everything worked, not 0 otherwise.
+
+NOTES
+       This is bsdtar from libarchive (BSD licence,
+       /usr/share/doc/tar/LICENSE), not GNU tar; the options above are the
+       same. It also reads .zip, .7z, .cpio, .iso and .ar files. gzip is
+       built in; bzip2 (-j), xz (-J) and zstd are not available.
+       Names with ".." are refused and a leading "/" is dropped when
+       unpacking, unless -P is given.
+
+SEE ALSO
+       unzip(1)

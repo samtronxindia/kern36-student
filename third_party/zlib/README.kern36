@@ -1,0 +1,12 @@
+zlib in kern36
+==============
+
+What:      the deflate compression library, for libarchive (extras/tar, extras/unzip).
+Upstream:  https://github.com/madler/zlib
+Version:   1.4, release tarball zlib-1.4.tar.gz
+           sha256 02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584
+Imported:  2026-12-24
+Licence:   zlib licence (LICENSE), installed with the packages that use it.
+Imported:  the library's *.c without the gzopen() family (gz*.c), all *.h, LICENSE, README,
+           ChangeLog. Local changes: NONE.
+Built by:  extras/libarchive/libarchive.mk

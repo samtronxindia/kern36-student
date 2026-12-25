@@ -92,6 +92,13 @@ int main(void) {
     vte_resize(&a, 10, 3);
     put(&a, "0123456789ab");
     CHECK(a.cols == 10 && !strcmp(row(&a, 1), "ab"), "resize: new width");
+    vte_resize(&a, COLS, ROWS);
+    put(&a, "ab\x1b" "7\x1b[999;999H\x1b" "8c");
+    CHECK(!strcmp(row(&a, 0), "abc") && a.cy == 0 && a.cx == 3, "ESC 7, ESC 8: cursor saved and restored");
+    put(&a, "\x1b[999;999H\x1b" "7");
+    vte_resize(&a, 10, 3);
+    put(&a, "\x1b" "8");
+    CHECK(a.cx == 9 && a.cy == 2, "ESC 8 after the screen became smaller stays on it");
     struct vt_emu z;
     vte_init(&z, buf2, 0, 0, FG, BG);
     put(&z, "nothing");

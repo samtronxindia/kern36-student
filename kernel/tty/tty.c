@@ -48,7 +48,8 @@ struct tty {
     int index;                 /* 0 = tty1 (the console) ... */
     int pgrp, sid;             /* foreground process group, session (0: not yet set) */
     struct k_winsize ws;
-    int ws_set;
+    int ws_set;                /* 0: the size is the screen's */
+    int from_serial;           /* the latest input came over the serial line */
     int opens;                 /* open descriptions */
     uint64_t rx_bytes, signals;
 };
@@ -102,6 +103,7 @@ static void input_done(struct tty *t) {
 static void kbd_input(const char *s, unsigned n) {
     struct tty *t = &ttys[console_vt_active()];
     if (!t->opens) return;
+    t->from_serial = 0;
     for (unsigned i = 0; i < n; i++) {
         uint8_t c = (uint8_t)s[i];
         /* The keyboard driver reports Backspace as '\b' and Enter as '\n' (what the kernel
@@ -119,6 +121,7 @@ static void kbd_input(const char *s, unsigned n) {
 static void ser_input(char c) {
     struct tty *t = &ttys[0];
     if (!t->opens) return;
+    t->from_serial = 1;
     ldisc_receive(&t->ld, (uint8_t)c);
     t->rx_bytes++;
     input_done(t);
@@ -328,9 +331,11 @@ static int tty_ioctl(struct file *f, unsigned long cmd, unsigned long arg) {
         if (copy_from_user(&ws, (const void *)arg, sizeof ws) < 0) return -VFS_EFAULT;
         r = !t->ws_set || memcmp(&ws, &t->ws, sizeof ws);
         t->ws = ws;
-        t->ws_set = 1;
+        t->ws_set = ws.ws_row || ws.ws_col;   /* 0 by 0: back to the screen's own size */
         if (r && t->pgrp > 0) signal_send_pgrp(t->pgrp, SIGWINCH);
         return 0;
+    case K_TIOCK36SERIAL:
+        return put_int(arg, t->from_serial);
     case K_TIOCGPGRP:
         return put_int(arg, t->pgrp);
     case K_TIOCSPGRP:

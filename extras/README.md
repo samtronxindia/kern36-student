@@ -8,6 +8,7 @@ signed repository; nothing here changes the kernel, the projects or the grader.
 | `awk` | the one true awk (Kernighan's) | imported: `third_party/onetrue-awk` |
 | `sed` | FreeBSD's sed, with musl's regular expressions | imported: `third_party/freebsd-sed`, `third_party/musl-regex` |
 | `make` | pdpmake, a POSIX make | imported: `third_party/pdpmake` |
+| `tar`, `unzip` | pack and unpack `.tar`, `.tar.gz` and `.zip` archives | imported: `third_party/libarchive` (bsdtar, bsdunzip), `third_party/zlib` |
 | `wget`, `curl` | kern36's own downloaders with HTTPS (a subset of the real tools' options) | written here on the imported BearSSL: `third_party/bearssl`, `extras/httpclient` |
 | `pgrep`, `pkill` | find and signal processes by name | written here: `extras/common` |
 | `watch` | run a command again and again | written here |

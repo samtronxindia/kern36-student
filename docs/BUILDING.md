@@ -356,6 +356,7 @@ into a source line. The kernel's `kprintf()` prints on the console and the seria
 | `mformat: command not found` | `sudo apt install mtools` (macOS: `brew install mtools`) |
 | boots to the UEFI shell (`Shell>`) | `build/disk.img` missing or stale: `make`; on real hardware: Secure Boot is still on |
 | `make run` shows no window (WSL, SSH, container) | `make run-term`; for WSL `wsl --update` |
+| over a serial terminal (`make run-term`) `vi` is blank or flickers, although the text is in the file | kern36 has the wrong size for the terminal window: type `resize` (needed after changing the window or font size; each login does it by itself) |
 | kern36 boots but `/bin` is missing or old programs run | `make fsimage` (the root disk is only rebuilt then) |
 | `make grade`: "the system stopped making progress" | your code hung the kernel (e.g. a scheduling policy lost a process); the message shows the last console lines; the full console is in `build/grade/labN/boot-*/console.log` |
 | `make grade`: "the kernel panicked" | read the panic line in the message; `addr2line -e build/kernel.elf RIP` |

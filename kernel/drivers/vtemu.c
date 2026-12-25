@@ -120,7 +120,13 @@ void vte_putc(struct vt_emu *v, uint8_t c) {
     if (!printable && c != 0x07) v->wrap_pending = 0;
     if (v->esc_state == 1) {
         if (c == '[') { v->esc_state = 2; v->esc_nparams = 0; v->esc_params[0] = 0; return; }
-        v->esc_state = 0; /* ESC + something else: drop both */
+        v->esc_state = 0;
+        if (c == '7') { v->save_x = v->cx; v->save_y = v->cy; }
+        else if (c == '8') {   /* the screen may have become smaller since ESC 7 */
+            v->cx = v->save_x < v->cols ? v->save_x : v->cols - 1;
+            v->cy = v->save_y < v->rows ? v->save_y : v->rows - 1;
+        }
+        /* ESC + something else: drop both */
         return;
     }
     if (v->esc_state == 2) {

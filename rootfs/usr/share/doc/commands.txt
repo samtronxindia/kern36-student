@@ -13,7 +13,7 @@ Text        head/tail [-n N] [-c N] (tail -f)  wc [-lwc]  grep [-EFivwxcnlLhHoqs
 System      ps [-flu]  kill [-SIG] PID  free [-hm]  uptime  date [+FMT] [-d @N]  uname [-a]
             hostname [NAME]  id [-ugGnr] [USER]  whoami  groups [USER]  env  printenv  which  sleep
             sync  clear  tty [-s]  chvt N | -q  (4 consoles: Alt+F1..F4, Alt+Left/Right)
-            true  false
+            resize [-q] [ROWS COLS]  (fit vi, less, top to the terminal window)  true  false
 Inspect     top [-b] [-n N] [-d SECS] (q quits, h help)  less [-NiF] [FILE] (h help)
             man [SECTION] NAME | -k WORD | -f NAME | -l   time [-p] CMD   file FILE
             ldd FILE  readelf -h|-l|-S|-s|-a FILE   (man NAME for any of them)

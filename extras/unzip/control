@@ -1,0 +1,9 @@
+Package: unzip
+Version: 3.8.12-1
+Architecture: x86_64
+Section: utils
+Maintainer: Samir Talegaon
+Depends: base-files
+Description: list, test and unpack .zip archives (bsdunzip from libarchive)
+ unzip lists, tests and extracts .zip files, including password-protected
+ ones, with the usual options (-l, -t, -d, -o, -n, -p).

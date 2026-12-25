@@ -8,7 +8,8 @@
  *
  * Understood: printable bytes (deferred wrap at the last column), \n \r \t \b (destructive)
  * BEL; ESC [ ... m (SGR 0, 1, 22, 30-37, 39, 40-47, 49, 90-97, 100-107), A B C D (cursor
- * movement), H f (position), J (erase display 0/1/2/3), K (erase line 0/1/2). Anything else
+ * movement), H f (position), J (erase display 0/1/2/3), K (erase line 0/1/2);
+ * ESC 7 and ESC 8 (save and restore the cursor position). Anything else
  * (private modes such as ESC[?25l, other ESC sequences) is swallowed. There is no scroll
  * region and no alternate screen: full-screen programs redraw everything themselves. */
 #ifndef KERNEL_DRIVERS_VTEMU_H
@@ -33,6 +34,7 @@ struct vt_emu {
     int fg_idx;           /* ANSI palette index of fg (0-7), or -1 for a custom colour */
     int bold;
     int wrap_pending;     /* a character went into the last column; wrap before the next one */
+    int save_x, save_y;   /* the cursor saved by ESC 7 */
     int esc_state;        /* 0 normal, 1 saw ESC, 2 in CSI */
     int esc_params[8];
     int esc_nparams;

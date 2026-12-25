@@ -14,6 +14,7 @@
 #define TIOCNOTTY 0x5422
 #define TIOCGSID 0x5429
 #define FIONBIO 0x5421
+#define TIOCK36SERIAL 0x3601   /* kern36 only: 1 if the latest input came over the serial line */
 struct winsize { unsigned short ws_row, ws_col, ws_xpixel, ws_ypixel; };
 int ioctl(int fd, unsigned long req, ...);
 #endif

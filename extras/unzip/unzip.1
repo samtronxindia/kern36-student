@@ -1,0 +1,58 @@
+UNZIP(1)                        kern36 manual                         UNZIP(1)
+
+NAME
+       unzip - list, test and unpack .zip archives
+
+SYNOPSIS
+       unzip [-aCcfjLlnopqtuvy] [-d DIR] [-x PATTERN] [-P PASSWORD]
+             FILE.zip [MEMBER...]
+
+DESCRIPTION
+       unzip unpacks FILE.zip into the current folder, or into DIR with -d.
+       With MEMBERs (names or patterns, quoted), only those are unpacked.
+
+           unzip project.zip                   unpack here
+           unzip project.zip -d work           unpack into the folder work
+           unzip -l project.zip                list what is in it
+           unzip -t project.zip                check it without unpacking
+           unzip project.zip 'src/*.c'         only the matching files
+           unzip -p project.zip README | less  read one file
+
+OPTIONS
+       -d DIR unpack into DIR (made if needed).
+       -l     list the files.      -v     list with sizes and checksums.
+       -t     test the archive.
+       -o     overwrite files without asking.
+       -n     never overwrite files.
+       -f     only replace files that are older than those in the archive.
+       -u     like -f, and also unpack files that are not there yet.
+       -j     ignore the folders: put every file in one folder.
+       -p     write the files to standard output, nothing else.
+       -c     like -p, with the file names.
+       -x PATTERN
+              skip members that match PATTERN.
+       -C     ignore upper and lower case in MEMBERs and PATTERNs.
+       -L     make the names lower case.
+       -a     convert text files' line ends from CR LF to LF.
+       -P PASSWORD
+              the password. Other users can see it in ps; without -P unzip
+              asks for it.
+       -q     print less.
+
+       If a file exists and neither -o nor -n is given, unzip asks.
+
+EXIT STATUS
+       0 if everything worked, not 0 for a damaged archive, a wrong password
+       or a missing file.
+
+NOTES
+       This is bsdunzip from libarchive (BSD licence,
+       /usr/share/doc/unzip/LICENSE), not Info-ZIP's unzip; the common
+       options are the same. Files whose names would land outside the target
+       folder ("../x") are not unpacked there.
+       There is no zip command: tar makes .zip files,
+
+           tar -c --format zip -f project.zip src
+
+SEE ALSO
+       tar(1)

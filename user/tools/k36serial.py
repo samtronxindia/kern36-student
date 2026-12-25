@@ -19,6 +19,7 @@ Login (milestone 4): if the console shows a "login:" prompt instead of a shell p
 script logs in first, by default as root with password "root" (the image's defaults).
 K36_LOGIN=USER:PASSWORD picks another account; K36_LOGIN=none starts the script at the
 login prompt (for testing login itself).
+QEMU_MEM=256M sets the guest's memory (default 512M).
 """
 import os, re, socket, subprocess, sys, threading, time
 
@@ -35,7 +36,7 @@ class Guest:
         vars_fd = os.path.join(odir, 'OVMF_VARS.fd')
         if not os.path.exists(vars_fd):
             subprocess.run(['cp', '/usr/share/OVMF/OVMF_VARS_4M.fd', vars_fd], check=True)
-        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-cpu', 'qemu64,+x2apic,+rdrand', '-m', '512M',
+        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-cpu', 'qemu64,+x2apic,+rdrand', '-m', os.environ.get('QEMU_MEM', '512M'),
                '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd',
                '-drive', 'if=pflash,format=raw,file=' + vars_fd,
                '-drive', 'format=raw,file=' + os.path.join(odir, 'disk.img'), '-net', 'none', '-no-reboot',

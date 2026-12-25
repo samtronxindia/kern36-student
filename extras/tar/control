@@ -1,0 +1,9 @@
+Package: tar
+Version: 3.8.12-1
+Architecture: x86_64
+Section: utils
+Maintainer: Samir Talegaon
+Depends: base-files
+Description: create and unpack archives (bsdtar from libarchive)
+ tar packs many files into one .tar archive and unpacks it again, with gzip
+ compression (.tar.gz, .tgz) built in. It also reads .zip files.

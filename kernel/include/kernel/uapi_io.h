@@ -230,6 +230,10 @@ struct k_winsize { uint16_t ws_row, ws_col, ws_xpixel, ws_ypixel; };
 #define K_VT_GETSTATE   0x5603   /* struct k_vt_stat * */
 #define K_VT_ACTIVATE   0x5606   /* switch to console arg (1-based) */
 #define K_VT_WAITACTIVE 0x5607   /* wait until console arg is the active one */
+/* kern36's own: where the terminal's latest input came from (int *): 1 the serial line,
+ * 0 a keyboard (or nothing typed yet). resize(1) uses it: tty1 is on the screen and on the
+ * serial line at once, and the two can differ in size. */
+#define K_TIOCK36SERIAL 0x3601
 struct k_vt_stat { uint16_t v_active, v_signal, v_state; };
 #define K_TCIFLUSH  0
 #define K_TCOFLUSH  1
