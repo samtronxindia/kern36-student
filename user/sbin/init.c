@@ -252,6 +252,7 @@ static void run_and_wait(struct entry *e) {
         }
         struct entry *other = find_entry(pid);
         if (other) other->pid = 0;
+        if (shutdown_request) return;        /* a signal came as that child ended */
     }
 }
 

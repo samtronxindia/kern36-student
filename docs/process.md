@@ -230,7 +230,9 @@ by the next process to run, because a process cannot free the stack it is runnin
 WNOHANG; Linux status encoding (`code << 8`, or the signal number for a kill; no core-dump
 bit); `rusage` gets `ru_utime`/`ru_stime` of the child plus the children it waited for (the
 rest is zero), and those times are added to the waiter's own children totals; -ECHILD without
-matching children; -EINTR when a signal arrives.
+matching children. When a signal ends the sleep, the children are looked at again first, as on
+Linux: a child that is ready is returned, none left (SA_NOCLDWAIT reaped the last one) is
+-ECHILD, and only otherwise is it -EINTR. The signal's handler runs in every case.
 If PID 1 exits, the kernel logs it, unmounts/syncs the root filesystem and powers off.
 
 ## Threads
@@ -451,6 +453,9 @@ Sleeping: `sleep_until(wq, interruptible, deadline)` is the single primitive beh
 `wq_sleep`, `wq_sleep_timeout`, `sched_sleep_ms`, `nanosleep`, `pause` and `wait4`. Time-outs are
 checked on the tick when the earliest deadline has passed (1 ms resolution: a sleep ends
 0-1 ms late on an idle system; under RR, up to one time slice per CPU-bound process later).
+An absolute `clock_nanosleep` on CLOCK_REALTIME sleeps on `realtime_wq` (`sys_time.c`):
+setting that clock wakes those sleepers and each works out its deadline again. No other sleep
+is moved by setting the clock.
 
 ## Signals
 
@@ -602,9 +607,11 @@ child, prints `PROCTEST PASS/FAIL name`, reaps orphans and powers off. All 16 te
 - `t_signal`: handler + siginfo (sender pid, SI_USER), masks, nested delivery, callee-saved
   registers across a clobbering handler, SA_RESETHAND, SIGSEGV handler repairing the fault,
   default terminate/ignore, SIGKILL uncatchable, kill errors, group kill, SIGCHLD, EINTR from
-  nanosleep (with remaining time), pause and wait4, handler with a broken stack.
+  nanosleep (with remaining time), pause and wait4, wait4 returning the child or ECHILD when
+  SIGCHLD wakes it, handler with a broken stack.
 - `t_sleep`: nanosleep of 1..250 ms never early and ~1 ms late (worst 1.1 ms), clock_nanosleep
-  relative/absolute, realtime vs gettimeofday vs time, monotonic never backwards (20000
+  relative/absolute, also with the realtime clock set meanwhile, realtime vs gettimeofday vs
+  time, monotonic never backwards (20000
   reads), CPU-time clock (0 ms while sleeping, 100 ms while spinning), argument errors.
 - `t_fpu`: see "Floating point and SSE".
 - `t_preempt`: two pure spinning processes both progress in 10/10 50-ms windows with ~equal
@@ -624,8 +631,8 @@ child, prints `PROCTEST PASS/FAIL name`, reaps orphans and powers off. All 16 te
   mmap), stdio, printf of doubles, errno; fork/execve/waitpid, sigaction with musl's restorer,
   raise, sigprocmask, kill, nanosleep, setpgid, getrlimit.
 - Threads: `kernel/tests/threads/run.sh [policy]` builds test programs against kern36's own
-  C library (and two with musl), boots with `init=/ttest/init_<policy>` and checks 32 tests
-  under `rr` (31 under `mlfq`: the `cc` test runs under `rr` only; 26 under `fifo`, which
+  C library (and two with musl), boots with `init=/ttest/init_<policy>` and checks 34 tests
+  under `rr` (33 under `mlfq`: the `cc` test runs under `rr` only; 28 under `fifo`, which
   never preempts: the tests whose threads spin are left out): create/join of 1, 2, 8, 64 threads, return values, nested creation, detached
   threads; per-thread errno; the counter race losing updates without a lock (`rr`, `mlfq`;
   none lost under `fifo`) and never with a mutex; mutex contention with recursive,
@@ -652,7 +659,9 @@ child, prints `PROCTEST PASS/FAIL name`, reaps orphans and powers off. All 16 te
   (`th_vfork`); SIGTERM, SIGUSR1 (default action) and Ctrl+C end a vfork wait, a blocked
   SIGTERM does not (`th_vforksig`); `fclose` while another thread waits in `fgets` on the
   same stream, then join, `exit` or fork (`th_fclose`); fork sleeps, not polls, while
-  another thread holding stdout is blocked in `write` (`th_forkwrite`).
+  another thread holding stdout is blocked in `write` (`th_forkwrite`);
+  `raise` in a second thread (`th_raise`); joining or detaching a thread that is gone
+  (`th_rejoin`).
 - `proctest=kthread` (kernel/sched/selftest.c): tick hooks, mutex_trylock, wq_sleep_timeout,
   sched_sleep_ms, a mutex+condvar bounded buffer between two kernel threads, two
   KTHREAD_PREEMPTIBLE spinners that both progress while a sleeper still wakes (RR, MLFQ;

@@ -37,7 +37,7 @@ enum {
     SYS_uname = 63, SYS_gettimeofday = 96, SYS_getrlimit = 97, SYS_sysinfo = 99, SYS_getuid = 102,
     SYS_getgid = 104, SYS_setuid = 105, SYS_geteuid = 107, SYS_setpgid = 109, SYS_getppid = 110,
     SYS_getpgrp = 111, SYS_setsid = 112, SYS_getpgid = 121, SYS_getsid = 124, SYS_arch_prctl = 158,
-    SYS_reboot = 169, SYS_sethostname = 170, SYS_gettid = 186, SYS_tkill = 200, SYS_time = 201,
+    SYS_settimeofday = 164, SYS_clock_settime = 227, SYS_reboot = 169, SYS_sethostname = 170, SYS_gettid = 186, SYS_tkill = 200, SYS_time = 201,
     SYS_set_tid_address = 218, SYS_clock_gettime = 228, SYS_clock_nanosleep = 230,
     SYS_exit_group = 231, SYS_tgkill = 234, SYS_prlimit64 = 302, SYS_getrandom = 318,
     SYS_k36_procinfo = 1000, SYS_debug_puts = 1999,

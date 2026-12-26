@@ -72,6 +72,7 @@ struct __pthread {
     void *result;
     void *map;                       /* the mmap'ed stack (+ this block); NULL: main thread */
     size_t map_size;
+    struct __pthread *next;          /* the list of joinable and detached threads (pthread.c) */
     void *tsd[64];                   /* pthread_setspecific values (PTHREAD_KEYS_MAX) */
 };
 #define DT_JOINABLE 0

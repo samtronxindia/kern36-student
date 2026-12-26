@@ -41,6 +41,8 @@ static const struct test tests[] = {
     { "th_fclose", 0, 0, 60, "rr fifo mlfq", 0 },
     { "th_forkwrite", 0, 0, 30, "rr fifo mlfq", 0 },
     { "th_vforksig", 0, 0, 60, "rr fifo mlfq", 0 },
+    { "th_raise", 0, 0, 30, "rr fifo mlfq", 0 },
+    { "th_rejoin", 0, 0, 60, "rr fifo mlfq", 0 },
     { "mt_pthread", 0, 0, 60, "rr fifo mlfq", 0 },
     { "mt_spawn", 0, 0, 60, "rr fifo mlfq", 0 },
     { "ps_threads", 0, 0, 60, "rr mlfq", 2 },

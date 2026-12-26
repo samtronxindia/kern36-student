@@ -194,7 +194,7 @@ static void classify(struct proc *p, int32_t *nr_out, char *obj, size_t objcap) 
     int hint = p->tr_hint ? p->tr_hint - 1 : -1;
     p->tr_hint = 0;
     p->tr_wait_arg = 0;
-    if (!p->wq && p->wake_at_ns) {
+    if ((!p->wq || nr == 230) && p->wake_at_ns) {     /* 230: clock_nanosleep (sys_time.c) */
         p->tr_wait = K36TR_WAIT_SLEEP;
         p->tr_wait_arg = p->wake_at_ns > now ? (int64_t)((p->wake_at_ns - now + 999999) / 1000000) : 0;
         return;

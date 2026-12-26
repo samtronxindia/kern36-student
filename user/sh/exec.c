@@ -441,6 +441,7 @@ int jobs_wait_all(void) {
             break;
         }
         note_child(pid, st);
+        if (sh.interrupted) return 130;      /* ^C as a child ended: waitpid gave the child */
     }
     for (struct job *j = jobs, *next; j; j = next) {
         next = j->next;
@@ -467,6 +468,7 @@ int jobs_wait_pid(pid_t pid) {
             break;
         }
         note_child(r, st);
+        if (sh.interrupted && !job_done(j)) return 130;
     }
     int status = 127;
     for (int i = 0; i < j->npids; i++) if (j->pids[i] == pid) status = status_code(j->status[i]);

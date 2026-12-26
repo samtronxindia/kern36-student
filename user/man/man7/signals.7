@@ -53,7 +53,9 @@ DESCRIPTION
 
        Interrupted system calls: a blocking call (read from the terminal,
        wait, sleep) interrupted by a signal that has a handler fails with
-       EINTR. kern36 does not restart it, even with SA_RESTART.
+       EINTR. kern36 does not restart it, even with SA_RESTART. wait looks
+       at the children once more first: if one has ended it is returned,
+       and if none is left the error is ECHILD.
 
 EXAMPLES
            $ kill -l 137

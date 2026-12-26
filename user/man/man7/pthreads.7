@@ -39,6 +39,9 @@ DESCRIPTION
        (pthread_key_create, pthread_getspecific, pthread_setspecific),
        sched_yield, and the semaphores of <semaphore.h>: sem_init, sem_wait,
        sem_trywait, sem_timedwait, sem_post, sem_getvalue, sem_destroy.
+       raise(3) signals the calling thread. pthread_join or pthread_detach
+       on a thread that was joined already returns ESRCH (unless a new
+       thread has got the same pthread_t).
        errno is per thread; malloc and stdio may be called from any
        thread.
 

@@ -161,7 +161,7 @@ Interrupts and exceptions from user mode return through the same `ret_to_user`, 
 
 **exit**: `proc.c: do_exit()` → `thread_exit()`. Releases the address space and files, hands any children to init (pid 1), becomes a zombie, sends SIGCHLD to the parent and wakes it.
 
-**wait**: `proc.c: sys_wait4()`. Looks for a zombie child, copies its status out and frees it; otherwise sleeps on the caller's `child_wq`.
+**wait**: `proc.c: sys_wait4()`. Looks for a zombie child, copies its status out and frees it; otherwise sleeps on the caller's `child_wq`. After a signal it looks once more before it returns `-EINTR`.
 
 **Signals**: `signal.c`. Sending only sets a pending bit (`sig_post()`). Delivery happens in the target itself on its way back to user mode (`signal_deliver()`, called from `user_return_work()`). Not supported: stopping and continuing a process (Ctrl+Z), `SA_RESTART`, core dumps.
 

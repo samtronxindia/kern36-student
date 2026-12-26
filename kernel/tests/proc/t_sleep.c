@@ -5,6 +5,43 @@
 
 struct timeval { long tv_sec, tv_usec; };
 
+static long rt_ns(void) {
+    struct timespec t;
+    sc2(SYS_clock_gettime, CLOCK_REALTIME, &t);
+    return t.tv_sec * 1000000000L + t.tv_nsec;
+}
+
+/* Add ms to CLOCK_REALTIME: clock_settime, or settimeofday if tod. */
+static long rt_shift(long ms, int tod) {
+    long ns = rt_ns() + ms * 1000000L;
+    struct timespec t = { ns / 1000000000L, ns % 1000000000L };
+    struct timeval tv = { t.tv_sec, t.tv_nsec / 1000 };
+    return tod ? sc2(SYS_settimeofday, &tv, 0) : sc2(SYS_clock_settime, CLOCK_REALTIME, &t);
+}
+
+/* A child sleeps req_ms (on clk; absolute with flags 1) while the parent shifts the realtime
+ * clock by shift_ms after 100 ms. Returns how long the child slept, in ms. */
+static long shifted_sleep(int clk, int flags, long req_ms, long shift_ms, int tod) {
+    long t0 = now_ms();
+    long pid = t_fork();
+    if (pid == 0) {
+        struct timespec t = { 0, 0 };
+        if (flags) sc2(SYS_clock_gettime, clk, &t);
+        long ns = t.tv_sec * 1000000000L + t.tv_nsec + req_ms * 1000000L;
+        t.tv_sec = ns / 1000000000L;
+        t.tv_nsec = ns % 1000000000L;
+        t_exit(sc4(SYS_clock_nanosleep, clk, flags, &t, 0) == 0 ? 0 : 1);
+    }
+    sleep_ms(100);
+    CHECKEQ(rt_shift(shift_ms, tod), 0);
+    int st = -1;
+    CHECKEQ(t_wait4(pid, &st, 0), pid);
+    CHECKEQ(st, 0);
+    long ms = now_ms() - t0;
+    CHECKEQ(rt_shift(-shift_ms, 0), 0);
+    return ms;
+}
+
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     long worst = 0;
@@ -40,6 +77,19 @@ int main(int argc, char **argv) {
     t0 = now_us();
     CHECKEQ(sc4(SYS_clock_nanosleep, CLOCK_REALTIME, 1, &now, 0), 0);
     CHECK(now_us() - t0 < 10000);
+
+    /* Setting CLOCK_REALTIME moves the wake-up time of an absolute sleep on it, and of no
+     * other sleep. */
+    long ms = shifted_sleep(CLOCK_REALTIME, 1, 1000, 60000, 0);      /* past the deadline */
+    CHECK(ms >= 100 && ms < 600);
+    ms = shifted_sleep(CLOCK_REALTIME, 1, 1000, 60000, 1);           /* with settimeofday */
+    CHECK(ms >= 100 && ms < 600);
+    ms = shifted_sleep(CLOCK_REALTIME, 1, 600, -600, 0);             /* back: sleeps longer */
+    CHECK(ms >= 1195 && ms < 1600);
+    ms = shifted_sleep(CLOCK_REALTIME, 0, 600, 60000, 0);            /* relative: not moved */
+    CHECK(ms >= 600 && ms < 1000);
+    ms = shifted_sleep(CLOCK_MONOTONIC, 1, 600, 60000, 0);           /* another clock */
+    CHECK(ms >= 600 && ms < 1000);
 
     /* clocks */
     struct timespec rt, mono;

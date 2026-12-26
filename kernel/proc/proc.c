@@ -344,7 +344,12 @@ static int wait_match(struct proc *c, int pid, struct proc *self) {
 
 /* wait4 is a PROCESS's call: any thread may collect the process's children, which are
  * group leaders whose parent is our leader; a child counts as exited when its last thread
- * has (a leader that is a ZOMBIE while its other threads run is not ready yet). */
+ * has (a leader that is a ZOMBIE while its other threads run is not ready yet).
+ * A signal that ends the sleep does not end the call at once: the children are looked at
+ * again first, as on Linux, because the signal is often the SIGCHLD of the very child we
+ * wait for. A child that is ready is returned, no children left (it was reaped by
+ * SA_NOCLDWAIT) is -ECHILD, and only otherwise is the result -EINTR. The signal stays
+ * pending in every case, so its handler runs on the way back to user mode. */
 long sys_wait4(long pid_, long ustatus, long options, long urusage, long e, long f) {
     (void)e; (void)f;
     struct proc *self = cur_proc->leader;
@@ -352,6 +357,7 @@ long sys_wait4(long pid_, long ustatus, long options, long urusage, long e, long
     if (options & ~(WNOHANG | 2 | 4 | 8 | 0x01000000 | 0x20000000 | 0x40000000 | 0x80000000L))
         return -EINVAL;
     if (pid == -2147483647 - 1) return -ESRCH;
+    int interrupted = 0;
     for (;;) {
         int have = 0;
         struct proc *z = NULL;
@@ -388,10 +394,10 @@ long sys_wait4(long pid_, long ustatus, long options, long urusage, long e, long
         }
         if (!have) return -ECHILD;
         if (options & WNOHANG) return 0;
+        if (interrupted) return -EINTR;
         uint64_t fl = irq_save();
-        int r = wq_sleep(&self->child_wq, 1);
+        interrupted = wq_sleep(&self->child_wq, 1) == -EINTR;
         irq_restore(fl);
-        if (r) return r;            /* -EINTR */
     }
 }
 

@@ -67,6 +67,45 @@ static int rel_from_abs(const struct timespec *abs, int clock, struct timespec *
     return 0;
 }
 
+/* ---- the thread list ------------------------------------------------------------------- */
+
+/* THE THREAD LIST. A pthread_t points into the thread's own mapping, which goes away when
+ * the thread is joined (or, detached, ends). So that a second pthread_join or a late
+ * pthread_detach is ESRCH and not a SIGSEGV, both first look the handle up here, comparing
+ * addresses only: a thread on the list has its control block mapped. A thread is on the
+ * list from pthread_create until somebody takes over freeing it: pthread_join (which takes
+ * it off before it waits, so only one caller can ever unmap it) or, detached, the thread
+ * itself. The main thread is never on it. A handle whose address a later thread got again
+ * is not detected (POSIX: using it is undefined).
+ *
+ * list_lock is held only for the few instructions that search or change the list; nothing
+ * is called or waited for with it held, so it has no place in the lock order (stdio.c).
+ * Each change is one store to a link, so the list is whole at every moment: fork does not
+ * need the lock, the child only starts with a fresh one. */
+static struct __pthread *thread_list;
+static struct __libc_lock list_lock;
+
+static void list_add(struct __pthread *t) {
+    __libc_lock(&list_lock);
+    t->next = thread_list;
+    __atomic_store_n(&thread_list, t, __ATOMIC_SEQ_CST);
+    __libc_unlock(&list_lock);
+}
+
+/* The link that points at t, or NULL if t is not on the list. list_lock held. */
+static struct __pthread **list_find(struct __pthread *t) {
+    for (struct __pthread **pp = &thread_list; *pp; pp = &(*pp)->next)
+        if (*pp == t) return pp;
+    return 0;
+}
+
+static void list_remove(struct __pthread *t) {
+    __libc_lock(&list_lock);
+    struct __pthread **pp = list_find(t);
+    if (pp) __atomic_store_n(pp, t->next, __ATOMIC_SEQ_CST);
+    __libc_unlock(&list_lock);
+}
+
 /* ---- the first thread ------------------------------------------------------------------ */
 
 static pid_t __fork_threaded(void);
@@ -116,6 +155,7 @@ static pid_t __fork_threaded(void) {
         live_threads = 1;                           /* only this thread goes on */
         struct __libc_lock fresh = { 0, 0, 0 };
         __malloc_lock = fresh;
+        list_lock = fresh;                          /* thread_list itself is whole: see above */
         __stdio_fork(2);
         return 0;
     }
@@ -162,6 +202,7 @@ _Noreturn void pthread_exit(void *result) {
          * munmap, and the kernel must not write the tid word into freed memory. */
         unsigned long all = ~0UL;
         __sc4(SYS_rt_sigprocmask, SIG_BLOCK, &all, 0, 8);
+        list_remove(self);
         __sc1(SYS_set_tid_address, 0);
         __unmapself(self->map, self->map_size);
     }
@@ -192,9 +233,11 @@ int pthread_create(pthread_t *res, const pthread_attr_t *attr, void *(*start)(vo
     t->detach_state = attr && attr->__detached ? DT_DETACHED : DT_JOINABLE;
     void *sp = (void *)((uintptr_t)t & ~(uintptr_t)15);
     __atomic_add_fetch(&live_threads, 1, __ATOMIC_SEQ_CST);
+    list_add(t);                     /* before it runs: it may detach itself and end */
     long tid = __clone(__pthread_start, sp, CLONE_FLAGS, t, &t->tid, t, &t->tid);
     if (tid < 0) {
         __atomic_sub_fetch(&live_threads, 1, __ATOMIC_SEQ_CST);
+        list_remove(t);
         munmap(map, size);
         return tid == -ENOMEM ? EAGAIN : (int)-tid;
     }
@@ -202,9 +245,8 @@ int pthread_create(pthread_t *res, const pthread_attr_t *attr, void *(*start)(vo
     return 0;
 }
 
-int pthread_join(pthread_t t, void **result) {
-    if (!t || t == pthread_self()) return t ? EDEADLK : ESRCH;
-    if (t->detach_state == DT_DETACHED || t == &main_thread) return EINVAL;
+/* Wait for t to end and free it. The caller has taken t off the list: t is its own. */
+static void reap(struct __pthread *t, void **result) {
     int tid;
     while ((tid = t->tid) != 0) {
         long r = __futex_wait(&t->tid, tid, 0, K36_FUTEX_HINT_JOIN, 0);
@@ -212,14 +254,32 @@ int pthread_join(pthread_t t, void **result) {
     }
     if (result) *result = t->result;
     munmap(t->map, t->map_size);     /* the stack and the control block */
+}
+
+int pthread_join(pthread_t t, void **result) {
+    if (!t || t == pthread_self()) return t ? EDEADLK : ESRCH;
+    if (t == &main_thread) return EINVAL;
+    __libc_lock(&list_lock);
+    struct __pthread **pp = list_find(t);
+    int e = !pp ? ESRCH : t->detach_state == DT_DETACHED ? EINVAL : 0;
+    if (!e) __atomic_store_n(pp, t->next, __ATOMIC_SEQ_CST);
+    __libc_unlock(&list_lock);
+    if (e) return e;                 /* ESRCH: joined already, or detached and gone */
+    reap(t, result);
     return 0;
 }
 
 int pthread_detach(pthread_t t) {
     if (!t) return ESRCH;
-    int old = cas(&t->detach_state, DT_JOINABLE, DT_DETACHED);
-    if (old == DT_EXITING) return pthread_join(t, 0);     /* already ending: clean up now */
-    return old == DT_DETACHED ? EINVAL : 0;
+    if (t == &main_thread)
+        return cas(&t->detach_state, DT_JOINABLE, DT_DETACHED) == DT_DETACHED ? EINVAL : 0;
+    __libc_lock(&list_lock);
+    struct __pthread **pp = list_find(t);
+    int old = pp ? cas(&t->detach_state, DT_JOINABLE, DT_DETACHED) : -1;
+    if (old == DT_EXITING) __atomic_store_n(pp, t->next, __ATOMIC_SEQ_CST);
+    __libc_unlock(&list_lock);
+    if (old == DT_EXITING) reap(t, 0);                    /* already ending: clean up now */
+    return !pp ? ESRCH : old == DT_DETACHED ? EINVAL : 0;
 }
 
 int pthread_kill(pthread_t t, int sig) {

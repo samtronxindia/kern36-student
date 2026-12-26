@@ -227,6 +227,7 @@ int vfs_mkfs(struct block_device *dev, const char *label);
 const char *vfs_probe_type(struct block_device *dev);
 /* Realtime clock: ns since the Unix epoch (CMOS RTC at first use + monotonic timer). */
 uint64_t vfs_now_ns(void);
-/* Set the realtime clock (settimeofday/clock_settime; the caller checks privilege). */
+/* Set the realtime clock. Only for set_realtime (kernel/syscall/sys_time.c), which also wakes
+ * the absolute sleepers; settimeofday and clock_settime check the privilege. */
 void vfs_set_now_ns(uint64_t ns);
 #endif

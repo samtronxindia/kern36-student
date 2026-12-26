@@ -102,6 +102,25 @@ long sys_nanosleep(long ureq, long urem, long c, long d, long e, long f) {
     return sleep_ns(timer_ns() + ns, urem);
 }
 
+/* Processes in an absolute sleep on CLOCK_REALTIME. Setting that clock moves their wake-up
+ * time, so set_realtime wakes them all and each works it out again. */
+static struct wait_queue realtime_wq;
+
+static void set_realtime(uint64_t ns) {
+    vfs_set_now_ns(ns);
+    wq_wake_all(&realtime_wq);
+}
+
+/* Sleep until CLOCK_REALTIME reads ns, also if the clock is set meanwhile. Kernel code is
+ * not preempted, so the clock cannot be set between the reading and the sleep. */
+static long sleep_until_realtime(uint64_t ns) {
+    for (;;) {
+        uint64_t now = vfs_now_ns();
+        if (now >= ns) return 0;
+        if (sleep_until(&realtime_wq, 1, timer_ns() + (ns - now)) == -EINTR) return -EINTR;
+    }
+}
+
 long sys_clock_nanosleep(long clk, long flags, long ureq, long urem, long e, long f) {
     (void)e; (void)f;
     uint64_t ns, now;
@@ -109,9 +128,9 @@ long sys_clock_nanosleep(long clk, long flags, long ureq, long urem, long e, lon
     int r = clock_ns(clk, &now);
     if (r) return r;
     if ((r = read_ts(ureq, &ns))) return r;
-    uint64_t mono = timer_ns();
-    if (flags & TIMER_ABSTIME) return sleep_ns(ns > now ? mono + (ns - now) : mono, 0);
-    return sleep_ns(mono + ns, urem);
+    if (!(flags & TIMER_ABSTIME)) return sleep_ns(timer_ns() + ns, urem);
+    if (clk == CLOCK_REALTIME || clk == CLOCK_REALTIME_COARSE) return sleep_until_realtime(ns);
+    return ns > now ? sleep_ns(ns, 0) : 0;       /* the other clocks are timer_ns() itself */
 }
 
 long sys_sched_yield(long a, long b, long c, long d, long e, long f) {
@@ -129,7 +148,7 @@ long sys_clock_settime(long clk, long uts, long c, long d, long e, long f) {
     if (copy_from_user(&ts, (const void *)uts, sizeof ts) < 0) return -EFAULT;
     if (ts.sec < 0 || ts.nsec < 0 || ts.nsec >= NS) return -EINVAL;
     if (cur_proc->cred.euid != 0) return -EPERM;
-    vfs_set_now_ns((uint64_t)ts.sec * NS + (uint64_t)ts.nsec);
+    set_realtime((uint64_t)ts.sec * NS + (uint64_t)ts.nsec);
     return 0;
 }
 
@@ -140,6 +159,6 @@ long sys_settimeofday(long utv, long utz, long c, long d, long e, long f) {
     struct k_timeval tv;
     if (copy_from_user(&tv, (const void *)utv, sizeof tv) < 0) return -EFAULT;
     if (tv.sec < 0 || tv.usec < 0 || tv.usec >= 1000000) return -EINVAL;
-    vfs_set_now_ns((uint64_t)tv.sec * NS + (uint64_t)tv.usec * 1000);
+    set_realtime((uint64_t)tv.sec * NS + (uint64_t)tv.usec * 1000);
     return 0;
 }

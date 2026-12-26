@@ -85,7 +85,9 @@ control block (`%fs:0` points to itself, so `pthread_self` and `errno` are one i
 away) and writes its id into `t->tid`. When the thread ends, the kernel writes 0 there and
 wakes a futex waiter: `pthread_join` sleeps on that word, then unmaps the stack. A detached
 thread frees its own stack on the way out (`__unmapself`: munmap and exit without touching
-the stack in between). Locks are futex words: a mutex is 0 (free), 1 (locked) or 2 (locked,
+the stack in between). A list of the threads not yet joined or gone (`thread_list`) lets a
+second `pthread_join`, or a `pthread_detach` after it, return ESRCH. Locks are futex words:
+a mutex is 0 (free), 1 (locked) or 2 (locked,
 maybe waiters); lock = one compare-and-swap 0 -> 1, and only if that fails the thread
 sleeps in `FUTEX_WAIT`; unlock = exchange with 0 and `FUTEX_WAKE` only if the old value
 was 2 (Drepper, "Futexes Are Tricky"). An uncontended lock/unlock makes no system call. A

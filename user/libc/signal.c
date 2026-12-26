@@ -78,4 +78,7 @@ int sigismember(const sigset_t *s, int sig) {
     return (s->sig >> (sig - 1)) & 1;
 }
 
-int raise(int sig) { return kill(getpid(), sig); }
+/* To the calling THREAD, as POSIX asks (pthread_kill(pthread_self(), sig)): with kill, a
+ * process with several threads could have the signal taken by another one. The system call
+ * is made directly so that a program without threads does not link pthread.c. */
+int raise(int sig) { return (int)__sys_ret(__sc3(SYS_tgkill, getpid(), __sc0(SYS_gettid), sig)); }

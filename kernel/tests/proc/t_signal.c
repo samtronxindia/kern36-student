@@ -197,6 +197,33 @@ int main(void) {
     CHECKEQ(t_wait4(slow, &st, 0), slow);
     t_wait4(pid, &st, 0);
 
+    while (t_wait4(-1, &st, WNOHANG) > 0) ;              /* children the group kill left */
+
+    /* wait4 woken by a signal looks at the children again before it says EINTR (Linux): with
+     * a SIGCHLD handler the child it slept for is returned; with SA_NOCLDWAIT as well the
+     * child is gone by itself and the result is ECHILD. The handler runs in both cases. */
+    install(SIGCHLD, (void *)h_chld, 0);
+    got_chld = 0;
+    pid = t_fork();
+    if (pid == 0) { sleep_ms(50); t_exit(7); }
+    CHECKEQ(t_wait4(pid, &st, 0), pid);
+    CHECK(WIFEXITED(st) && WEXITSTATUS(st) == 7);
+    CHECKEQ(got_chld, 1);
+    install(SIGCHLD, (void *)h_chld, 0x2 /* SA_NOCLDWAIT */);
+    pid = t_fork();
+    if (pid == 0) { sleep_ms(50); t_exit(0); }
+    CHECKEQ(t_wait4(-1, &st, 0), -ECHILD);
+    CHECKEQ(got_chld, 2);
+    /* two children: the first SIGCHLD leaves one running, so that wait is interrupted */
+    slow = t_fork();
+    if (slow == 0) { sleep_ms(400); t_exit(0); }
+    pid = t_fork();
+    if (pid == 0) { sleep_ms(50); t_exit(0); }
+    CHECKEQ(t_wait4(-1, &st, 0), -EINTR);
+    CHECKEQ(t_wait4(-1, &st, 0), -ECHILD);
+    CHECKEQ(got_chld, 4);
+    install(SIGCHLD, SIG_DFL, 0);
+
     /* a signal handler with a broken stack kills the process cleanly */
     pid = t_fork();
     if (pid == 0) {
